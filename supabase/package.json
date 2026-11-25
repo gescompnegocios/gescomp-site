@@ -1,0 +1,12 @@
+{
+  "name": "gescomp-ensina-supabase",
+  "private": true,
+  "type": "module",
+  "description": "Edge Functions do GESCOMP Ensina. Sem dependências: o package.json só existe para o Node rodar os testes (node --test) dos módulos puros.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "node --test \"functions/**/*.test.ts\""
+  }
+}
