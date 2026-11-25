@@ -7,3 +7,9 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# GESCOMP Ensina (acrescentado na T-002)
+dist/
+ensina/dist/
+supabase/.temp/
+supabase/.branches/
