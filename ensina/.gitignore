@@ -1,0 +1,6 @@
+# Pré-visualização dos e-mails (npm run emails:preview): gerada, não vai para o Git
+.preview/
+
+# Vídeo de apresentação (12 MB, com trecho a cortar, P10): não vai para o repositório público
+public/*.mp4
+public/*.webm

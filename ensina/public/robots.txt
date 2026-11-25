@@ -1,0 +1,9 @@
+# GESCOMP Ensina: áreas privadas e fluxos de conta ficam fora dos buscadores.
+User-agent: *
+Allow: /
+Disallow: /aluno
+Disallow: /painel
+Disallow: /cadastro
+Disallow: /entrar
+Disallow: /esqueci-a-senha
+Disallow: /redefinir-senha

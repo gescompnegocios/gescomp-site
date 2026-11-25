@@ -1,0 +1,136 @@
+import { LogOut, Menu } from 'lucide-react'
+import { useState, type ComponentType } from 'react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Marca } from '@/components/Marca'
+import { Sheet } from '@/components/ui/Modal'
+import { useSessao } from '@/features/auth/sessao-contexto'
+import { cn } from '@/lib/cn'
+
+export type ItemDeMenu = {
+  para: string
+  rotulo: string
+  icone: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>
+  /** true para o item raiz (ex.: /painel), que não deve ficar ativo nas subpáginas. */
+  exato?: boolean
+}
+
+type Props = {
+  nomeDaArea: string
+  itens: ItemDeMenu[]
+  /** Para onde o botão "Sair" leva depois de encerrar a sessão. */
+  aoSair: string
+  marcaPara: string
+}
+
+function ListaDeLinks({ itens, aoNavegar }: { itens: ItemDeMenu[]; aoNavegar?: () => void }) {
+  return (
+    <ul className="flex flex-col gap-1">
+      {itens.map(({ para, rotulo, icone: Icone, exato }) => (
+        <li key={para}>
+          <NavLink
+            to={para}
+            end={exato}
+            onClick={aoNavegar}
+            className={({ isActive }) =>
+              cn(
+                'flex min-h-12 items-center gap-3 rounded-botao px-3 font-semibold no-underline',
+                isActive
+                  ? 'bg-agua text-petroleo-escuro'
+                  : 'text-texto-2 hover:bg-campo hover:text-petroleo-escuro',
+              )
+            }
+          >
+            <Icone className="size-5 shrink-0" aria-hidden="true" />
+            {rotulo}
+          </NavLink>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Estrutura das áreas logadas: barra lateral no computador e menu deslizante no celular. */
+export function LayoutComMenuLateral({ nomeDaArea, itens, aoSair, marcaPara }: Props) {
+  const [menuAberto, setMenuAberto] = useState(false)
+  const navegar = useNavigate()
+  const { sair, perfil } = useSessao()
+
+  const botaoSair = (
+    <button
+      type="button"
+      onClick={() => {
+        setMenuAberto(false)
+        // Encerra a sessão (o estado muda na hora, sem dados na tela) e volta para a tela de entrada.
+        void sair().then(() => navegar(aoSair, { replace: true, state: { saiu: true } }))
+      }}
+      className="flex min-h-12 w-full items-center gap-3 rounded-botao px-3 font-semibold text-texto-2 hover:bg-campo hover:text-petroleo-escuro"
+    >
+      <LogOut className="size-5 shrink-0" aria-hidden="true" />
+      Sair
+    </button>
+  )
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-botao focus:bg-superficie focus:px-4 focus:py-3 focus:font-semibold"
+      >
+        Ir para o conteúdo
+      </a>
+
+      {/* Computador: barra lateral fixa */}
+      <aside className="hidden border-r border-linha bg-superficie lg:block">
+        <div className="sticky top-0 flex h-dvh flex-col gap-6 overflow-y-auto px-4 py-6">
+          <div className="px-3">
+            <Marca para={marcaPara} />
+            <p className="mt-1 text-sm text-texto-2">{nomeDaArea}</p>
+            {perfil?.nome ? (
+              <p className="mt-3 text-sm font-semibold break-words text-texto">{perfil.nome}</p>
+            ) : null}
+          </div>
+          <nav aria-label={nomeDaArea} className="flex-1">
+            <ListaDeLinks itens={itens} />
+          </nav>
+          {botaoSair}
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-col">
+        {/* Celular: barra de topo com botão de menu */}
+        <header className="flex min-h-[68px] items-center justify-between gap-3 border-b border-linha bg-superficie px-4 lg:hidden">
+          <Marca para={marcaPara} />
+          <button
+            type="button"
+            onClick={() => setMenuAberto(true)}
+            aria-label="Abrir menu"
+            aria-haspopup="dialog"
+            className="-mr-2 inline-flex size-12 items-center justify-center rounded-botao text-petroleo hover:bg-agua"
+          >
+            <Menu className="size-6" aria-hidden="true" />
+          </button>
+        </header>
+
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className="w-full max-w-pagina flex-1 px-4 py-8 outline-none sm:px-8 sm:py-12"
+        >
+          <Outlet />
+        </main>
+      </div>
+
+      <Sheet
+        aberto={menuAberto}
+        onFechar={() => setMenuAberto(false)}
+        titulo="Menu"
+        lado="esquerda"
+      >
+        <nav aria-label={nomeDaArea} className="flex flex-col gap-4">
+          <ListaDeLinks itens={itens} aoNavegar={() => setMenuAberto(false)} />
+          <div className="border-t border-linha pt-3">{botaoSair}</div>
+        </nav>
+      </Sheet>
+    </div>
+  )
+}

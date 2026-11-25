@@ -1,0 +1,121 @@
+@import 'tailwindcss';
+
+/* Fontes locais (SIL OFL, licenças em /fonts). Só o subconjunto latino, que cobre o português. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 500 800;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('/fonts/bricolage-v9-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/figtree-v9-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+  Tokens reais do site (publicar/assets/css/site.css), conforme D-003.
+  Os marcados como "extra" não existem no site e foram acrescentados para o app.
+*/
+@theme {
+  --color-petroleo-escuro: #003f4a;
+  --color-petroleo: #0b5963;
+  --color-petroleo-vibrante: #0a7a82;
+  --color-laranja: #f28a1e;
+  --color-laranja-hover: #f59a3a;
+  --color-ambar: #ffb547;
+  --color-chao: #f1f5f4;
+  --color-superficie: #ffffff;
+  --color-agua: #e3f4f2;
+  --color-campo: #f4f9f8;
+  --color-nuvem: #dce8e7;
+  --color-texto: #12292d;
+  --color-texto-2: #45585b;
+  --color-borda: #bfe6e2;
+  --color-linha: #d6e4e4;
+  /* extra: borda de campo de formulário com contraste de 3:1 (WCAG 1.4.11) */
+  --color-borda-campo: #70868a;
+  /* extra: estados de erro e sucesso, com contraste AA sobre branco */
+  --color-erro: #b3261e;
+  --color-erro-fundo: #fdecea;
+  --color-sucesso: #1e6b47;
+  --color-sucesso-fundo: #e6f4ec;
+
+  --font-titulo: 'Bricolage Grotesque', Georgia, serif;
+  --font-texto: 'Figtree', 'Segoe UI', system-ui, sans-serif;
+
+  --text-h1: clamp(2.125rem, 4.2vw, 3.5rem);
+  --text-h1--line-height: 1.15;
+  --text-h2: clamp(1.625rem, 2.8vw, 2.375rem);
+  --text-h2--line-height: 1.15;
+  --text-h3: 1.3125rem;
+  --text-h3--line-height: 1.25;
+
+  --radius-card: 20px;
+  --radius-botao: 12px;
+
+  --shadow-card: 0 1px 2px rgba(0, 63, 74, 0.05), 0 6px 18px rgba(0, 63, 74, 0.07);
+  --shadow-elevada: 0 1px 2px rgba(0, 63, 74, 0.06), 0 10px 28px rgba(0, 63, 74, 0.08);
+
+  --container-pagina: 1180px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-texto);
+    color: var(--color-texto);
+    background-color: var(--color-chao);
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-titulo);
+    color: var(--color-petroleo-escuro);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  a {
+    color: var(--color-petroleo);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-petroleo-vibrante);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-ambar);
+    color: var(--color-petroleo-escuro);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
