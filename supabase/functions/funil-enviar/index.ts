@@ -27,6 +27,11 @@ function montarDependencias(): DependenciasFunil {
     publicSiteUrl: amb.publicSiteUrl,
     ipHashSalt: Deno.env.get('IP_HASH_SALT'),
     repositorio,
+    async configPublica() {
+      const { data, error } = await cliente.rpc('config_publica')
+      if (error) throw error
+      return data
+    },
     resend: {
       fetch: (url, init) => fetch(url, init),
       config: amb.resend,

@@ -1,4 +1,5 @@
 import { criarClienteAdmin, lerAmbiente } from '../_shared/supabaseAdmin.ts'
+import { carregarIdentidadeLegal } from '../_shared/identidade.ts'
 import { criarRepositorio } from '../notificar/repositorio.ts'
 import type { ClienteLike } from '../notificar/repositorio.ts'
 import { urlSegura } from '../_shared/texto.ts'
@@ -10,11 +11,17 @@ declare const Deno: {
 }
 
 Deno.serve((req) =>
-  tratarLembretes(req, Deno.env.get('CRON_SECRET'), () => {
+  tratarLembretes(req, Deno.env.get('CRON_SECRET'), async () => {
     const amb = lerAmbiente()
     const cliente = criarClienteAdmin(amb)
     const repo = criarRepositorio(cliente as unknown as ClienteLike)
+    const identidade = await carregarIdentidadeLegal(async () => {
+      const { data, error } = await cliente.rpc('config_publica')
+      if (error) throw error
+      return data
+    })
     return {
+      identidade,
       agora: () => new Date(),
       async listar(de, ate) {
         const { data, error } = await cliente

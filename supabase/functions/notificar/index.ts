@@ -22,6 +22,11 @@ function montarDependencias(): DependenciasNotificar {
     publicSiteUrl: amb.publicSiteUrl,
     auth: criarAuth(cliente),
     repositorio,
+    consultarIdentidadeLegal: async () => {
+        const { data, error } = await cliente.rpc('config_publica')
+        if (error) throw error
+        return data
+      },
     resend: {
       fetch: (url, init) => fetch(url, init),
       config: amb.resend,

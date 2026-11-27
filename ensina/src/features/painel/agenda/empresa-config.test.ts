@@ -15,6 +15,10 @@ it('valida nome e formato do CNPJ e permite remover dados opcionais', () => {
   })
   assert.ok(mudancasDaEmpresa({ nome: 'Empresa', razaoSocial: '', cnpj: '12.345.678/0001-90' }))
   assert.ok(mudancasDaEmpresa({ nome: 'Empresa', razaoSocial: '', cnpj: '12345678000190' }))
+  assert.equal(
+    mudancasDaEmpresa({ nome: 'Empresa', razaoSocial: '', cnpj: '12.345.6780001-90' }),
+    null,
+  )
 })
 
 it('preserva os campos na leitura, na lista permitida e na API simulada', async () => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { lerIdentidadeLegal } from './identidade.ts'
+import { carregarIdentidadeLegal, lerIdentidadeLegal } from './identidade.ts'
 
 describe('lerIdentidadeLegal', () => {
   it('reads the empresa shape from config_publica and accepts formatted or unformatted CNPJ', () => {
@@ -37,4 +37,15 @@ describe('lerIdentidadeLegal', () => {
       null,
     )
   })
+})
+
+it('uses the previous identity when configuration cannot be retrieved', async () => {
+  assert.equal(await carregarIdentidadeLegal(), undefined)
+  assert.equal(await carregarIdentidadeLegal(async () => ({ empresa: {} })), undefined)
+  assert.equal(
+    await carregarIdentidadeLegal(async () => {
+      throw new Error('indisponivel')
+    }),
+    undefined,
+  )
 })

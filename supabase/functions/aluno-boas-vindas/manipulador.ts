@@ -3,7 +3,7 @@ import { cabecalhosCors, origemDoSite, responderOpcoes, respostaJson } from '../
 import { dataCivil } from '../_shared/datas.ts'
 import { emailBoasVindas } from '../_shared/emails/modelos-aluno.ts'
 import { enviarEmail, type DependenciasResend } from '../_shared/resend.ts'
-import { lerIdentidadeLegal, type IdentidadeLegal } from '../_shared/identidade.ts'
+import { carregarIdentidadeLegal } from '../_shared/identidade.ts'
 import { primeiroNome } from '../_shared/texto.ts'
 
 export interface DadosBoasVindas {
@@ -57,12 +57,7 @@ export async function tratarBoasVindas(
     if (!dados || !dados.ativo) return erro(404)
     const site = origemDoSite(deps.publicSiteUrl)
     if (!site || !/^\d{10,15}$/.test(dados.whatsapp)) return erro(500)
-    let identidade: IdentidadeLegal | undefined
-    try {
-      identidade = deps.configPublica ? lerIdentidadeLegal(await deps.configPublica()) ?? undefined : undefined
-    } catch {
-      identidade = undefined
-    }
+    const identidade = await carregarIdentidadeLegal(deps.configPublica)
     const email = emailBoasVindas({
       primeiro_nome: primeiroNome(dados.nome),
       tema: dados.tema,

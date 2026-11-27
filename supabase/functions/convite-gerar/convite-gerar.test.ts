@@ -116,6 +116,7 @@ interface Opcoes extends Omit<OpcoesDaMemoriaDeConvites, 'agora'> {
     | ((url: string) => { ok: boolean; status: number; corpo: string } | Error)
   gerarToken?: () => string
   semOrigem?: boolean
+  configPublica?: () => PromiseLike<unknown>
 }
 
 function montar(op: Opcoes = {}) {
@@ -135,6 +136,7 @@ function montar(op: Opcoes = {}) {
     repositorio,
     agora: () => relogio.agora,
     ...(op.gerarToken ? { gerarToken: op.gerarToken } : {}),
+    ...(op.configPublica ? { configPublica: op.configPublica } : {}),
     resend: {
       config: { apiKey: CHAVE_RESEND, from: 'GESCOMP Ensina <ensina@example.com>' },
       registrarLog: async (linha: LinhaLog) => repositorio.registrarLog(linha),
@@ -767,7 +769,15 @@ describe('convite-gerar: mensagem do WhatsApp', () => {
 
 describe('convite-gerar: lembrete E4 (48 horas depois, só com e-mail)', () => {
   it('lead com e-mail: agenda no Resend para daqui a 48 h, com o link, e registra em emails_log', async () => {
-    const m = montar()
+    const m = montar({
+      configPublica: async () => ({
+        empresa: {
+          nome: 'GESCOMP Ensina',
+          razao_social: 'GESCOMP Serviços Educacionais Ltda.',
+          cnpj: '12.345.678/0001-95',
+        },
+      }),
+    })
     const r = await gerar(m, pedidoDe(LEAD_A_ID))
     const url = String(r.json.url)
     assert.equal(r.json.lembrete, 'agendado')
@@ -782,6 +792,7 @@ describe('convite-gerar: lembrete E4 (48 horas depois, só com e-mail)', () => {
     assert.ok(String(envio?.corpo.text).includes(url))
     assert.ok(String(envio?.corpo.html).includes('MEI na prática'))
     assert.ok(String(envio?.corpo.html).includes('02/12/2026'), 'validade em dd/mm/aaaa')
+    assert.ok(String(envio?.corpo.html).includes('12.345.678/0001-95'))
     const log = m.repositorio.logs[0]
     assert.equal(log?.tipo, 'lembrete_cadastro')
     assert.equal(log?.status, 'agendado')
@@ -794,11 +805,13 @@ describe('convite-gerar: lembrete E4 (48 horas depois, só com e-mail)', () => {
   })
 
   it('lead sem e-mail: nada é agendado', async () => {
-    const m = montar()
+    let consultas = 0
+    const m = montar({ configPublica: () => (consultas++, Promise.resolve({})) })
     const r = await gerar(m, pedidoDe(LEAD_B_ID, { tema_id: 'outro', tema_outro: 'x', encontros: 1 }))
     assert.equal(r.json.lembrete, 'sem_email')
     assert.equal(m.chamadas.length, 0)
     assert.equal(m.repositorio.logs.length, 0)
+    assert.equal(consultas, 0)
   })
 
   it('validade de 1 dia (menor que 48 h): o lembrete sairia depois do vencimento e não é agendado', async () => {

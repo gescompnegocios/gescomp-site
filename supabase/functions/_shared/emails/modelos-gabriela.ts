@@ -5,7 +5,7 @@
 import { dataCurta, hora } from '../datas.ts'
 import { limitar, limparBloco, limparLinha } from '../texto.ts'
 import { renderizarEmail } from './layout.ts'
-import type { Bloco, EmailRenderizado, Trecho } from './layout.ts'
+import type { Bloco, EmailRenderizado, IdentidadeEmail, Trecho } from './layout.ts'
 import { exigir, negrito } from './base.ts'
 
 const MAX_NOME = 120
@@ -32,6 +32,7 @@ export interface VariaveisE2 {
   dificuldade?: string | null
   url_ficha: string
   link_whatsapp: string
+  identidade?: IdentidadeEmail
 }
 
 /** E2. Novo aluno cadastrado (Gabriela). */
@@ -60,6 +61,7 @@ export function emailNovoAluno(v: VariaveisE2): EmailRenderizado {
     assunto: `Novo aluno: ${nome} (${v.tema})`,
     preheader: `${nome} concluiu o cadastro.`,
     linkWhatsapp: v.link_whatsapp,
+    identidade: v.identidade,
     blocos: [
       { tipo: 'paragrafo', trechos: [negrito(nome), ' concluiu o cadastro.'] },
       { tipo: 'lista', itens },
@@ -80,6 +82,7 @@ export interface VariaveisE3 {
   url_interessado: string
   link_whatsapp_lead: string
   link_whatsapp: string
+  identidade?: IdentidadeEmail
 }
 
 /** E3. Novo interessado qualificado (Gabriela, opcional, liga/desliga nas configurações). */
@@ -113,6 +116,7 @@ export function emailNovoInteressado(v: VariaveisE3): EmailRenderizado {
     assunto: `Novo interessado: ${nome} (${v.tema})`,
     preheader: `Código ${v.codigo} · ${v.perfil}`,
     linkWhatsapp: v.link_whatsapp,
+    identidade: v.identidade,
     blocos,
   })
 }
@@ -128,6 +132,7 @@ export interface VariaveisE7 {
   encontros_total: number
   url_agenda: string
   link_whatsapp: string
+  identidade?: IdentidadeEmail
 }
 
 /**
@@ -136,7 +141,8 @@ export interface VariaveisE7 {
  * mesmo estilo do E5, e traz um botão para a agenda do painel. Sujeito à aprovação da Gabriela.
  */
 export function emailEncontroAgendadoPeloAluno(v: VariaveisE7): EmailRenderizado {
-  exigir('E7', { ...v })
+  const { identidade, ...obrigatorias } = v
+  exigir('E7', obrigatorias)
   const nome = limitar(limparLinha(v.nome), MAX_NOME)
   const dia = dataCurta(v.inicio)
   const h = hora(v.inicio)
@@ -144,6 +150,7 @@ export function emailEncontroAgendadoPeloAluno(v: VariaveisE7): EmailRenderizado
     assunto: `Encontro agendado: ${nome} em ${dia} às ${h}`,
     preheader: `${nome} escolheu um horário pela área do aluno.`,
     linkWhatsapp: v.link_whatsapp,
+    identidade: v.identidade,
     blocos: [
       { tipo: 'paragrafo', trechos: [negrito(nome), ' agendou um encontro pela área do aluno.'] },
       {

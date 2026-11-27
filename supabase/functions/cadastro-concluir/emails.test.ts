@@ -16,6 +16,7 @@ it('boas-vindas inclui dados contratados, acesso e instruções', () => {
     site: 'https://ensina.test',
     alunoId: 'abc',
     dificuldade: 'Conciliação',
+    identidade: { nome: 'Marca & Teste', razaoSocial: 'Empresa <Ficticia>', cnpj: '12345678000195' },
   })
   for (const texto of [
     'Contabilidade',
@@ -29,6 +30,11 @@ it('boas-vindas inclui dados contratados, acesso e instruções', () => {
     'https://wa.me/5579888777766',
   ])
     assert.ok(e1.texto.includes(texto), texto)
+  for (const email of [e1, e2]) {
+    assert.match(email.texto, /Empresa <Ficticia>/)
+    assert.match(email.html, /Empresa &lt;Ficticia&gt;/)
+    assert.match(email.texto, /CNPJ 12345678000195/)
+  }
   assert.ok(e2.texto.includes('Maria Silva'))
   assert.ok(e2.texto.includes('https://ensina.test/painel/alunos/abc'))
 })

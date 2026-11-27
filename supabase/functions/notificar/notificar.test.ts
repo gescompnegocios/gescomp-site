@@ -32,6 +32,7 @@ interface Cenario {
   jaEnviado?: boolean | readonly string[]
   respostaResend?: { ok: boolean; status: number; corpo: string } | Error
   logFalha?: boolean
+  consultarIdentidadeLegal?: () => PromiseLike<unknown>
 }
 
 function montar(c: Cenario = {}) {
@@ -119,6 +120,9 @@ function montar(c: Cenario = {}) {
       registrarLog: (linha) => repositorio.registrarLog(linha),
     },
     agora: () => AGORA,
+    ...('consultarIdentidadeLegal' in c
+      ? { consultarIdentidadeLegal: c.consultarIdentidadeLegal }
+      : {}),
   })
   return { logs, chamadas, consultas, montarDeps }
 }
@@ -307,6 +311,40 @@ describe('notificar: protocolo, CORS e pedido', () => {
 })
 
 describe('notificar: permissões na função', () => {
+  it('inclui a identidade legal opcional nos e-mails autorizados', async () => {
+    let consultasIdentidade = 0
+    const { montarDeps, chamadas } = montar({
+      consultarIdentidadeLegal: async () => {
+        consultasIdentidade++
+        return {
+          empresa: {
+            nome: 'Marca de teste',
+            razao_social: 'Empresa de teste Ltda',
+            cnpj: '12.345.678/0001-90',
+          },
+        }
+      },
+    })
+    const r = await tratarNotificar(
+      pedido({ tipo: 'material_disponivel', id: ID_MATERIAL }),
+      montarDeps('admin', ID_ADMIN),
+    )
+    assert.equal(r.status, 200)
+    assert.equal(consultasIdentidade, 1)
+    assert.match(String(chamadas[0]!.corpo['text']), /Marca de teste · Empresa de teste Ltda · CNPJ 12\.345\.678\/0001-90/)
+  })
+
+  it('segue o envio quando a leitura da identidade legal falha', async () => {
+    const { montarDeps, chamadas } = montar({ consultarIdentidadeLegal: async () => { throw new Error('RPC indisponível') } })
+    const r = await tratarNotificar(
+      pedido({ tipo: 'material_disponivel', id: ID_MATERIAL }),
+      montarDeps('admin', ID_ADMIN),
+    )
+    assert.equal(r.status, 200)
+    assert.equal(chamadas.length, 1)
+    assert.match(String(chamadas[0]!.corpo['text']), /GESCOMP .* CNPJ \d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/)
+  })
+
   it('aluno agenda o próprio encontro: recebe E5 com .ics e a Gabriela recebe E7', async () => {
     const { montarDeps, chamadas, logs } = montar({ criadoPor: 'aluno' })
     const r = await tratarNotificar(

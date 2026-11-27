@@ -26,3 +26,14 @@ export function lerIdentidadeLegal(bruto: unknown): IdentidadeLegal | null {
 
   return { nome: nome.trim(), razaoSocial: razaoSocial.trim(), cnpj: cnpj.trim() }
 }
+
+export async function carregarIdentidadeLegal(
+  consultar?: () => PromiseLike<unknown>,
+): Promise<IdentidadeLegal | undefined> {
+  if (!consultar) return undefined
+  try {
+    return lerIdentidadeLegal(await consultar()) ?? undefined
+  } catch {
+    return undefined
+  }
+}

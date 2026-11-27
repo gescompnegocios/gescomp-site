@@ -13,6 +13,8 @@
  */
 import { autenticar } from '../_shared/auth.ts'
 import type { DependenciasAuth } from '../_shared/auth.ts'
+import { carregarIdentidadeLegal } from '../_shared/identidade.ts'
+import type { IdentidadeLegal } from '../_shared/identidade.ts'
 import { cabecalhosCors, origemDoSite, respostaJson, responderOpcoes } from '../_shared/cors.ts'
 import {
   emailEncontroAgendadoPeloAluno,
@@ -41,6 +43,7 @@ export interface DependenciasNotificar {
   auth: DependenciasAuth
   repositorio: Repositorio
   resend: DependenciasResend
+  consultarIdentidadeLegal?: () => PromiseLike<unknown>
   agora?: () => Date
 }
 
@@ -99,6 +102,7 @@ interface Contexto {
   site: string
   whats: string
   config: ConfigDados
+  identidade?: IdentidadeLegal
 }
 
 interface Aviso {
@@ -128,6 +132,7 @@ function avisoDoEncontro(
     link_reuniao: link,
     url_area_aluno: `${c.site}/aluno`,
     link_whatsapp: c.whats,
+    identidade: c.identidade,
   }
   const base = { para: aluno.email, refTabela: 'encontros', refId: encontro.id }
   if (remarcado) {
@@ -165,6 +170,7 @@ function avisoDoEncontro(
           encontros_total: contratacao.encontros_total,
           url_agenda: `${c.site}/painel/agenda`,
           link_whatsapp: c.whats,
+          identidade: c.identidade,
         }),
     })
   }
@@ -267,6 +273,7 @@ async function montarAvisos(
               titulo_material: material.titulo,
               url_materiais: `${c.site}/aluno/materiais`,
               link_whatsapp: c.whats,
+              identidade: c.identidade,
             }),
         },
       ]
@@ -290,6 +297,7 @@ async function montarAvisos(
               formato: contratacao.formato,
               url_login: `${c.site}/entrar`,
               link_whatsapp: c.whats,
+              identidade: c.identidade,
             }),
         },
       ]
@@ -329,7 +337,8 @@ export async function tratarNotificar(
     const site = origemDoSite(deps.publicSiteUrl)
     const config = await repo.buscarConfig()
     if (!site || !config) throw new ErroHttp(500, 'Configuração do servidor incompleta.')
-    const contexto: Contexto = { deps, site, whats: linkWhatsapp(config.whatsapp), config }
+    const identidade = await carregarIdentidadeLegal(deps.consultarIdentidadeLegal)
+    const contexto: Contexto = { deps, site, whats: linkWhatsapp(config.whatsapp), config, identidade }
 
     const avisos = await montarAvisos(contexto, pedido, encontro)
     // Verifica cada destinatário para permitir a recuperação de um envio parcial.

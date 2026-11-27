@@ -1,6 +1,7 @@
 /** Adaptação para Deno/Supabase. Execução local apenas; sem deploy nesta tarefa. */
 import { criarClienteAdmin, lerAmbiente } from '../_shared/supabaseAdmin.ts'
 import { hashDoToken } from '../_shared/token-convite.ts'
+import { carregarIdentidadeLegal } from '../_shared/identidade.ts'
 import { enviarEmail, type LinhaLog } from '../_shared/resend.ts'
 import { cancelarEmailAgendado } from '../_shared/resend-cancelar.ts'
 import { criarLimitadorEmMemoria } from '../convite-validar/limite.ts'
@@ -167,7 +168,12 @@ const servicos: ServicosCadastro = {
         .eq('id', lembrete.id)
     }
     const lead = Array.isArray(convite.leads) ? convite.leads[0] : convite.leads
+    const identidade = await carregarIdentidadeLegal(async () => {
+      const { data, error } = await cliente.rpc('config_publica')
+      return error ? null : data
+    })
     const { e1, e2 } = prepararEmails({
+      identidade,
       nome: dados.nome,
       email: dados.email,
       whatsapp: dados.whatsapp,

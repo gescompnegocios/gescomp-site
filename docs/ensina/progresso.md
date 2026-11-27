@@ -463,4 +463,5 @@ A separação de rotas reduziu o arquivo principal minificado de 741.275 para ap
 
 - Rodapé e política de privacidade usam a mesma configuração pública. Os três campos precisam estar completos e válidos para trocar a identificação anterior. O Chrome confirmou os cenários completo, parcial e ausente com dados fictícios.
 - O vídeo de apresentação reaproveita a consulta compartilhada. Nesta revisão o Lighthouse móvel registrou 83, 83 e 89 em desempenho e 100 em acessibilidade. O carregamento de vídeo continuou restrito ao clique. A nota mínima desta rodada ficou abaixo de 85.
-- Faltam dados oficiais, verificação legal, e-mails restantes e teste na prévia com o Supabase vinculado.
+- Os modelos E1 a E10 passaram a usar a identificação completa da configuração pública. A checagem de formato do CNPJ aceita 14 dígitos ou máscara completa. Com dados parciais, CNPJ malformado ou falha de consulta, cada fluxo mantém o rodapé anterior. O teste no Chrome confirmou quatro cenários de rodapé e privacidade, incluindo texto com marcação exibido literalmente.
+- Faltam os dados oficiais, a conferência jurídica e o teste na prévia com Supabase e Resend vinculados.

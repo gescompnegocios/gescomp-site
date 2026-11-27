@@ -17,6 +17,7 @@ import { cabecalhosCors, origemDoSite, respostaJson, responderOpcoes } from '../
 import { dataCurta } from '../_shared/datas.ts'
 import { emailLembreteCadastro } from '../_shared/emails/index.ts'
 import { enviarEmail } from '../_shared/resend.ts'
+import { carregarIdentidadeLegal } from '../_shared/identidade.ts'
 import type { DependenciasResend } from '../_shared/resend.ts'
 import { cancelarEmailAgendado } from '../_shared/resend-cancelar.ts'
 import { emailValido, primeiroNome } from '../_shared/texto.ts'
@@ -43,6 +44,7 @@ export interface DependenciasConvites {
   auth: DependenciasAuth
   repositorio: RepositorioConvites
   resend: DependenciasResend
+  configPublica?: () => PromiseLike<unknown>
   agora?: () => Date
   /** Sorteio do token (troque nos testes; o padrão é o gerador criptográfico). */
   gerarToken?: () => string
@@ -154,12 +156,14 @@ async function agendarLembrete(
   const quando = instanteDoLembrete(entrada.agora)
   if (!lembreteCabeNaValidade(quando, entrada.expiraEm)) return { situacao: 'expira_antes' }
   try {
+    const identidade = await carregarIdentidadeLegal(deps.configPublica)
     const email = emailLembreteCadastro({
       primeiro_nome: primeiroNome(lead.nome),
       tema: entrada.tema,
       url_cadastro: entrada.url,
       validade: dataCurta(entrada.expiraEm),
       link_whatsapp: `https://wa.me/${entrada.whatsappDaGabriela}`,
+      identidade,
     })
     const r = await enviarEmail(deps.resend, {
       tipo: TIPO_DO_LEMBRETE,

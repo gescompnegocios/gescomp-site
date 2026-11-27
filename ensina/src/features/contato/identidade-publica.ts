@@ -1,4 +1,5 @@
 import { DADOS_DA_EMPRESA } from '../../config/textos.ts'
+import { cnpjValido } from '../painel/agenda/empresa-config.ts'
 
 export function lerIdentidadePublica(bruto: unknown) {
   if (bruto && typeof bruto === 'object') {
@@ -13,7 +14,7 @@ export function lerIdentidadePublica(bruto: unknown) {
       razaoSocial.trim() &&
       !Array.from(razaoSocial).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) &&
       typeof cnpj === 'string' &&
-      /^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(cnpj.trim())
+      cnpjValido(cnpj)
     ) {
       const razao = razaoSocial.trim()
       const documento = cnpj.trim()

@@ -58,7 +58,7 @@ As imagens usam dados fictícios. O teste de entrega de e-mails e a publicação
 
 ### Conferir os dados da empresa
 
-Abra **Configurações** e localize **Dados da empresa**. Preencha nome, razão social e CNPJ com os dados verificados da Connect Hub. Confira o rodapé e a identificação da controladora na página de privacidade da prévia. Enquanto o conjunto estiver incompleto, essas telas mantêm a identificação anterior.
+Abra **Configurações** e localize **Dados da empresa**. Preencha nome, razão social e CNPJ com os dados verificados da Connect Hub. Confira o rodapé e a identificação da controladora na página de privacidade da prévia. Enquanto o conjunto estiver incompleto ou o CNPJ estiver em formato inválido, as telas e os novos e-mails mantêm a identificação anterior inteira. Na prévia, confira também o rodapé de uma mensagem entregue a uma caixa de teste.
 
 ## Conferir antes de liberar o Adendo 01
 

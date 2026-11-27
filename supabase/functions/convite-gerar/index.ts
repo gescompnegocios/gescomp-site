@@ -22,6 +22,11 @@ function montarDependencias(): DependenciasConvites {
   const repositorio = criarRepositorioConvites(cliente as unknown as ClienteLike)
   dependencias = {
     publicSiteUrl: amb.publicSiteUrl,
+    async configPublica() {
+      const { data, error } = await cliente.rpc('config_publica')
+      if (error) throw error
+      return data
+    },
     auth: criarAuth(cliente),
     repositorio,
     resend: {

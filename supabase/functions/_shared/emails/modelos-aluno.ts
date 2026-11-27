@@ -129,15 +129,18 @@ export interface VariaveisE4 {
   /** Validade do link, já formatada (ex.: 26/11/2026). */
   validade: string
   link_whatsapp: string
+  identidade?: IdentidadeEmail
 }
 
 /** E4. Lembrete de cadastro não concluído (aluno, 48 horas depois do link, uma vez só). */
 export function emailLembreteCadastro(v: VariaveisE4): EmailRenderizado {
-  exigir('E4', { ...v })
+  const { identidade, ...obrigatorias } = v
+  exigir('E4', obrigatorias)
   return renderizarEmail({
     assunto: `Falta pouco, ${v.primeiro_nome}: conclua seu cadastro na GESCOMP Ensina`,
     preheader: `Seu acesso à mentoria de ${v.tema} está esperando por você.`,
     linkWhatsapp: v.link_whatsapp,
+    identidade: v.identidade,
     blocos: [
       {
         tipo: 'paragrafo',
@@ -174,6 +177,7 @@ interface DadosDoEncontro {
   link_reuniao?: string | null
   url_area_aluno: string
   link_whatsapp: string
+  identidade?: IdentidadeEmail
   /** Para testes: fixa o DTSTAMP do .ics. */
   gerado_em?: string
 }
@@ -219,6 +223,7 @@ export function emailEncontroConfirmado(v: VariaveisE5): EmailComAnexos {
     assunto: `Encontro confirmado: ${dia} às ${h}`,
     preheader: `${dia} às ${h} (horário de Brasília), com a Gabriela.`,
     linkWhatsapp: v.link_whatsapp,
+    identidade: v.identidade,
     blocos: [
       {
         tipo: 'paragrafo',
@@ -278,6 +283,7 @@ export function emailEncontroRemarcado(v: VariaveisE6): EmailComAnexos {
     assunto: `Seu encontro mudou para ${dia} às ${h}`,
     preheader: `A Gabriela remarcou o seu encontro de ${v.tema}.`,
     linkWhatsapp: v.link_whatsapp,
+    identidade: v.identidade,
     blocos: [
       {
         tipo: 'paragrafo',
@@ -297,6 +303,7 @@ export interface VariaveisE8 {
   inicio: string
   link_reuniao?: string | null
   link_whatsapp: string
+  identidade?: IdentidadeEmail
 }
 
 /** E8. Lembrete de 24 horas (aluno). */
@@ -324,6 +331,7 @@ export function emailLembrete24h(v: VariaveisE8): EmailRenderizado {
     preheader: `Amanhã, ${dia}, às ${h}: seu encontro de ${v.tema}.`,
     blocos,
     linkWhatsapp: v.link_whatsapp,
+    identidade: v.identidade,
   })
 }
 
@@ -334,15 +342,18 @@ export interface VariaveisE9 {
   titulo_material: string
   url_materiais: string
   link_whatsapp: string
+  identidade?: IdentidadeEmail
 }
 
 /** E9. Material disponível (aluno). */
 export function emailMaterialDisponivel(v: VariaveisE9): EmailRenderizado {
-  exigir('E9', { ...v })
+  const { identidade, ...obrigatorias } = v
+  exigir('E9', obrigatorias)
   return renderizarEmail({
     assunto: `Seu material de ${v.tema} está disponível`,
     preheader: `A Gabriela enviou o material: ${v.titulo_material}.`,
     linkWhatsapp: v.link_whatsapp,
+    identidade: v.identidade,
     blocos: [
       {
         tipo: 'paragrafo',
@@ -369,15 +380,18 @@ export interface VariaveisE10 {
   /** Endereço da área do aluno (DECISÃO: o botão não está no texto do pacote). */
   url_login: string
   link_whatsapp: string
+  identidade?: IdentidadeEmail
 }
 
 /** E10. Nova contratação (aluno que já tem conta). */
 export function emailNovaContratacao(v: VariaveisE10): EmailRenderizado {
-  exigir('E10', { ...v })
+  const { identidade, ...obrigatorias } = v
+  exigir('E10', obrigatorias)
   return renderizarEmail({
     assunto: `Nova mentoria liberada: ${v.tema}`,
     preheader: 'Sua nova mentoria já está na sua área do aluno.',
     linkWhatsapp: v.link_whatsapp,
+    identidade: v.identidade,
     blocos: [
       {
         tipo: 'paragrafo',

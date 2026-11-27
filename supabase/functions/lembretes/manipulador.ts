@@ -1,4 +1,5 @@
 import { emailLembrete24h } from '../_shared/emails/index.ts'
+import type { IdentidadeLegal } from '../_shared/identidade.ts'
 import { enviarEmail } from '../_shared/resend.ts'
 import type { DependenciasResend } from '../_shared/resend.ts'
 
@@ -19,12 +20,13 @@ export interface Dependencias {
   aindaPendente: (e: Encontro) => Promise<boolean>
   marcar: (e: Encontro, data: string) => Promise<boolean>
   resend: DependenciasResend
+  identidade?: IdentidadeLegal
 }
 
 export async function tratarLembretes(
   req: Request,
   segredo: string | undefined,
-  obterDependencias: () => Dependencias,
+  obterDependencias: () => Dependencias | PromiseLike<Dependencias>,
 ): Promise<Response> {
   const recebido = req.headers.get('x-cron-secret') ?? ''
   if (!segredo || !recebido) return new Response('Não autorizado', { status: 401 })
@@ -36,7 +38,7 @@ export async function tratarLembretes(
   if (diferenca) return new Response('Não autorizado', { status: 401 })
   if (req.method !== 'POST') return new Response('Método não permitido', { status: 405 })
   try {
-    const deps = obterDependencias()
+    const deps = await obterDependencias()
     const agora = deps.agora()
     const encontros = await deps.listar(
       new Date(agora.getTime() + 23 * 3600000).toISOString(),
@@ -52,6 +54,7 @@ export async function tratarLembretes(
           inicio: encontro.inicio,
           link_reuniao: dados.link,
           link_whatsapp: `https://wa.me/${dados.whatsapp}`,
+          identidade: deps.identidade,
         })
         if (!(await deps.aindaPendente(encontro))) continue
         const resultado = await enviarEmail(deps.resend, {

@@ -13,6 +13,9 @@ import {
   emailEncontroConfirmado,
   emailEncontroRemarcado,
   emailLembrete24h,
+  emailLembreteCadastro,
+  emailMaterialDisponivel,
+  emailNovaContratacao,
   emailNovoAluno,
   emailNovoInteressado,
   renderizarEmail,
@@ -399,4 +402,36 @@ describe('identity supplied to E1', () => {
     assert.match(e.html, /Brand &lt;Test&gt;.*Legal &amp; Co.*CNPJ 11\.222\.333\/0001-30/)
     assert.match(e.texto, /Brand <Test>.*Legal & Co.*CNPJ 11\.222\.333\/0001-30/)
   })
+})
+
+
+describe('identidade opcional nos modelos E2 a E10', () => {
+  const dados = {
+    nome: 'Ana', primeiro_nome: 'Ana', tema: 'Tema', formato: 'Formato',
+    valor: 'R$ 1', forma_pagamento: 'Pix', whatsapp: '0', email: 'a@example.com',
+    codigo: 'GE-TEST', perfil: 'Perfil', quando: 'Agora', url_ficha: SITE,
+    url_interessado: SITE, link_whatsapp_lead: WHATSAPP_FICTICIO,
+    url_cadastro: SITE, validade: '01/12/2026', id_encontro: ID_ENCONTRO_FICTICIO,
+    inicio: '2026-11-25T22:00:00Z', remarcacoes: 0, numero: 1, encontros_total: 1,
+    url_area_aluno: SITE, url_agenda: SITE, titulo_material: 'Material',
+    url_materiais: SITE, url_login: SITE, link_whatsapp: WHATSAPP_FICTICIO,
+    gerado_em: '2026-11-20T12:00:00Z',
+  }
+  const identidade = { nome: 'Marca <Teste>', razaoSocial: 'Legal & Cia', cnpj: '11.222.333/0001-30' }
+  const modelos = [
+    ['E2', emailNovoAluno], ['E3', emailNovoInteressado], ['E4', emailLembreteCadastro],
+    ['E5', emailEncontroConfirmado], ['E6', emailEncontroRemarcado],
+    ['E7', emailEncontroAgendadoPeloAluno], ['E8', emailLembrete24h],
+    ['E9', emailMaterialDisponivel], ['E10', emailNovaContratacao],
+  ] as const
+  for (const [codigo, modelo] of modelos) {
+    it(`${codigo} aplica a identidade e preserva conteudo e anexos`, () => {
+      const padrao = modelo(dados)
+      const personalizado = modelo({ ...dados, identidade })
+      assert.match(personalizado.html, /Marca &lt;Teste&gt;.*Legal &amp; Cia.*CNPJ 11\.222\.333\/0001-30/)
+      assert.match(personalizado.texto, /Marca <Teste>.*Legal & Cia.*CNPJ 11\.222\.333\/0001-30/)
+      assert.equal(personalizado.assunto, padrao.assunto)
+      if ('anexos' in padrao && 'anexos' in personalizado) assert.deepEqual(personalizado.anexos, padrao.anexos)
+    })
+  }
 })

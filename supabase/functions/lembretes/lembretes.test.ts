@@ -18,7 +18,9 @@ test('segredo, repetição, remarcação e falha de envio', async () => {
   let leituras = 0
   const chaves: string[] = []
   const logs: string[] = []
+  const corpos: string[] = []
   const deps: Dependencias = {
+    identidade: { nome: 'Marca de teste', razaoSocial: 'Empresa de teste Ltda', cnpj: '12.345.678/0001-90' },
     agora: () => new Date('2026-11-27T12:00:00Z'),
     listar: async (de, ate) => (!enviado && e.inicio >= de && e.inicio <= ate ? [e] : []),
     dados: async () => ({
@@ -39,6 +41,7 @@ test('segredo, repetição, remarcação e falha de envio', async () => {
       },
       fetch: async (_url, init) => {
         chaves.push(init.headers['Idempotency-Key'] ?? '')
+        corpos.push(JSON.parse(init.body).text)
         return {
           ok: !falhar,
           status: falhar ? 500 : 200,
@@ -70,6 +73,7 @@ test('segredo, repetição, remarcação e falha de envio', async () => {
   assert.equal((await chamada('segredo')).status, 200)
   assert.equal((await chamada('segredo')).status, 200)
   assert.equal(chaves.length, 1)
+  assert.match(corpos[0]!, /Marca de teste · Empresa de teste Ltda · CNPJ 12\.345\.678\/0001-90/)
   enviado = false
   e = { ...e, remarcacoes: 1 }
   falhar = true

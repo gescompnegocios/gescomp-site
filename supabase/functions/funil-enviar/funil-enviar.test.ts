@@ -45,6 +45,7 @@ interface Opcoes extends Partial<Omit<OpcoesDaMemoria, 'agora'>> {
   respostaResend?: { ok: boolean; status: number; corpo: string } | Error
   semSal?: boolean
   gerarCodigo?: () => string
+  configPublica?: () => PromiseLike<unknown>
 }
 
 function montar(op: Opcoes = {}) {
@@ -65,6 +66,7 @@ function montar(op: Opcoes = {}) {
     repositorio,
     agora: () => relogio.agora,
     ...(op.gerarCodigo ? { gerarCodigo: op.gerarCodigo } : {}),
+    ...(op.configPublica ? { configPublica: op.configPublica } : {}),
     resend: {
       config: { apiKey: CHAVE_RESEND, from: 'GESCOMP Ensina <ensina@example.com>' },
       registrarLog: async (linha: LinhaLog) => repositorio.registrarLog(linha),
@@ -634,6 +636,13 @@ describe('validação no servidor', () => {
 describe('aviso E3 (Resend)', () => {
   it('qualificado com aviso ligado: envia E3 à Gabriela e registra em emails_log', async () => {
     const t = montar({
+      configPublica: async () => ({
+        empresa: {
+          nome: 'GESCOMP Ensina',
+          razao_social: 'GESCOMP Serviços Educacionais Ltda.',
+          cnpj: '12.345.678/0001-95',
+        },
+      }),
       config: {
         whatsapp: WHATS_MENTORIAS,
         email_avisos: 'avisos@example.com',
@@ -648,6 +657,7 @@ describe('aviso E3 (Resend)', () => {
     assert.match(String(c?.corpo.subject), /^Novo interessado: Maria da Silva \(MEI na prática\)$/)
     assert.ok(String(c?.corpo.html).includes(String(r.json.codigo)))
     assert.ok(String(c?.corpo.html).includes('https://wa.me/5579900000001'))
+    assert.ok(String(c?.corpo.html).includes('12.345.678/0001-95'))
     assert.equal(t.repositorio.logs[0]?.status, 'enviado')
     assert.equal(t.repositorio.logs[0]?.tipo, 'novo_interessado')
     assert.equal(t.repositorio.logs[0]?.ref_id, t.repositorio.leads[0]?.id)

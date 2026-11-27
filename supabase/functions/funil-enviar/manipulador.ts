@@ -12,6 +12,7 @@ import { cabecalhosCors, origemDoSite, respostaJson, responderOpcoes } from '../
 import { dataHora } from '../_shared/datas.ts'
 import { emailNovoInteressado } from '../_shared/emails/index.ts'
 import { enviarEmail } from '../_shared/resend.ts'
+import { carregarIdentidadeLegal } from '../_shared/identidade.ts'
 import type { DependenciasResend } from '../_shared/resend.ts'
 import {
   calcularPontuacao,
@@ -46,6 +47,7 @@ export interface DependenciasFunil {
   ipHashSalt: string | undefined
   repositorio: RepositorioFunil
   resend: DependenciasResend
+  configPublica?: () => PromiseLike<unknown>
   agora?: () => Date
   /** Sorteio do código (troque nos testes). */
   gerarCodigo?: () => string
@@ -155,6 +157,7 @@ async function avisarNovoInteressado(
   codigo: string,
 ): Promise<void> {
   try {
+    const identidade = await carregarIdentidadeLegal(deps.configPublica)
     const email = emailNovoInteressado({
       nome: dados.nome,
       tema: tituloDoTema(dados),
@@ -165,6 +168,7 @@ async function avisarNovoInteressado(
       url_interessado: `${site}/painel/interessados`,
       link_whatsapp_lead: `https://wa.me/${dados.whatsapp}`,
       link_whatsapp: `https://wa.me/${[config.whatsapp_interno, config.whatsapp].find((n) => n && /^\d{10,15}$/.test(n)) ?? dados.whatsapp}`,
+      identidade,
     })
     await enviarEmail(
       { ...deps.resend, tempoLimiteMs: deps.resend.tempoLimiteMs ?? 5000 },

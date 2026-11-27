@@ -16,7 +16,7 @@ import {
   type CamposGerais,
 } from './configuracoes'
 import { useConfiguracoes, useFormatos, useSalvarConfiguracoes } from './hooks'
-import { mudancasDaEmpresa, type CamposDaEmpresa } from './empresa-config'
+import { cnpjValido, mudancasDaEmpresa, type CamposDaEmpresa } from './empresa-config'
 import type { Configuracoes } from './tipos'
 import { ValoresDosFormatos } from './ValoresDosFormatos'
 import { mudancasDeVideos, validarVideo, type CamposDeVideos } from './video-config'
@@ -261,8 +261,7 @@ function Empresa({ config }: { config: Configuracoes }) {
   const [tentou, setTentou] = useState(false)
   const campos = edicao ?? salvos
   const alterado = !camposIguais(campos, salvos)
-  const cnpjValido =
-    !campos.cnpj.trim() || /^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(campos.cnpj.trim())
+  const formatoCnpjValido = !campos.cnpj.trim() || cnpjValido(campos.cnpj)
   function enviar(ev: React.FormEvent) {
     ev.preventDefault()
     setTentou(true)
@@ -298,7 +297,7 @@ function Empresa({ config }: { config: Configuracoes }) {
           value={campos.cnpj}
           ajuda="Informe 14 dígitos, com ou sem pontuação."
           erro={
-            tentou && !cnpjValido
+            tentou && !formatoCnpjValido
               ? 'Informe um CNPJ com 14 dígitos, com ou sem pontuação.'
               : undefined
           }
