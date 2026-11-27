@@ -39,16 +39,16 @@ function Ficha({ id }: { id: string }) {
   useEffect(() => {
     void carregar()
   }, [carregar])
-  async function acao(
-    fn: (api: Awaited<ReturnType<typeof obterApiAlunos>>) => Promise<unknown>,
-    mensagem: string,
+  async function acao<T>(
+    fn: (api: Awaited<ReturnType<typeof obterApiAlunos>>) => Promise<T>,
+    mensagem: string | ((resultado: T) => string),
   ) {
     setBusy(true)
     setAviso('')
     setErro('')
     try {
-      await fn(await obterApiAlunos())
-      setAviso(mensagem)
+      const resultado = await fn(await obterApiAlunos())
+      setAviso(typeof mensagem === 'function' ? mensagem(resultado) : mensagem)
       await carregar()
       return true
     } catch (e) {
@@ -244,10 +244,20 @@ function Ficha({ id }: { id: string }) {
           </div>
           <NovaContratacao
             busy={busy}
-            salvar={(dados) =>
+            salvar={(dados, avisarAluno) =>
               acao(
-                (api) => api.adicionarContratacao(aluno.id, dados),
-                'Nova contratação registrada; agendamento liberado.',
+                (api) => api.adicionarContratacao(aluno.id, dados, avisarAluno),
+                ({ emailEnviado }) => {
+                  if (emailEnviado === false) {
+                    return 'Nova contratação registrada, mas não foi possível confirmar o envio do aviso ao aluno.'
+                  }
+                  if (emailEnviado === true) {
+                    return ALUNOS_SIMULADOS
+                      ? 'Nova contratação registrada; aviso simulado ao aluno.'
+                      : 'Nova contratação registrada. Solicitação de aviso aceita.'
+                  }
+                  return 'Nova contratação registrada; agendamento liberado.'
+                },
               )
             }
           />
@@ -400,7 +410,7 @@ function NovaContratacao({
     valor: number
     forma_pagamento: string
     pago_em: string | null
-  }) => Promise<boolean>
+  }, avisarAluno: boolean) => Promise<boolean>
 }) {
   const [aberta, setAberta] = useState(false)
   return (
@@ -421,7 +431,7 @@ function NovaContratacao({
               valor: Number(f.get('valor')),
               forma_pagamento: String(f.get('forma')),
               pago_em: String(f.get('pago_em')) || null,
-            }).then((ok) => {
+            }, f.has('avisarAluno')).then((ok) => {
               if (ok) setAberta(false)
             })
           }}
@@ -441,6 +451,10 @@ function NovaContratacao({
           <Input name="valor" rotulo="Valor (R$)" type="number" min="0" step="0.01" required />
           <Input name="forma" rotulo="Forma de pagamento" defaultValue="Pix" required />
           <Input name="pago_em" rotulo="Data do pagamento" type="date" />
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" name="avisarAluno" />
+            Avisar o aluno por e-mail
+          </label>
           <div className="sm:col-span-2">
             <Button type="submit" carregando={busy}>
               Registrar contratação

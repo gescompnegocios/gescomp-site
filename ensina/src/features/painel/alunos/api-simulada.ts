@@ -59,7 +59,7 @@ export function criarApiSimulada(opcoes: OpcoesDaApiAlunosSimulada = {}): ApiAlu
       achar(alunos, id).nota = texto
       gravar(alunos)
     },
-    async adicionarContratacao(id, dados: NovaContratacao) {
+    async adicionarContratacao(id, dados: NovaContratacao, avisarAluno = false) {
       await esperar()
       const alunos = ler()
       const aluno = achar(alunos, id)
@@ -75,6 +75,7 @@ export function criarApiSimulada(opcoes: OpcoesDaApiAlunosSimulada = {}): ApiAlu
       aluno.formato = `${dados.encontros_total} ${dados.encontros_total === 1 ? 'encontro' : 'encontros'}`
       aluno.progresso = `0 de ${dados.encontros_total}`
       gravar(alunos)
+      return { emailEnviado: avisarAluno ? true : null }
     },
     async definirAcesso(id, ativo) {
       await esperar()

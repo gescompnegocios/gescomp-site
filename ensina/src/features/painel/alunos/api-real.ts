@@ -155,13 +155,25 @@ export function criarApiReal(cliente: ClienteAlunos): ApiAlunos {
           .select('aluno_id'),
       )
     },
-    async adicionarContratacao(id, dados: NovaContratacao) {
-      await executar(() =>
+    async adicionarContratacao(id, dados: NovaContratacao, avisarAluno = false) {
+      const registros = await executar(() =>
         cliente
           .from('contratacoes')
           .insert({ aluno_id: id, ...dados, status: 'aguardando_agendamento' })
           .select('id'),
       )
+      if (!avisarAluno) return { emailEnviado: null }
+      const contratoId = Array.isArray(registros) ? registros[0]?.id : undefined
+      if (typeof contratoId !== 'string' || !contratoId) return { emailEnviado: false }
+      try {
+        const aviso = await cliente.functions.invoke('notificar', {
+          body: { tipo: 'nova_contratacao', id: contratoId },
+        })
+        const resultado = aviso.data as { ok?: boolean } | null
+        return { emailEnviado: !aviso.error && resultado?.ok === true }
+      } catch {
+        return { emailEnviado: false }
+      }
     },
     async definirAcesso(id, ativo) {
       await executar(() => cliente.from('alunos').update({ ativo }).eq('id', id).select('id'))

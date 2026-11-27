@@ -39,6 +39,10 @@
 - Em **Configurações**, confira a duração e o intervalo entre encontros, o WhatsApp de atendimento e o link padrão do Zoom.
 - Use **Meus dados** para administrar sua conta e **Sair** quando terminar em um computador compartilhado.
 
+## Registrar nova contratação
+
+Na ficha do aluno, escolha **Nova contratação** e preencha os dados. Marque **Avisar o aluno por e-mail** somente quando quiser solicitar o aviso. A contratação fica registrada e disponível para agendamento mesmo se o aviso falhar. Confira o estado na ficha antes de tentar registrar outra vez.
+
 ## Reenviar boas-vindas
 
 Abra **Alunos**, selecione a ficha ativa e escolha **Reenviar boas-vindas**. O aviso de envio aceito confirma que a solicitação chegou ao serviço de e-mail. Se a pessoa não localizar a mensagem, confira o endereço da ficha e peça que ela verifique o spam antes de enviar de novo.
@@ -69,6 +73,6 @@ Abra **Configurações** e localize **Dados da empresa**. Preencha nome, razão 
 | Abertura do site | Revisada localmente | Aprovar a composição na prévia, conferir os caminhos para Contabilidade e Ensina e verificar a animação do Rio Sergipe. |
 | WhatsApp de mentorias | Regras de exibição testadas localmente | Salvar o número dedicado e testar contratação e dúvidas. Conferir que as mensagens são diferentes e que os botões ficam ocultos quando o campo está vazio. |
 | Vídeos | URLs finais e domínios a confirmar | Conferir vídeo de apresentação, vídeo geral do funil e vídeos dos temas. Testar o avanço sem vídeo e o carregamento após clicar em reproduzir. |
-| Supabase e e-mails | Validação integrada pendente | Confirmar Supabase ativo em São Paulo. Testar cadastro, login, agenda, materiais e entrega de e-mails na infraestrutura vinculada. |
+| Supabase e e-mails | Banco em São Paulo e sete funções ativos | Validar a origem do site, acesso administrativo e Resend. Testar cadastro, login, agenda, materiais e entrega em uma caixa de teste na infraestrutura vinculada. |
 
 A lista acompanha a T-040. A aprovação da prévia e os testes integrados fazem parte da liberação da T-022.

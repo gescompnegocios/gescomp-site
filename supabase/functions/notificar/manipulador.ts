@@ -342,12 +342,16 @@ export async function tratarNotificar(
 
     const avisos = await montarAvisos(contexto, pedido, encontro)
     // Verifica cada destinatário para permitir a recuperação de um envio parcial.
+    const novaContratacao = pedido.tipo === 'nova_contratacao'
     const enviadosAntes =
-      usuario.papel === 'aluno'
+      usuario.papel === 'aluno' || novaContratacao
         ? await Promise.all(avisos.map((aviso) => repo.jaEnviado(aviso.entrada.tipo, pedido.id)))
         : undefined
     if (enviadosAntes?.length && enviadosAntes.every(Boolean)) {
-      return respostaJson({ erro: 'A confirmação deste encontro já foi enviada.' }, 409, cors)
+      const erro = novaContratacao
+        ? 'O aviso desta contratação já foi enviado.'
+        : 'A confirmação deste encontro já foi enviada.'
+      return respostaJson({ erro }, 409, cors)
     }
 
     const resultados = await enviarAvisos(contexto, avisos, enviadosAntes)

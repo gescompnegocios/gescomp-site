@@ -504,6 +504,19 @@ describe('notificar: permissões na função', () => {
     assert.equal(chamadas.length, 1)
   })
 
+  it('E10 usa uma chave por contrato e recusa repetir um aviso aceito', async () => {
+    const enviar = montar()
+    const entrada = { tipo: 'nova_contratacao', id: ID_CONTRATACAO }
+    const primeiro = await tratarNotificar(pedido(entrada), enviar.montarDeps('admin', ID_ADMIN))
+    assert.equal(primeiro.status, 200)
+    assert.equal(enviar.chamadas[0]?.chave, 'nova_contratacao/' + ID_CONTRATACAO)
+
+    const repetido = montar({ jaEnviado: ['nova_contratacao'] })
+    const segundo = await tratarNotificar(pedido(entrada), repetido.montarDeps('admin', ID_ADMIN))
+    assert.equal(segundo.status, 409)
+    assert.equal(repetido.chamadas.length, 0)
+  })
+
   it('admin: E9 (material) e E10 (nova contratação)', async () => {
     const { montarDeps, chamadas } = montar()
     const e9 = await tratarNotificar(
