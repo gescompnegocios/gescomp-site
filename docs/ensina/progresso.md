@@ -490,3 +490,9 @@ A separação de rotas reduziu o arquivo principal minificado de 741.275 para ap
 - O cabeçalho usa a mesma arte da GESCOMP redimensionada de 1.405 para 464 px. O arquivo WebP caiu de 45.632 para 18.666 bytes. Os layouts privados passaram a carregar ao acessar /aluno e /painel.
 - Em três rodadas do Lighthouse móvel 13.5 no build local, o desempenho ficou em 91, 83 e 85 (mediana 85), a acessibilidade e o SEO ficaram em 100 e o CLS em 0. O LCP variou de 2,68 a 2,83 s. A validação publicada segue pendente.
 - O Chrome verificou o cabeçalho em 375 e 1440 px e confirmou, no build com contas fictícias, o agendamento por teclado do aluno e a visualização da reserva no painel administrativo. Relatório e capturas registrados no painel do projeto.
+
+## T-033 · Checagem HTTP de publicação (27/11/2026)
+
+- Da raiz do repositório, execute `node ensina/verificar-publicacao.mjs`. A checagem somente leitura verifica os links da entrada, as rotas públicas e legais, o HTML do fallback do Ensina, o CSP e o X-Robots-Tag nas rotas restritas. Ela retorna código 1 se uma verificação falhar. Após o deploy, passe `ensina/dist/index.html` como argumento para conferir também o arquivo JavaScript principal do build publicado.
+- Na primeira execução, o site principal respondeu HTTP 200 sem o link do Ensina e as 12 rotas do subdomínio ficaram sem resolução DNS. O relatório está no painel do projeto em `docs/capturas/2026-11-27-T033/publicacao-http.json`.
+- Depois do deploy, a T-033 ainda precisa da inspeção visual das rotas e links, da validação de eventos no Meta Pixel Helper e da comparação de Lighthouse do site principal.
