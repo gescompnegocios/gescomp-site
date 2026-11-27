@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { DADOS_DA_EMPRESA } from '../../config/textos.ts'
+import { DADOS_DA_EMPRESA } from '../../config/metadados-legais.ts'
 import { lerIdentidadePublica } from './identidade-publica.ts'
 
 const empresa = {

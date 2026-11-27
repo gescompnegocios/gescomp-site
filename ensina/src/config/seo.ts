@@ -8,7 +8,7 @@
 import type { ConteudoPixel } from '@/lib/pixel-nucleo'
 import { NOME_DO_APP, SITE_URL } from './ambiente'
 import { ROTAS } from './rotas'
-import { PRIVACIDADE, REGRAS } from './textos'
+import { METADADOS_PRIVACIDADE, METADADOS_REGRAS } from './metadados-legais'
 
 export const DESCRICAO_PADRAO =
   'Mentoria contábil individual, ao vivo pelo Zoom, para quem terminou Ciências Contábeis e quer segurança para atender os primeiros clientes.'
@@ -49,13 +49,13 @@ const PUBLICAS: Record<string, RotaPublica> = {
     rastrear: true,
   },
   [ROTAS.regras]: {
-    titulo: `${REGRAS.titulo} · ${NOME_DO_APP}`,
-    descricao: REGRAS.descricao,
+    titulo: `${METADADOS_REGRAS.titulo} · ${NOME_DO_APP}`,
+    descricao: METADADOS_REGRAS.descricao,
     rastrear: true,
   },
   [ROTAS.privacidade]: {
-    titulo: `${PRIVACIDADE.titulo} · ${NOME_DO_APP}`,
-    descricao: PRIVACIDADE.descricao,
+    titulo: `${METADADOS_PRIVACIDADE.titulo} · ${NOME_DO_APP}`,
+    descricao: METADADOS_PRIVACIDADE.descricao,
     rastrear: true,
   },
   // Página de agradecimento do funil: conta no Pixel, mas não deve aparecer nas buscas.

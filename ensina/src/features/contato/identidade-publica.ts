@@ -1,4 +1,4 @@
-import { DADOS_DA_EMPRESA } from '../../config/textos.ts'
+import { DADOS_DA_EMPRESA } from '../../config/metadados-legais.ts'
 import { cnpjValido } from '../painel/agenda/empresa-config.ts'
 
 export function lerIdentidadePublica(bruto: unknown) {

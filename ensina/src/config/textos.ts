@@ -1,3 +1,5 @@
+import { DADOS_DA_EMPRESA, METADADOS_PRIVACIDADE, METADADOS_REGRAS } from './metadados-legais.ts'
+
 /**
  * Textos das páginas /regras e /privacidade, num só lugar para editar com facilidade.
  *
@@ -14,13 +16,6 @@
  *
  * Dados da empresa: só os que já são públicos no rodapé do site contábil e no pacote do cliente.
  */
-
-export const DADOS_DA_EMPRESA = {
-  razaoSocial: 'GESCOMP - Gestão Empresarial e Planejamento Contábil Ltda',
-  cnpj: '67.569.857/0001-06',
-  crc: 'CRC 009186/SE',
-  email: 'escritoriogescomp@gmail.com',
-} as const
 
 export type SecaoDeTexto = {
   /** Âncora da seção (sem espaços). */
@@ -52,9 +47,7 @@ export type DocumentoLegal = {
 /* ------------------------------------------------------------------------------------------ */
 
 export const REGRAS: DocumentoLegal = {
-  titulo: 'Regras da mentoria',
-  descricao:
-    'Como funciona a mentoria contábil individual da GESCOMP Ensina: encontros de 1h30 ao vivo pelo Zoom, agendamento, material e o que ainda será definido.',
+  ...METADADOS_REGRAS,
   situacao: 'minuta',
   avisoDeMinuta:
     'Texto provisório (minuta). Os pontos marcados como "A definir com a GESCOMP" ainda não têm regra definida e serão preenchidos antes da versão final.',
@@ -133,9 +126,7 @@ export const REGRAS: DocumentoLegal = {
 /* ------------------------------------------------------------------------------------------ */
 
 export const PRIVACIDADE: DocumentoLegal = {
-  titulo: 'Política de privacidade',
-  descricao:
-    'Como a GESCOMP Ensina trata os seus dados pessoais: o que coletamos, para quê, com quem compartilhamos, como funciona o Meta Pixel e como exercer os seus direitos.',
+  ...METADADOS_PRIVACIDADE,
   situacao: 'minuta',
   avisoDeMinuta:
     'Texto provisório (minuta), elaborado com base na Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018). Ele ainda passará por revisão jurídica e pode mudar. Esta minuta não garante, por si só, a adequação à lei.',
