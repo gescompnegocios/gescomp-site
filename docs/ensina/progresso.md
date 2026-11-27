@@ -465,3 +465,9 @@ A separação de rotas reduziu o arquivo principal minificado de 741.275 para ap
 - O vídeo de apresentação reaproveita a consulta compartilhada. Nesta revisão o Lighthouse móvel registrou 83, 83 e 89 em desempenho e 100 em acessibilidade. O carregamento de vídeo continuou restrito ao clique. A nota mínima desta rodada ficou abaixo de 85.
 - Os modelos E1 a E10 passaram a usar a identificação completa da configuração pública. A checagem de formato do CNPJ aceita 14 dígitos ou máscara completa. Com dados parciais, CNPJ malformado ou falha de consulta, cada fluxo mantém o rodapé anterior. O teste no Chrome confirmou quatro cenários de rodapé e privacidade, incluindo texto com marcação exibido literalmente.
 - Faltam os dados oficiais, a conferência jurídica e o teste na prévia com Supabase e Resend vinculados.
+
+## T-034 · Migrações aplicadas no Supabase de São Paulo (27/11/2026)
+
+- Com a autorização específica do Sr. Rafael, foram aplicados os quatro arquivos revisados de cadastro, controle de tentativas, resumo e agenda administrativa. IDs registrados no Supabase, em ordem: 20261127214356, 20261127214416, 20261127214437 e 20261127214445. Os nomes locais foram alinhados sem mudar o SQL.
+- O ambiente hospedado tem 15 de 15 tabelas públicas com RLS. A tabela de tentativas usa acesso exclusivo do papel de serviço. Usuários comuns têm acesso de execução ao RPC de resumo e agenda, que conferem a permissão dentro da função. A atualização direta de encontros segue limitada a status e link de reunião.
+- A verificação remota não criou alunos, contas, agendamentos ou e-mails. Auth, Edge Functions, Resend e a prévia continuam pendentes nesta etapa.
