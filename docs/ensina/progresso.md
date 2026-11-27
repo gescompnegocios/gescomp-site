@@ -478,3 +478,9 @@ A separação de rotas reduziu o arquivo principal minificado de 741.275 para ap
 - Os sete pontos de entrada passaram no Deno local sem rede, com dados fictícios. Foram verificados CORS, métodos HTTP, sessão e proteção do cron nos fluxos aplicáveis.
 - Em produção, as seis funções HTTP devolveram 405 a GET com chave publicável; lembretes devolveu 401 sem o segredo. OPTIONS devolveu 403 tanto à origem externa quanto à origem prevista do Ensina. Falta configurar ou corrigir PUBLIC_SITE_URL antes da integração do site.
 - O Auth hospedado ainda permite cadastro público. O banco seguiu com zero usuários, leads, encontros e registros de e-mail. A publicação também preservou o cron desativado.
+
+## T-034 · Catálogo público com dados do Supabase (27/11/2026)
+
+- A página inicial consulta temas e formatos ativos do projeto de São Paulo e usa os mesmos preços na seção pública e no JSON-LD. O painel invalida o cache público ao concluir alterações de formatos. Em caso de indisponibilidade, a página usa o catálogo local. Uma consulta bem-sucedida com zero resultados exibe o estado vazio.
+- O Chrome confirmou 12 temas e 3 formatos hospedados em 375 e 1440 px. Também foram verificados preço e tema alterados em simulação, catálogo vazio e falha de leitura, sem rolagem horizontal, erros de página ou gravações no Supabase. O relatório e as capturas estão no painel do projeto em `docs/capturas/2026-11-27-T034`.
+- No build local sem serviços remotos, o Lighthouse móvel 13.5 marcou 84, 81 e 87 em desempenho, 100 em acessibilidade e CLS 0 em todas as rodadas. A validação após a publicação continua pendente.

@@ -8,11 +8,12 @@
  * - Para mudar a ordem, mova o bloco. O número (01, 02...) é calculado pela posição.
  * - Texto simples, sem HTML. Escreva só o que o encarte ou a Gabriela confirmarem.
  *
- * Nota técnica: a T-006 previa ler isto da tabela `temas` do Supabase. Enquanto o banco não está
- * ligado ao app, os dados ficam aqui, no mesmo formato, para trocar a fonte sem mexer nas telas.
+ * A página inicial usa a tabela `temas` do Supabase. Estes dados são a reserva local quando
+ * o catálogo hospedado ainda está carregando ou não pode ser consultado.
  */
 
 export type Modulo = {
+  slug?: string
   titulo: string
   resumo: string
   conteudos: readonly string[]
@@ -144,7 +145,7 @@ export const MODULOS: readonly Modulo[] = [
   },
 ]
 
-export type TemaComplementar = { titulo: string; descricao: string }
+export type TemaComplementar = { slug?: string; titulo: string; descricao: string }
 
 /** Temas para encontros pontuais. */
 export const TEMAS_COMPLEMENTARES: readonly TemaComplementar[] = [

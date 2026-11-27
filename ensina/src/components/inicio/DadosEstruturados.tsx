@@ -1,13 +1,18 @@
 import { NOME_DO_APP, SITE_PRINCIPAL_URL, SITE_URL } from '@/config/ambiente'
-import { ABERTURA, FORMATOS, SOBRE, descricaoDoFormato } from '@/config/pagina-inicial'
+import {
+  ABERTURA,
+  SOBRE,
+  descricaoDoFormato,
+  type FormatoDeMentoria,
+} from '@/config/pagina-inicial'
 import { ROTAS } from '@/config/rotas'
 
 /**
- * Dados estruturados (JSON-LD) da página inicial: um curso online com os três formatos e a
+ * Dados estruturados (JSON-LD) da página inicial: um curso online com os formatos disponíveis e a
  * instrutora. TUDO vem dos mesmos textos que aparecem na tela (nada à parte), e não há avaliações
  * nem notas. Se o texto visível mudar, este bloco muda junto.
  */
-function montar() {
+function montar(formatos: readonly FormatoDeMentoria[]) {
   const instrutora = {
     '@type': 'Person',
     name: SOBRE.nome,
@@ -37,7 +42,7 @@ function montar() {
       courseMode: 'online',
       instructor: instrutora,
     },
-    offers: FORMATOS.map((formato) => ({
+    offers: formatos.map((formato) => ({
       '@type': 'Offer',
       name: formato.nome,
       description: descricaoDoFormato(formato),
@@ -48,8 +53,8 @@ function montar() {
   }
 }
 
-export function DadosEstruturados() {
+export function DadosEstruturados({ formatos }: { formatos: readonly FormatoDeMentoria[] }) {
   // "<" vira < para o texto nunca fechar a tag <script> por engano.
-  const json = JSON.stringify(montar()).replace(/</g, '\\u003c')
+  const json = JSON.stringify(montar(formatos)).replace(/</g, '\\u003c')
   return <script type="application/ld+json">{json}</script>
 }

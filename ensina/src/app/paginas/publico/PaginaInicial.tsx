@@ -10,6 +10,7 @@ import { Modulos } from '@/components/inicio/Modulos'
 import { OQueMuda } from '@/components/inicio/OQueMuda'
 import { Perguntas } from '@/components/inicio/Perguntas'
 import { SobreGabriela } from '@/components/inicio/SobreGabriela'
+import { useFormatosPublicos, useTemasPublicos } from '@/features/catalogo/hooks'
 
 /**
  * Página pública "/" (T-006): as seções do pacote, com os ajustes do Adendo 01.
@@ -17,6 +18,9 @@ import { SobreGabriela } from '@/components/inicio/SobreGabriela'
  * canonical e o ViewContent do Pixel vêm de config/seo.ts (aplicados pela RaizDoApp).
  */
 export function PaginaInicial() {
+  const formatos = useFormatosPublicos()
+  const { modulos, temasComplementares } = useTemasPublicos()
+
   return (
     <>
       <Abertura />
@@ -24,13 +28,13 @@ export function PaginaInicial() {
       <ComoFunciona />
       <OQueMuda />
       <AplicacaoPratica />
-      <Modulos />
+      <Modulos modulos={modulos} temasComplementares={temasComplementares} />
       <MaterialDeApoio />
-      <Formatos />
+      <Formatos formatos={formatos} />
       <SobreGabriela />
       <Perguntas />
       <ChamadaFinal />
-      <DadosEstruturados />
+      <DadosEstruturados formatos={formatos} />
     </>
   )
 }

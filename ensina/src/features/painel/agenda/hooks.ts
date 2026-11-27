@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useAvisos } from '@/components/ui/toast-contexto'
+import { CHAVE_FORMATOS_PUBLICOS } from '@/features/catalogo/formatos'
 import { CHAVE_DO_WHATSAPP_PUBLICO } from '../../contato/whatsapp-publico'
 import { MENSAGENS_DE_ERRO } from './api'
 import { obterApiAgenda } from './cliente'
@@ -105,6 +106,9 @@ export function useSalvarFormatos() {
         descricao: mensagemDeErro(erro),
         tipo: 'erro',
       })
+    },
+    onSettled: () => {
+      void cliente.invalidateQueries({ queryKey: CHAVE_FORMATOS_PUBLICOS })
     },
   })
 }
