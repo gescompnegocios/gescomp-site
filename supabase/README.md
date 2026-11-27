@@ -98,6 +98,15 @@ Anônima (sem JWT): `supabase functions deploy funil-enviar --no-verify-jwt`. Se
 
 ### Conferência de acesso e integração
 
+Da raiz do repositório, com a URL do projeto e sua chave **publicável** nas variáveis de ambiente `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, execute:
+
+```sh
+node supabase/verificar-integracao.mjs --origin https://ensina.gescompnegocios.com.br
+```
+
+A verificação consulta o estado do cadastro público e testa a sessão obrigatória, o cron protegido e o CORS. Usa GET e OPTIONS e retorna código 1 quando alguma checagem fica pendente. Repita depois de configurar `PUBLIC_SITE_URL` no Supabase. A criação de uma conta de teste e a confirmação de entrega pelo Resend fazem parte da validação integrada.
+
+
 O arquivo `config.toml` declara as regras das sete Edge Functions. Verifique cada regra no projeto vinculado antes de abrir a prévia.
 
 | Funções | Verificação |

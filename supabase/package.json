@@ -7,6 +7,6 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "test": "node --test \"functions/**/*.test.ts\""
+    "test": "node --test \"functions/**/*.test.ts\" \"verificar-integracao.test.mjs\""
   }
 }
