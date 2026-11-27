@@ -484,3 +484,9 @@ A separação de rotas reduziu o arquivo principal minificado de 741.275 para ap
 - A página inicial consulta temas e formatos ativos do projeto de São Paulo e usa os mesmos preços na seção pública e no JSON-LD. O painel invalida o cache público ao concluir alterações de formatos. Em caso de indisponibilidade, a página usa o catálogo local. Uma consulta bem-sucedida com zero resultados exibe o estado vazio.
 - O Chrome confirmou 12 temas e 3 formatos hospedados em 375 e 1440 px. Também foram verificados preço e tema alterados em simulação, catálogo vazio e falha de leitura, sem rolagem horizontal, erros de página ou gravações no Supabase. O relatório e as capturas estão no painel do projeto em `docs/capturas/2026-11-27-T034`.
 - No build local sem serviços remotos, o Lighthouse móvel 13.5 marcou 84, 81 e 87 em desempenho, 100 em acessibilidade e CLS 0 em todas as rodadas. A validação após a publicação continua pendente.
+
+## T-022 · Desempenho móvel e acesso às áreas privadas (27/11/2026)
+
+- O cabeçalho usa a mesma arte da GESCOMP redimensionada de 1.405 para 464 px. O arquivo WebP caiu de 45.632 para 18.666 bytes. Os layouts privados passaram a carregar ao acessar /aluno e /painel.
+- Em três rodadas do Lighthouse móvel 13.5 no build local, o desempenho ficou em 91, 83 e 85 (mediana 85), a acessibilidade e o SEO ficaram em 100 e o CLS em 0. O LCP variou de 2,68 a 2,83 s. A validação publicada segue pendente.
+- O Chrome verificou o cabeçalho em 375 e 1440 px e confirmou, no build com contas fictícias, o agendamento por teclado do aluno e a visualização da reserva no painel administrativo. Relatório e capturas registrados no painel do projeto.

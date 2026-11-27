@@ -1,7 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { ROTAS } from '@/config/rotas'
-import { LayoutAluno } from './layouts/LayoutAluno'
-import { LayoutPainel } from './layouts/LayoutPainel'
+
 import { LayoutPublico } from './layouts/LayoutPublico'
 import { RaizDoApp } from './RaizDoApp'
 import { ErroDeRota } from './paginas/ErroDeRota'
@@ -77,7 +76,7 @@ export const roteador = createBrowserRouter([
       },
       {
         path: '/aluno',
-        element: <LayoutAluno />,
+        lazy: async () => ({ Component: (await import('./layouts/LayoutAluno')).LayoutAluno }),
         errorElement: <ErroDeRota />,
         children: [
           {
@@ -109,7 +108,7 @@ export const roteador = createBrowserRouter([
       },
       {
         path: '/painel',
-        element: <LayoutPainel />,
+        lazy: async () => ({ Component: (await import('./layouts/LayoutPainel')).LayoutPainel }),
         errorElement: <ErroDeRota />,
         children: [
           {

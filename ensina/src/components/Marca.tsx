@@ -12,8 +12,8 @@ export function Marca({ para = ROTAS.inicio }: { para?: string }) {
         <img
           src="/img/logo-gescomp-ensina.webp"
           alt=""
-          width={1405}
-          height={1119}
+          width={464}
+          height={370}
           className="absolute inset-x-0 top-0 h-auto w-full"
         />
       </span>
