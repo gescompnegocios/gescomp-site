@@ -6,6 +6,9 @@ import { SITE_PRINCIPAL_URL } from '@/config/ambiente'
 import { INSTAGRAM_URL, TEXTOS_DO_RESULTADO } from '@/config/funil'
 import { ROTAS } from '@/config/rotas'
 import { lerResultado } from '@/features/funil/armazenamento'
+import { BotaoWhatsAppDaGabriela } from '@/features/contato/BotaoWhatsAppDaGabriela'
+import { linkDeContratacaoDasMentorias, mensagemDeDuvidas } from '@/features/contato/whatsapp-publico'
+import { useWhatsAppDasMentorias } from '@/features/contato/useWhatsAppDasMentorias'
 import { pixel } from '@/lib/pixel'
 
 /**
@@ -15,6 +18,7 @@ import { pixel } from '@/lib/pixel'
 export function PaginaFunilObrigado() {
   const [resultado] = useState(() => lerResultado())
   const tituloRef = useRef<HTMLHeadingElement>(null)
+  const { numero, carregando } = useWhatsAppDasMentorias()
 
   useEffect(() => {
     tituloRef.current?.focus()
@@ -22,7 +26,8 @@ export function PaginaFunilObrigado() {
 
   if (!resultado) return <Navigate to={ROTAS.funil} replace />
 
-  const { qualificado, codigo, whatsapp_url: linkDoWhatsApp, primeiro_nome: nome } = resultado
+  const { qualificado, codigo, whatsapp_url: linkSalvo, primeiro_nome: nome } = resultado
+  const linkDoWhatsApp = linkDeContratacaoDasMentorias(numero, linkSalvo)
   const textos = qualificado ? TEXTOS_DO_RESULTADO.qualificado : TEXTOS_DO_RESULTADO.naoQualificado
 
   return (
@@ -58,11 +63,16 @@ export function PaginaFunilObrigado() {
               {TEXTOS_DO_RESULTADO.qualificado.botao}
               <span className="sr-only"> (abre em uma nova aba)</span>
             </BotaoLinkExterno>
-          ) : (
-            <p className="mt-10 text-lg font-semibold">
-              Não conseguimos montar o botão agora. Cite o código {codigo} ao falar com a Gabriela.
-            </p>
-          )
+          ) : !carregando ? (
+            <div className="mt-8 space-y-4">
+              <p className="max-w-prose text-texto-2">
+                O WhatsApp das mentorias está indisponível no momento. Guarde seu código {codigo}.
+              </p>
+              <BotaoLinkExterno href={SITE_PRINCIPAL_URL + '/#contabilidade'} variante="contorno">
+                Voltar para a Contabilidade
+              </BotaoLinkExterno>
+            </div>
+          ) : null
         ) : (
           <div className="mt-10 flex flex-col gap-3 sm:flex-row">
             <BotaoLinkExterno
@@ -76,11 +86,16 @@ export function PaginaFunilObrigado() {
               <ArrowUpRight className="size-5" aria-hidden="true" />
               <span className="sr-only"> (abre em uma nova aba)</span>
             </BotaoLinkExterno>
-            <BotaoLinkExterno href={SITE_PRINCIPAL_URL} variante="contorno" tamanho="grande">
+            <BotaoLinkExterno href={SITE_PRINCIPAL_URL + '/#contabilidade'} variante="contorno" tamanho="grande">
               {TEXTOS_DO_RESULTADO.naoQualificado.botaoSite}
             </BotaoLinkExterno>
           </div>
         )}
+        <div className="mt-6">
+          <BotaoWhatsAppDaGabriela texto={mensagemDeDuvidas(codigo)}>
+            Tirar dúvidas com a Gabriela
+          </BotaoWhatsAppDaGabriela>
+        </div>
       </section>
     </div>
   )

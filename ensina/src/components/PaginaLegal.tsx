@@ -1,8 +1,11 @@
-import type { DocumentoLegal } from '@/config/textos'
+import { PRIVACIDADE, type DocumentoLegal } from '@/config/textos'
+import { useConfiguracaoPublica } from '@/features/contato/useWhatsAppDasMentorias'
+import { lerIdentidadePublica } from '@/features/contato/identidade-publica'
 import { TextoInline } from './TextoInline'
 
 /** Página de texto legal (regras, privacidade), com leitura confortável e títulos ancorados. */
 export function PaginaLegal({ documento }: { documento: DocumentoLegal }) {
+  const identidade = lerIdentidadePublica(useConfiguracaoPublica().data)
   return (
     <article className="max-w-prose">
       <h1 className="text-h1">{documento.titulo}</h1>
@@ -32,9 +35,18 @@ export function PaginaLegal({ documento }: { documento: DocumentoLegal }) {
             {secao.titulo}
           </h2>
           <div className="mt-4 space-y-4 text-lg">
-            {secao.paragrafos?.map((p) => (
+            {secao.paragrafos?.map((p, indice) => (
               <p key={p}>
-                <TextoInline texto={p} />
+                {documento === PRIVACIDADE && secao.id === 'quem-somos' && indice === 0 ? (
+                  <>
+                    A responsável pelo tratamento dos seus dados (controladora) é a{' '}
+                    <strong>{identidade.razaoSocial}</strong> ({identidade.nome}), CNPJ{' '}
+                    {identidade.cnpj}
+                    {identidade.crc ? `, ${identidade.crc}` : null}.
+                  </>
+                ) : (
+                  <TextoInline texto={p} />
+                )}
               </p>
             ))}
             {secao.itens ? (

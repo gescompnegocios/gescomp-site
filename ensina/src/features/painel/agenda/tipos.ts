@@ -47,6 +47,11 @@ export type Configuracoes = {
   /** Somente leitura no painel. */
   whatsapp_escritorio: string
   zoom_link_padrao: string | null
+  empresa_nome: string
+  empresa_razao_social: string | null
+  empresa_cnpj: string | null
+  video_apresentacao_url: string | null
+  video_convencimento_url: string | null
   convite_validade_dias: number
   email_avisos: string
   aviso_novo_lead: boolean
@@ -75,6 +80,11 @@ export const CONFIGURACOES_PADRAO: Configuracoes = {
   whatsapp_mentorias: null,
   whatsapp_escritorio: '5579988771430',
   zoom_link_padrao: null,
+  empresa_nome: 'GESCOMP Connect Hub',
+  empresa_razao_social: null,
+  empresa_cnpj: null,
+  video_apresentacao_url: null,
+  video_convencimento_url: null,
   convite_validade_dias: 7,
   email_avisos: 'escritoriogescomp@gmail.com',
   aviso_novo_lead: true,

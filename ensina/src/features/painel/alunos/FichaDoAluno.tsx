@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -23,6 +23,7 @@ function Ficha({ id }: { id: string }) {
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [busy, setBusy] = useState(false)
+  const botaoExclusao = useRef<HTMLButtonElement>(null)
   const [exclusaoAberta, setExclusaoAberta] = useState(false)
   const [textoExclusao, setTextoExclusao] = useState('')
   const carregar = useCallback(
@@ -92,12 +93,13 @@ function Ficha({ id }: { id: string }) {
         <div className="flex flex-wrap gap-2">
           <Button
             variante="contorno"
-            disabled={busy || !ALUNOS_SIMULADOS}
-            title={!ALUNOS_SIMULADOS ? 'O reenvio seguro depende da função aluno-boas-vindas.' : ''}
+            disabled={busy || !aluno.ativo}
             onClick={() =>
               void acao(
                 (api) => api.reenviarBoasVindas(aluno.id),
-                'Boas-vindas reenviadas na simulação.',
+                ALUNOS_SIMULADOS
+                  ? 'Boas-vindas reenviadas na simulação.'
+                  : 'Envio de boas-vindas aceito.',
               )
             }
           >
@@ -325,6 +327,7 @@ function Ficha({ id }: { id: string }) {
           será apagado por esta tela.
         </p>
         <Button
+          ref={botaoExclusao}
           className="mt-3"
           variante="texto"
           disabled={!ALUNOS_SIMULADOS || busy}
@@ -336,9 +339,7 @@ function Ficha({ id }: { id: string }) {
           Excluir dados da demonstração
         </Button>
         {exclusaoAberta && (
-          <div
-            role="alertdialog"
-            aria-modal="true"
+          <section
             aria-labelledby="confirmar-exclusao-titulo"
             className="mt-4 max-w-lg rounded-xl border-2 border-erro bg-superficie p-5"
           >
@@ -374,12 +375,13 @@ function Ficha({ id }: { id: string }) {
                 onClick={() => {
                   setExclusaoAberta(false)
                   setTextoExclusao('')
+                  botaoExclusao.current?.focus()
                 }}
               >
                 Cancelar
               </Button>
             </div>
-          </div>
+          </section>
         )}
       </section>
     </main>

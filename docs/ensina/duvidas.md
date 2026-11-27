@@ -131,5 +131,13 @@ Perguntas abertas, sem resposta inventada. Cada uma diz quem responde e qual tar
 - **Pergunta:** a Gabriela quer que a página pública (e o valor que já vem preenchido no link de cadastro) sigam o que ela digita em Configurações? Se sim, a T-034 liga os dois à tabela `formatos` (leitura pública já permitida pela RLS). **Quem responde:** Sr. Rafael, com a Gabriela. **Bloqueia:** nada agora.
 
 ### Q-025 · O WhatsApp das mentorias vale também para o botão da página pública e o e-mail E3? (T-014, 25/11/2026)
+- **Atualização do Adendo 01 (T-038): os botões públicos de contratação e de dúvidas exigem um WhatsApp de mentorias dedicado. Se o número estiver vazio ou inválido, os botões ficam ocultos. O trecho abaixo registra o comportamento anterior.**
 - **Contexto:** o número vem de `whatsapp_mentorias` e, se vazio, do escritório (`5579988771430`, do SQL do pacote). O número do escritório já é público no site contábil; foi mantido como padrão. A mensagem inicial do WhatsApp continua a de cada tela.
 - **Pergunta:** ao preencher o WhatsApp das mentorias com o número pessoal da Gabriela, ele deve aparecer também no rodapé e em textos fixos da página pública (hoje só aparece nos botões e e-mails)? **Quem responde:** Sr. Rafael, com a Gabriela. **Bloqueia:** nada.
+
+
+### Q-026 · Aplicação prática nos temas complementares (T-039, 27/11/2026)
+
+O campo `na_pratica` já tem texto para os seis módulos principais no catálogo do pacote. A página agora exibe os seis textos e mantém as observações sobre Departamento Pessoal e Escrituração contábil.
+
+A Gabriela pode enviar uma frase curta de aplicação prática para cada tema complementar. Os seis temas com `na_pratica` vazio no catálogo inicial são Atendimento ao cliente, Honorários contábeis, Regularização de empresas, Obrigações acessórias, Rotina de escritório e IRPF na prática. Até receber os textos, a página usa as descrições existentes.

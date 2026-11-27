@@ -381,3 +381,22 @@ describe('layout: estrutura', () => {
     assert.match(e.html, /display:none;max-height:0/)
   })
 })
+
+describe('identity supplied to E1', () => {
+  it('renders the complete identity escaped in HTML and as plain text', () => {
+    const e = emailBoasVindas({
+      primeiro_nome: 'Test',
+      tema: 'Topic',
+      formato: 'F',
+      encontros_total: 1,
+      url_login: `${SITE}/entrar`,
+      email: 'a@example.test',
+      prazo_agendamento: '01/12/2026',
+      url_regras: `${SITE}/regras`,
+      link_whatsapp: WHATSAPP_FICTICIO,
+      identidade: { nome: 'Brand <Test>', razaoSocial: 'Legal & Co', cnpj: '11.222.333/0001-30' },
+    })
+    assert.match(e.html, /Brand &lt;Test&gt;.*Legal &amp; Co.*CNPJ 11\.222\.333\/0001-30/)
+    assert.match(e.texto, /Brand <Test>.*Legal & Co.*CNPJ 11\.222\.333\/0001-30/)
+  })
+})

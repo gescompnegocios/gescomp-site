@@ -26,22 +26,18 @@ function tamanho(bytes: number | null) {
 export function PaginaAlunoMateriais() {
   useTituloDaPagina('Materiais')
   const { usuario } = useSessao()
-  const [materiais, setMateriais] = useState<MaterialAluno[] | null>(null)
+  const [materiaisCarregados, setMateriais] = useState<MaterialAluno[] | null>(null)
   const [erro, setErro] = useState(false)
   const [baixando, setBaixando] = useState<string | null>(null)
   const [erroDownload, setErroDownload] = useState('')
+  const materiais =
+    AUTH_SIMULADA && usuario
+      ? (lerAlunoSimuladoPorEmail(usuario.email)?.materiais ?? [])
+      : materiaisCarregados
 
   useEffect(() => {
     let ativo = true
-    if (!usuario) return
-    if (AUTH_SIMULADA) {
-      const aluno = lerAlunoSimuladoPorEmail(usuario.email)
-      const lista = aluno?.materiais ?? []
-      setMateriais(lista)
-      return () => {
-        ativo = false
-      }
-    }
+    if (!usuario || AUTH_SIMULADA) return
     void (async () => {
       try {
         const { data, error } = await obterSupabase()

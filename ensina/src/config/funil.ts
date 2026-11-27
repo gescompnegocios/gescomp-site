@@ -212,7 +212,7 @@ export const TEXTOS_DO_RESULTADO = {
   qualificado: {
     titulo: (nome: string) => `Perfeito, ${nome}!`,
     texto:
-      'Pelas suas respostas, a mentoria individual combina com o seu momento. Agora é só falar com a Gabriela pelo WhatsApp para combinar o tema e o formato ideal.',
+      'Pelas suas respostas, a mentoria individual combina com o seu momento.',
     botao: 'Falar com a Gabriela no WhatsApp',
   },
   naoQualificado: {
@@ -220,6 +220,6 @@ export const TEXTOS_DO_RESULTADO = {
     texto:
       'Suas respostas foram recebidas. Quando for o momento certo para você, a GESCOMP Ensina estará aqui. Enquanto isso, acompanhe as dicas no Instagram.',
     botaoInstagram: 'Instagram @gescomp_',
-    botaoSite: 'Conhecer a GESCOMP',
+    botaoSite: 'Voltar para a Contabilidade',
   },
 } as const

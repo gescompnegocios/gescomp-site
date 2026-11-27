@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router-dom'
 import { Provedores } from '@/app/Provedores'
 import { roteador } from '@/app/router'
-import { armazenamentoDaSessao } from '@/features/funil/armazenamento'
+import { armazenamentoDaSessao } from '@/lib/armazenamento-da-sessao'
 import { capturarPrimeiraVisita } from '@/lib/atribuicao'
 import './index.css'
 

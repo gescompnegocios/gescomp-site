@@ -25,3 +25,22 @@ export function enderecoDoVideo(configurado: string | undefined): FonteDoVideo {
 export function respostaEhVideo(status: number, tipo: string | null): boolean {
   return status >= 200 && status < 300 && (tipo ?? '').toLowerCase().startsWith('video/')
 }
+
+/** Aceita somente arquivos de vídeo HTTPS na mesma origem do site. */
+export function videoPermitido(valor: unknown, origem: string): string | undefined {
+  if (typeof valor !== 'string') return undefined
+  try {
+    const url = new URL(valor.trim())
+    if (url.protocol !== 'https:' || url.origin !== origem || url.username || url.password) return undefined
+    if (!/\.(mp4|webm)$/i.test(url.pathname)) return undefined
+    return url.href
+  } catch {
+    return undefined
+  }
+}
+
+/** Extrai a URL de apresentação ou deixa a página usar o fallback. */
+export function lerVideoPublico(dados: unknown, origem: string): string | undefined {
+  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return undefined
+  return videoPermitido((dados as Record<string, unknown>).video_apresentacao_url, origem)
+}

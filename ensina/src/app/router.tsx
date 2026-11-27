@@ -6,20 +6,7 @@ import { LayoutPublico } from './layouts/LayoutPublico'
 import { RaizDoApp } from './RaizDoApp'
 import { ErroDeRota } from './paginas/ErroDeRota'
 import { NaoEncontrada } from './paginas/NaoEncontrada'
-import { PaginaAlunoInicio } from './paginas/aluno/PaginaAlunoInicio'
-import { PaginaAlunoMateriais } from './paginas/aluno/PaginaAlunoMateriais'
-import { PaginaAlunoPerfil } from './paginas/aluno/PaginaAlunoPerfil'
-import { PaginaPainelMeusDados } from './paginas/painel/PaginaPainelMeusDados'
-import { PaginaPainelResumo } from './paginas/painel/PaginaPainelResumo'
-import { PaginaCadastro } from './paginas/publico/PaginaCadastro'
-import { PaginaEntrar } from './paginas/publico/PaginaEntrar'
-import { PaginaEsqueciSenha } from './paginas/publico/PaginaEsqueciSenha'
-import { PaginaFunil } from './paginas/publico/PaginaFunil'
-import { PaginaFunilObrigado } from './paginas/publico/PaginaFunilObrigado'
 import { PaginaInicial } from './paginas/publico/PaginaInicial'
-import { PaginaPrivacidade } from './paginas/publico/PaginaPrivacidade'
-import { PaginaRedefinirSenha } from './paginas/publico/PaginaRedefinirSenha'
-import { PaginaRegras } from './paginas/publico/PaginaRegras'
 
 export const roteador = createBrowserRouter([
   {
@@ -35,14 +22,56 @@ export const roteador = createBrowserRouter([
         errorElement: <ErroDeRota />,
         children: [
           { path: ROTAS.inicio, element: <PaginaInicial /> },
-          { path: ROTAS.funil, element: <PaginaFunil /> },
-          { path: ROTAS.funilObrigado, element: <PaginaFunilObrigado /> },
-          { path: '/cadastro/:token', element: <PaginaCadastro /> },
-          { path: ROTAS.entrar, element: <PaginaEntrar /> },
-          { path: ROTAS.esqueciSenha, element: <PaginaEsqueciSenha /> },
-          { path: ROTAS.redefinirSenha, element: <PaginaRedefinirSenha /> },
-          { path: ROTAS.regras, element: <PaginaRegras /> },
-          { path: ROTAS.privacidade, element: <PaginaPrivacidade /> },
+          {
+            path: ROTAS.funil,
+            lazy: async () => ({
+              Component: (await import('./paginas/publico/PaginaFunil')).PaginaFunil,
+            }),
+          },
+          {
+            path: ROTAS.funilObrigado,
+            lazy: async () => ({
+              Component: (await import('./paginas/publico/PaginaFunilObrigado'))
+                .PaginaFunilObrigado,
+            }),
+          },
+          {
+            path: '/cadastro/:token',
+            lazy: async () => ({
+              Component: (await import('./paginas/publico/PaginaCadastro')).PaginaCadastro,
+            }),
+          },
+          {
+            path: ROTAS.entrar,
+            lazy: async () => ({
+              Component: (await import('./paginas/publico/PaginaEntrar')).PaginaEntrar,
+            }),
+          },
+          {
+            path: ROTAS.esqueciSenha,
+            lazy: async () => ({
+              Component: (await import('./paginas/publico/PaginaEsqueciSenha')).PaginaEsqueciSenha,
+            }),
+          },
+          {
+            path: ROTAS.redefinirSenha,
+            lazy: async () => ({
+              Component: (await import('./paginas/publico/PaginaRedefinirSenha'))
+                .PaginaRedefinirSenha,
+            }),
+          },
+          {
+            path: ROTAS.regras,
+            lazy: async () => ({
+              Component: (await import('./paginas/publico/PaginaRegras')).PaginaRegras,
+            }),
+          },
+          {
+            path: ROTAS.privacidade,
+            lazy: async () => ({
+              Component: (await import('./paginas/publico/PaginaPrivacidade')).PaginaPrivacidade,
+            }),
+          },
           { path: '*', element: <NaoEncontrada /> },
         ],
       },
@@ -51,15 +80,31 @@ export const roteador = createBrowserRouter([
         element: <LayoutAluno />,
         errorElement: <ErroDeRota />,
         children: [
-          { index: true, element: <PaginaAlunoInicio /> },
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import('./paginas/aluno/PaginaAlunoInicio')).PaginaAlunoInicio,
+            }),
+          },
           {
             path: 'agendar',
             lazy: async () => ({
               Component: (await import('./paginas/aluno/PaginaAlunoAgendar')).PaginaAlunoAgendar,
             }),
           },
-          { path: 'materiais', element: <PaginaAlunoMateriais /> },
-          { path: 'perfil', element: <PaginaAlunoPerfil /> },
+          {
+            path: 'materiais',
+            lazy: async () => ({
+              Component: (await import('./paginas/aluno/PaginaAlunoMateriais'))
+                .PaginaAlunoMateriais,
+            }),
+          },
+          {
+            path: 'perfil',
+            lazy: async () => ({
+              Component: (await import('./paginas/aluno/PaginaAlunoPerfil')).PaginaAlunoPerfil,
+            }),
+          },
         ],
       },
       {
@@ -67,7 +112,12 @@ export const roteador = createBrowserRouter([
         element: <LayoutPainel />,
         errorElement: <ErroDeRota />,
         children: [
-          { index: true, element: <PaginaPainelResumo /> },
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import('./paginas/painel/PaginaPainelResumo')).PaginaPainelResumo,
+            }),
+          },
           {
             path: 'interessados',
             // Carregada só quando a Gabriela abre a lista (mantém o pacote inicial menor).
@@ -108,7 +158,13 @@ export const roteador = createBrowserRouter([
                 .PaginaPainelConfiguracoes,
             }),
           },
-          { path: 'meus-dados', element: <PaginaPainelMeusDados /> },
+          {
+            path: 'meus-dados',
+            lazy: async () => ({
+              Component: (await import('./paginas/painel/PaginaPainelMeusDados'))
+                .PaginaPainelMeusDados,
+            }),
+          },
         ],
       },
     ],

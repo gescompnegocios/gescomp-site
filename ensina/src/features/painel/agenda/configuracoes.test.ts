@@ -74,22 +74,10 @@ describe('WhatsApp das mentorias (P4)', () => {
     assert.equal(whatsappParaCampo(null), '')
   })
 
-  it('o número efetivo é o das mentorias ou, se vazio, o do escritório', () => {
-    assert.equal(
-      whatsappEfetivo({ whatsapp_mentorias: null, whatsapp_escritorio: '5579988771430' }),
-      '5579988771430',
-    )
-    assert.equal(
-      whatsappEfetivo({ whatsapp_mentorias: '', whatsapp_escritorio: '5579988771430' }),
-      '5579988771430',
-    )
-    assert.equal(
-      whatsappEfetivo({
-        whatsapp_mentorias: '5579911112222',
-        whatsapp_escritorio: '5579988771430',
-      }),
-      '5579911112222',
-    )
+  it('os botões do Ensina usam só o WhatsApp dedicado', () => {
+    assert.equal(whatsappEfetivo({ whatsapp_mentorias: null }), null)
+    assert.equal(whatsappEfetivo({ whatsapp_mentorias: '' }), null)
+    assert.equal(whatsappEfetivo({ whatsapp_mentorias: '5579911112222' }), '5579911112222')
   })
 })
 

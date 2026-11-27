@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   baixarMaterial,
+  excluirMaterial,
   enviarMaterial,
   TAMANHO_MAXIMO_MATERIAL,
   TIPOS_DE_MATERIAL,
@@ -89,6 +90,7 @@ test('upload fictício de 15 MB cria path privado, mede progresso, assina downlo
     const caminho = chamadas.find((c) => c.startsWith('criar:'))?.slice('criar:'.length) ?? ''
     assert.equal(resultado.emailEnviado, null)
     assert.match(caminho, /^contratacoes\/contrato-ficticio\/[0-9a-f-]+-roteiro\.pdf$/)
+    assert.ok(chamadas.some((c) => c.startsWith('xhr:PUT:https://storage.test/upload')))
     assert.ok(chamadas.includes(`bytes:${15 * 1024 * 1024}`))
     assert.deepEqual(percentuais, [null, 100])
     assert.equal(chamadas.includes('E9'), false)
@@ -100,4 +102,54 @@ test('upload fictício de 15 MB cria path privado, mede progresso, assina downlo
   } finally {
     globalThis.XMLHttpRequest = anterior
   }
+})
+
+test('exclusão só remove o registro depois da remoção do arquivo', async () => {
+  const chamadas: string[] = []
+  const cliente = {
+    storage: {
+      from: () => ({
+        remove: async (paths: string[]) => {
+          chamadas.push(`storage:${paths[0]}`)
+          return { data: [], error: null }
+        },
+      }),
+    },
+    from: (tabela: string) => ({
+      delete: () => ({
+        eq: (_coluna: string, id: string) => ({
+          select: async () => {
+            chamadas.push(`registro:${tabela}:${id}`)
+            return { data: [{ id }], error: null }
+          },
+        }),
+      }),
+    }),
+  } as unknown as import('@supabase/supabase-js').SupabaseClient
+
+  await excluirMaterial(cliente, 'material-ficticio', 'contratacoes/contrato-ficticio/arquivo.pdf')
+  assert.deepEqual(chamadas, [
+    'storage:contratacoes/contrato-ficticio/arquivo.pdf',
+    'registro:materiais:material-ficticio',
+  ])
+})
+
+test('falha ao apagar arquivo preserva o registro para uma nova tentativa', async () => {
+  let apagouRegistro = false
+  const cliente = {
+    storage: {
+      from: () => ({ remove: async () => ({ data: null, error: new Error('storage offline') }) }),
+    },
+    from: () => ({
+      delete: () => ({
+        eq: () => ({ select: async () => ((apagouRegistro = true), { data: [], error: null }) }),
+      }),
+    }),
+  } as unknown as import('@supabase/supabase-js').SupabaseClient
+
+  await assert.rejects(
+    excluirMaterial(cliente, 'material-ficticio', 'contratacoes/id/arquivo.pdf'),
+    /arquivo não pôde ser apagado/i,
+  )
+  assert.equal(apagouRegistro, false)
 })

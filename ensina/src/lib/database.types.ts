@@ -743,6 +743,8 @@ export type Database = {
       }
       is_admin: { Args: never; Returns: boolean }
       resumo_painel: { Args: never; Returns: Json }
+      agendar_encontro_admin: { Args: { p_contratacao: string; p_inicio: string }; Returns: string }
+      remarcar_encontro_admin: { Args: { p_encontro: string; p_inicio: string; p_fim?: string }; Returns: string }
       recalcular_contratacao: {
         Args: { p_contratacao: string }
         Returns: undefined

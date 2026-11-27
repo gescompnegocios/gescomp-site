@@ -95,3 +95,18 @@ Dependem de Resend e de caixas reais, por isso ficam para a T-034: ver `docs/ens
 ## A função `funil-enviar` (T-007)
 
 Anônima (sem JWT): `supabase functions deploy funil-enviar --no-verify-jwt`. Secrets: `PUBLIC_SITE_URL`, `IP_HASH_SALT`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`. Arquivos: `index.ts` (casca Deno), `manipulador.ts` (CORS, honeypot, validação, limite de 5 envios por hash de IP por hora, dedupe de 30 dias, E3), `regras.ts` (qualificação, pontuação, código e mensagem; cópia de `ensina/src/config/funil.ts`, com teste de paridade), `validacao.ts`, `tipos.ts` (interface do repositório), `repositorio.ts` (Supabase real, nunca executado antes da T-034) e `memoria.ts` (repositório de testes, fiel ao SQL). Pedido: `POST` JSON; resposta: `{ qualificado, codigo, whatsapp_url }`. Detalhes em `docs/ensina/progresso.md` (T-007).
+
+### Conferência de acesso e integração
+
+O arquivo `config.toml` declara as regras das sete Edge Functions. Verifique cada regra no projeto vinculado antes de abrir a prévia.
+
+| Funções | Verificação |
+| --- | --- |
+| `funil-enviar` | Entrada pública. Conferir requisição válida e os limites do formulário. |
+| `convite-validar` e `cadastro-concluir` | Entrada pública por token. Conferir convite inválido, vencido, consumido e válido. |
+| `lembretes` | Execução pelo cron com `CRON_SECRET`. Conferir recusa sem o segredo e o acionamento em ambiente de teste. |
+| `convite-gerar`, `notificar` e `aluno-boas-vindas` | JWT ativo na configuração. Os handlers também conferem a identidade e o papel conforme a operação. |
+
+Primeiro, confirme o projeto em São Paulo, o Auth com cadastro direto desabilitado, as URLs de retorno e os perfis administrativos. Compare as migrações aplicadas com a pasta `migrations/`, verifique o domínio do Resend e confira as funções do projeto vinculado. Depois, use contas e endereços de teste para percorrer funil, convite, cadastro, agenda, materiais e recebimento de e-mails.
+
+O cadastro envia o E1 pelo caminho normal. A ficha de aluno oferece o reenvio manual para administradores. Teste o aceite e a entrega com uma ficha de teste ativa, e confirme a recusa para conta sem permissão. A aplicação usa uma chave por tentativa para repetir a mesma requisição sem duplicar o envio durante a janela de idempotência do Resend.

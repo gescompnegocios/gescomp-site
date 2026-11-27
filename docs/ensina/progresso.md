@@ -312,3 +312,155 @@ Uma entrada por tarefa: o que foi feito, como foi conferido e o que ficou penden
 - Ligar a página inicial e o valor padrão do link de cadastro à tabela `formatos` (Q-024).
 - As telas do aluno (T-015 em diante) devem usar `useWhatsAppDasMentorias`, nunca um número fixo (Q-025).
 - O seletor "Formato" do formulário do link de cadastro corta o texto em 360 px ("1 encontro · Mentoria individu"); acabamento, vira tarefa pequena.
+
+### T-013 — trabalho local parcial
+- Preparada migração `supabase/migrations/20261127110407_cadastro.sql`: transação consome convite e cria perfil, aluno e contratação; execução restrita à service_role. Não aplicada.
+- Teste local com PGlite e stubs: sucesso, reuso, expiração e rollback após erro na criação do aluno; não substitui teste em Supabase nem teste concorrente.
+- Iniciados módulos isolados de validação e coordenação de cadastro com testes. Ainda faltam endpoint, adaptadores Auth/banco/e-mail, cancelamento E4, interface, login e Pixel. A tarefa não está concluída.
+- Suítes no momento da verificação: app 473 testes; funções 363 testes antes do último teste isolado. Typecheck do app passou; typecheck das funções apresentou erros anteriores em token-convite e import de convite-gerar.
+
+
+## T-039 · Aplicação prática da mentoria (27/11/2026)
+
+A seção “O que você leva e aplica já” entra logo após “O que muda aqui”, seguida dos módulos. A FAQ agora inclui “Isso não é só mais um PDF?”. Os textos ficam em `config/pagina-inicial.ts` e `config/modulos.ts`. As seis notas de aplicação prática vêm do catálogo do pacote. Os seis temas complementares com campo vazio estão em Q-026.
+
+A verificação local isolada detectou a seção ausente antes da implementação e passou depois. ESLint dos cinco arquivos alterados e `git diff --check` passaram. O botão de dúvidas no fim do funil fica na T-038.
+
+
+### T-035 · Entrada dividida (27/11/2026)
+
+- A entrada da T-005 mantém duas colunas de 50% no desktop. No celular, Contabilidade e GESCOMP Ensina aparecem em sequência estática. A chamada «Saber mais» aponta para o app Ensina. A âncora `#ensina` rola até o painel. O botão tem alvo de 50 px e fica fora da área do botão flutuante do WhatsApp.
+- O Chrome local verificou 360, 375, 768, 1280 e 1440 px, com foco visível e sem rolagem lateral. Os hashes da seção Rio Sergipe, do CSS correspondente e do JavaScript permaneceram iguais. O Lighthouse pareado passou de 73 para 92. Evidências em `Projetos/gescomp-ensina/desempenho/capturas-2026-11-27-T035-home/`. Faltam a prévia Cloudflare e o aceite visual.
+
+
+#### Atualização T-013 — integração local, ainda não concluída
+- Tela de cadastro, chamada HTTP, adaptador Deno e transação SQL foram ligados no código; teste HTTP com serviços fictícios cobre cadastro e reuso. Deno check passou sem executar a função remotamente.
+- A resposta informa `emailEnviado` somente quando o Resend aceita o E1; a área do aluno menciona o envio apenas nesse caso. Aceitação da API não comprova entrega na caixa de entrada.
+- A transação reverte registros do aplicativo em caso de erro; em erro confirmado após criação do Auth, o adaptador tenta excluir a conta. Resposta interrompida ou falha na exclusão permanece como `incerto` e exige reconciliação: ainda não existe fila durável nem rotina de reconciliação.
+- O limitador de tentativas atual mantém contagem em memória por instância; não é distribuído. E1, E2 e cancelamento E4 ainda dependem de verificação integrada com serviços reais, autorizada separadamente, e de tratamento durável de falhas. A migração 20261127110407 não foi aplicada.
+- `CompleteRegistration` ficou pendente: a página de cadastro contém token na URL; o evento não deve ser enviado dali nem da área privada. T-026/T-034 devem definir rota segura sem token e consentimento antes da ativação.
+
+
+## T-003 · Supabase remoto e histórico local (27/11/2026)
+
+Projeto da GESCOMP ativo em São Paulo. As seis versões já registradas no histórico remoto estão espelhadas em `supabase/migrations/`, incluindo os dois baselines existentes, a base do Ensina, o bucket, o Adendo 01 e os privilégios da API. A migração da T-013 permanece local e vem depois desse histórico.
+
+A consulta SQL confirmou 14 de 14 tabelas com RLS, o bucket `materiais` privado, 12 temas ativos, 3 formatos ativos e zero contas no Auth. A Data API recusou a leitura anônima de `leads` com HTTP 401. A geração de `ensina/src/lib/database.types.ts` foi feita diretamente a partir do schema remoto e passou na checagem do TypeScript.
+
+A API de configurações do Auth ainda retorna `disable_signup: false`. Faltam desativar cadastro direto, configurar Site URL e redirects de produção e validar as duas contas administrativas. O MCP conectado não oferece operação de configuração do Auth. O ambiente atual também não apresenta acesso de gerenciamento via CLI. A preparação local e a verificação do banco seguem registradas separadamente do Auth.
+
+
+### T-013 · Retomada do cadastro e verificação integrada local (27/11/2026)
+
+O cadastro vincula o convite, o e-mail normalizado e uma tentativa estável antes da criação no Auth. A conta é recuperada pelo marcador gerenciado no Auth e pela confirmação da senha em um cliente isolado. Um POST repetido após o commit confirma o vínculo existente e preserva o mesmo aluno. A confirmação do vencimento usa a hora corrente depois do bloqueio do convite. A compensação consulta o vínculo antes de qualquer exclusão e mantém estado incerto quando a consulta falha.
+
+Os e-mails E1 e E2 usam chaves estáveis por tipo e contratação. O aviso de e-mail é exibido quando a API aceita E1. Em conflito definitivo que exija alterar o e-mail, a saída operacional é emitir outro convite. A entrega e a recuperação para além da retenção da chave do provedor ficam para a integração T-034.
+
+Verificação local: build e suíte do app, typecheck das funções, Deno, suíte das funções e replay das oito migrações no PostgreSQL 17.5 descartável. Os testes SQL cobriram execução como service_role, expiração após o início da transação, vínculo, repetição e reversão. O Chrome verificou convites usado, expirado, inválido e válido, navegação para /aluno e o aviso E1 com Auth e e-mail simulados. Quatro larguras sem rolagem lateral (375, 768, 1280 e 1440 px), zero requisições ao Pixel no exercício. As evidências de navegador estão em desempenho/capturas-2026-11-27-T013. A varredura estática desta rodada apontou zero achados graves no conjunto de regras executado.
+
+
+### T-016 · Agendamento pelo aluno (27/11/2026)
+
+A tela apresenta horários no fuso de São Paulo, confirma a reserva pelo RPC e sinaliza falha de notificação sem repetir o agendamento. Os horários são atualizados quando a reserva falha. A simulação aplica as mesmas regras de pacote e compartilha a reserva fictícia com a agenda administrativa na mesma origem.
+
+Verificação local: testes do aplicativo, da função de notificação com respostas simuladas, checagem Deno e teste da reserva em quatro larguras no Chrome (375, 768, 1280 e 1440 px). O fluxo manteve o bloqueio de uma segunda reserva após recarregar e mostrou o encontro no calendário administrativo. A prova SQL em PostgreSQL 17.5 descartável confirmou a rejeição de dois alunos no mesmo horário e a restrição de exclusão. A entrega real dos avisos e a prova com duas conexões simultâneas ficam na T-034.
+
+### T-017 · Lembretes de 24 h (27/11/2026)
+
+Implementação local da Edge Function protegida por segredo, busca da janela de 23 a 25 horas, modelo E8, registro de resultado e marcação condicionada ao horário e à versão do encontro. O arquivo `supabase/lembretes-cron.sql` agenda com Vault e substitui o agendamento anterior ao ser reaplicado. A configuração local dispensa JWT para esta função, que exige o segredo próprio.
+
+Verificação: teste Node com chamadas simuladas cobriu segredo ausente/incorreto, repetição, remarcação e falha com nova tentativa; suíte local das funções e checagem Deno passaram. Não foram aplicados SQL ou migrações, nem conectados serviços externos ou enviados e-mails reais. A garantia em concorrência e as respostas reais do provedor ainda exigem verificação na integração T-034.
+
+
+### T-015 · Agenda administrativa simulada (27/11/2026)
+
+O FullCalendar oferece mês, semana, dia e lista no fuso de São Paulo. A lista é o padrão no celular. A confirmação por arraste e por toque mostra o novo horário e a opção de aviso. As reservas fictícias e os bloqueios são compartilhados com a área do aluno no mesmo navegador. A agenda usa a paleta e a marca do app.
+
+O Chrome confirmou abertura na visão Lista a 360 px, acesso aos controles por toque, arraste no mês mantendo o dia selecionado e exibição da reserva feita pelo aluno. A medição local com o build otimizado registrou 1.625 ms para exibir a agenda com 200 encontros fictícios. A medição no servidor de desenvolvimento registrou 3.431 ms. Banco, recálculo real e entrega do E6 ficam na T-034. Dificuldade e materiais da agenda usam dados de demonstração.
+
+### T-017 · Verificação do cron de lembretes (27/11/2026)
+
+O SQL usa um job nomeado. Duas reaplicações no PostgreSQL 17.5 descartável com substitutos locais para Cron, Net e Vault mantiveram um único job. A chamada simulada recebeu o destino e o cabeçalho esperados. No projeto hospedado, o Vault está instalado. Habilitar `pg_cron` e `pg_net`, publicar a função e validar a entrega com o ambiente do cliente são etapas da T-034.
+
+
+### T-020 · Lista e ficha de alunos simuladas (27/11/2026)
+
+A ficha reúne dados pessoais, respostas, contratações, encontros, materiais e anotações. A lista oferece busca, filtro e CSV UTF-8 com BOM e proteção contra fórmulas de planilha. A exclusão fictícia exige abrir a confirmação e digitar EXCLUIR. Ao concluir, a tela volta à lista.
+
+O Chrome verificou em abas separadas que a contratação criada pelo painel apareceu na seleção da aluna em sessão e que a desativação bloqueou o acesso sem recarregar. O CSV baixado começou com o BOM e preservou os acentos de São Paulo. A remoção fictícia voltou à lista, que manteve os demais alunos de teste.
+
+Na T-034 ficam o reenvio real, o E10, a exclusão real e a validação das operações com o banco e o bucket privado. A revisão automática recusou o acionamento automático de notificação E10 pela ficha por envolver possível envio a destinatário real.
+
+### T-021 · Resumo administrativo (27/11/2026)
+
+Seis cartões abrem listas filtradas. A visão inicial inclui próximos encontros e últimos interessados. O navegador confirmou a navegação por teclado e os atalhos em 360, 768, 1280 e 1440 px. Há capturas da visão inicial em 360 e 1440 px no painel do projeto.
+
+A função SQL usa as permissões da sessão e as políticas RLS existentes, exige administrador e devolve os totais com até 50 registros por filtro. Datas de hoje e da semana seguem São Paulo. O teste em PostgreSQL 17.5 descartável conferiu totais, alerta de espera, chave da ficha e restrições de acesso. A migração e a conferência com dados reais ficam na T-034.
+
+### T-018 · Área do aluno (27/11/2026)
+
+A página inicial exibe o cartão da situação da mentoria, o histórico e os atalhos de ajuda. A janela do Zoom vai de 15 minutos antes até duas horas depois do início. O calendário oferece Google Agenda e download em formato iCalendar. O perfil permite editar os dados de contato e reutiliza o formulário de troca de senha.
+
+O Chrome confirmou reserva, download do arquivo .ics, Google Agenda e persistência do perfil com dados fictícios a 360 e 1440 px. O teste em PostgreSQL descartável confirmou que um aluno lê somente seu perfil, seus contratos e encontros. Notas privadas e materiais de outro contrato ficaram inacessíveis. A comprovação na rede hospedada fica na T-034.
+
+### T-027 · Segurança e cabeçalhos (27/11/2026)
+
+A CSP passou a restringir origem de scripts, conexões, fontes, imagens e mídia. O validador roda com a geração dinâmica desativada. O calendário usa uma fonte embutida e estilos inline. A configuração de vídeo pode indicar uma origem HTTPS externa. O build local foi servido com o header efetivo, e o Chrome conferiu login, área do aluno, lista, ficha e agenda com dados fictícios, sem eventos de violação.
+
+Testes PostgreSQL descartáveis passaram para cadastro, retomada, disputa de agendamento, resumo, isolamento do aluno e acesso a materiais. A varredura estática em cópia sem arquivos de ambiente e a busca por formatos de chaves não encontraram padrões graves no recorte. Gitleaks não estava instalado. A validação HTTP hospedada e os testes com serviços reais permanecem na integração e no pós-deploy.
+
+### T-019 · Materiais em andamento (27/11/2026)
+
+A ficha do aluno tem upload com progresso, opção de aviso e validação de tipo e tamanho. A rota do aluno lista materiais e solicita URL assinada. A prova local confirmou que o caminho de outro contrato não fica visível com a sessão do aluno. Faltam ligar o envio ao contexto da agenda real e confirmar entrega e download com o Storage e o Resend.
+
+### Agenda administrativa e materiais · verificação local (27/11/2026)
+
+A agenda usa RPCs para criar e mover encontros, inclusive para ajustar a duração. O PostgreSQL verifica a disponibilidade, os bloqueios, o intervalo e o pacote. Aluno e administrador compartilham a trava da agenda. Atualizações diretas pelo painel se limitam ao status e ao link. Um encontro encerrado não pode voltar para agendado por edição de status.
+
+Os testes SQL em PostgreSQL 17.5 descartável passaram para agendamento administrativo, privilégios, redimensionamento, histórico, bloqueio e disputa sequencial. O Chrome, com tráfego interceptado, confirmou reserva preservada quando o aviso falha e remarcação com aviso desmarcado.
+
+A lateral da agenda seleciona o encontro atual ao enviar materiais. Um upload fictício de 15 MiB chegou ao adaptador, ficou vinculado ao encontro, gerou a solicitação de E9 e foi baixado por um aluno fictício pela URL assinada. O teste SQL impede que um aluno leia materiais de outra contratação. Ficam para a T-034 a migração hospedada, a disputa simultânea entre conexões e a verificação contra o Storage e o Resend da GESCOMP.
+
+### T-032 · QA local do roteiro de lançamento (27/11/2026)
+
+| Roteiro | Evidência local |
+| --- | --- |
+| 1. Funil qualificado e UTMs | Suítes de atribuição, configuração do funil e Edge Function `funil-enviar`. |
+| 2. Funil não qualificado | Suíte de `funil-enviar` com respostas simuladas. |
+| 3. Localizar interessado, gerar link e WhatsApp | Testes de filtros, `convite.test.ts` e `convite-gerar.test.ts`. |
+| 4. Cadastro, E1 e E2 | Testes de cadastro no app, Edge Function e replay de `cadastro.sql` e `cadastro-tentativas.sql`. Envios simulados. |
+| 5. Agendamento, E5, E7 e iCalendar | Testes da API do aluno, da função `notificar` e de disputa em PostgreSQL. |
+| 6. Remarcação administrativa e E6 | `agenda-admin.sql` e teste de E6. O Chrome verificou o aviso na criação e a remarcação com aviso desmarcado. |
+| 7. Lembrete de 24 horas | `lembretes.test.ts` cobre segredo, remarcação, duplicidade e falha. Execução agendada hospedada ainda pendente. |
+| 8. Realizado, material e E9 | Testes de status, materiais e RLS. O Chrome interceptou o upload de 15 MiB, o pedido de aviso e o download assinado. |
+| 9. Pacote de dois encontros | `pacote-dois-encontros.sql` usa as RPCs e confirma que o primeiro libera a segunda reserva, que a segunda recebe o número 2 e que realizar os dois conclui o pacote. |
+| 10. Desativação e recuperação de senha | Chrome com duas abas fictícias e testes dos adaptadores e guardas de autenticação. |
+
+Lint, TypeScript, suíte do aplicativo e suíte das Edge Functions passaram. O replay das migrações e dos testes de agenda, cadastro, acesso e resumo passou em PostgreSQL 17.5 descartável. As evidências em navegador e os testes usam dados fictícios. Execução hospedada com credenciais, entrega de e-mails e testes em produção seguem nas T-022 e T-034.
+
+### T-028 e T-029 · Revisão visual e acessibilidade (27/11/2026)
+
+Chrome verificou início, funil, resumo, agenda e área do aluno em 375, 768, 1280 e 1440 px em build fixo local. Os vinte casos abriram sem rolagem horizontal ou exceções. O axe, com regras WCAG 2.0, 2.1 e 2.2, não apontou violações nas dez verificações finais de 375 e 1440 px. As correções removeram atributos ARIA inválidos no contêiner de avisos e substituíram ícones sem nome da agenda por controles textuais. Houve verificação por teclado do menu, calendário e confirmação fictícia. O conjunto não substitui ensaio com leitor de tela.
+
+### T-030 · Desempenho móvel em andamento (27/11/2026)
+
+A separação de rotas reduziu o arquivo principal minificado de 741.275 para aproximadamente 326.000 bytes. Três execuções Lighthouse 13.5.0 no perfil móvel local registraram desempenho 79, 79 e 81 no build final, com mediana 79, acessibilidade 100 e CLS 0. O diagnóstico adicional registrou 83. A meta de desempenho de 85 permanece aberta. O vídeo local simulado teve zero transferências GET antes da ação e uma após o clique. Não há medição de campo neste ensaio.
+
+## T-036 a T-040 · Estado local do Adendo 01 (27/11/2026)
+
+- T-036. A migração já prevê nome, razão social e CNPJ em `config_publica()`. A alteração coordenada de rodapé, páginas legais e e-mails aguarda dados oficiais da Connect Hub.
+- T-037. O painel permite configurar apresentação, vídeo geral do questionário e vídeo por tema. O tema prevalece sobre o geral. A etapa é opcional, preserva a contagem de perguntas e cria o player depois de Assistir. O aplicativo aceita MP4 ou WebM em HTTPS na origem do Ensina para os vídeos configurados no painel. Os arquivos finais e eventuais domínios externos dependem de aprovação.
+- T-038. Os botões públicos exigem um número de mentorias dedicado. O botão de contratação usa o número atual e preserva a mensagem do resultado salvo. O de dúvidas usa texto próprio com o código. O painel avisa quando o número está ausente.
+- T-040. O guia da Gabriela contém os passos de operação e a lista de liberação. O teste SQL `configuracoes-adendo.sql` passou com todas as migrações em PostgreSQL 17.5 descartável, incluindo permissões de visitante, aluno e administrador, gravação por tema e rejeição de HTTP pelo banco. A integração com Supabase em São Paulo, a prévia e a entrega de e-mails aguardam verificação.
+
+## T-030 · Meta móvel atingida no build local (27/11/2026)
+
+- O WhatsApp só carrega a configuração da agenda quando o painel está em modo simulado. O build inicial passou de 12 para 6 arquivos JavaScript e de 515 para 431 kB em disco.
+- Lighthouse móvel 13.5 no Chrome local: 89, 91 e 89 em desempenho. Acessibilidade 100 nos três testes, CLS 0, LCP 2,82–2,91 s e TBT 192–245 ms. Houve uma requisição de vídeo após o clique e nenhuma antes.
+- O teste no navegador com dados fictícios confirmou os contatos com e sem um número de mentorias configurado. O relatório está no painel do projeto, em `desempenho/t030-ensina-mobile/contato-tardio/resultado.json`. A T-033 confere o desempenho publicado.
+
+## T-036 · Identificação pública da empresa (27/11/2026)
+
+- Rodapé e política de privacidade usam a mesma configuração pública. Os três campos precisam estar completos e válidos para trocar a identificação anterior. O Chrome confirmou os cenários completo, parcial e ausente com dados fictícios.
+- O vídeo de apresentação reaproveita a consulta compartilhada. Nesta revisão o Lighthouse móvel registrou 83, 83 e 89 em desempenho e 100 em acessibilidade. O carregamento de vídeo continuou restrito ao clique. A nota mínima desta rodada ficou abaixo de 85.
+- Faltam dados oficiais, verificação legal, e-mails restantes e teste na prévia com o Supabase vinculado.

@@ -12,3 +12,23 @@ enable_anonymous_sign_ins = false
 
 [functions.lembretes]
 verify_jwt = false
+
+# Entrada publica. Cada funcao valida os dados ou o token do convite.
+[functions.funil-enviar]
+verify_jwt = false
+
+[functions.convite-validar]
+verify_jwt = false
+
+[functions.cadastro-concluir]
+verify_jwt = false
+
+# Estas funcoes tambem conferem o usuario e o papel no proprio handler.
+[functions.convite-gerar]
+verify_jwt = true
+
+[functions.notificar]
+verify_jwt = true
+
+[functions.aluno-boas-vindas]
+verify_jwt = true

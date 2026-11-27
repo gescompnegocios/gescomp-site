@@ -204,3 +204,42 @@ Formato: data, decisão, motivo, alternativa descartada, situação.
 - **WhatsApp em todos os botões:** o número é `whatsapp_mentorias` ou, se vazio, `whatsapp_escritorio`. No servidor, `funil-enviar`, `convite-gerar` e `notificar` já usavam esse cálculo (e-mails e links do funil). No app, `features/contato/` (`useWhatsAppDasMentorias`, `BotaoWhatsAppDaGabriela`) lê `config_publica()` (RPC pública, devolve só o número); salvar as configurações invalida a consulta. Já usado na tela de erro e no aviso de acesso desativado. As telas futuras (T-015 em diante) devem usar o hook, nunca um número escrito no código. Sem número, o botão fica escondido (nada inventado).
 - **Correção de bug (T-012):** `Modal` não impedia o `close` de uma janela interna de chegar à externa (o React o repassa pela árvore). Fechar o formulário "Gerar link de cadastro" com Esc fechava também a ficha. Agora `onClose` chama `stopPropagation()`. Conferido no navegador (antes: restavam 0 janelas; depois: resta a ficha).
 - **Situação:** vigente. Nada executado contra Supabase real.
+
+### T-013 — conclusão de cadastro e resposta incerta
+- A criação no Auth é externa à transação SQL. Quando a resposta da transação for perdida, excluir o usuário imediatamente pode apagar uma conta já concluída. O núcleo parcial preserva o usuário e retorna `incerto`; falta implementar reconciliação e tratamento operacional antes da entrega.
+- A migração local bloqueia convite e lead, grava os dados do aplicativo atomicamente e restringe execução à service_role. A Edge Function futura precisa validar dados novamente, conferir a identidade retornada pelo Auth e tratar erros confirmados versus resultado desconhecido.
+
+
+## D-026 · Entrada do site principal ajustada ao Adendo 01 (27/11/2026, T-035)
+
+- A versão desktop mantém a divisão 50/50 e os tokens aprovados na T-005. A versão móvel tem os painéis estáticos em sequência, com Contabilidade antes de GESCOMP Ensina.
+- Os destinos `#contabilidade` e `#ensina` continuam disponíveis. A chamada «Saber mais» de Ensina leva a `https://ensina.gescompnegocios.com.br/`. No celular, o botão usa a largura do conteúdo e tem alvo mínimo de 50 px.
+- Os hashes SHA-256 da marcação de Rio Sergipe, dos seletores CSS e de `assets/js/site.js` permaneceram iguais. A verificação local e o Lighthouse pareado estão concluídos. A prévia Cloudflare e o aceite visual seguem pendentes.
+
+
+## D-T16-1 · Confirmação de agendamento por destinatário (27/11/2026)
+
+A reserva pelo RPC precede os avisos. Quando um envio falha, o agendamento permanece válido e a tela orienta a confirmação dos detalhes por contato. A função identifica os avisos já aceitos e permite uma nova solicitação para completar o envio pendente. Solicitações repetidas pelo aluno usam uma chave estável por tipo de aviso e encontro. O anexo E5 usa a data de criação do encontro para manter o DTSTAMP estável entre tentativas. [Resend](https://resend.com/changelog/idempotency-keys)
+
+O estado fictício compartilhado entre a área do aluno e a agenda administrativa é usado apenas com a simulação habilitada. Os testes de SQL são revertidos ao terminar.
+
+## D-T17-1 · Identidade de envio do lembrete (27/11/2026)
+
+O lembrete usa chave de idempotência por encontro e contagem de remarcações, mantendo a mesma chave em tentativas da mesma versão e alterando-a em uma remarcação. A atualização do marcador exige que status, horário e versão continuem iguais aos consultados. A idempotência depende do prazo e das regras do provedor; não equivale a uma garantia transacional permanente entre banco e e-mail. O agendamento fica em SQL separado e não contém segredos.
+
+
+## D-T20-1 · Contratações e acesso compartilhados na simulação (27/11/2026)
+
+O painel, a guarda de rota e a área da aluna compartilham o cadastro fictício na mesma origem. O evento de armazenamento revalida a sessão e atualiza a lista de mentorias de outra aba. A conexão real usa o Supabase e requer verificação de acesso na T-034. O reenvio e a exclusão da ficha têm operação demonstrativa nesta etapa.
+
+### Direção visual · interface do Ensina (27/11/2026)
+
+O site principal é a referência. O menu logado e o cartão do próximo encontro retomam o petróleo escuro da abertura da GESCOMP. O laranja marca a ação principal, e os indicadores do resumo usam a mesma linha de cor abaixo dos números da seção de resultados. As listas e áreas de leitura usam superfícies claras e espaçamento consistente.
+
+## Verificação do artefato do Ensina para a prévia
+
+Gere a saída atual em `ensina/dist` com `npm run build` a partir de `ensina/`. O Worker do Ensina serve esse diretório. Confira se `_headers`, `robots.txt` e `sitemap.xml` copiados para a saída batem com `ensina/public`.
+
+Abra diretamente a entrada, o questionário, as páginas legais e as rotas de painel, aluno, convite e recuperação. As rotas privadas devem receber `X-Robots-Tag: noindex, nofollow`, e o sitemap deve listar apenas as páginas públicas. Para um vídeo ausente, confira pelo tipo `text/html` que recebeu o fallback da SPA. O player só deve aceitar resposta de mídia para o arquivo local padrão.
+
+Repita as checagens na URL de prévia antes de validar a entrega na T-040. Confirme os links entre a abertura da Contabilidade e o Ensina com o subdomínio configurado.

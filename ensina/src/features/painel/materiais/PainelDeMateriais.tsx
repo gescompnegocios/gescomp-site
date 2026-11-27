@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent, type FormEvent } from 'react'
+import { useState, type DragEvent, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { obterSupabase } from '@/lib/supabase'
@@ -10,6 +10,7 @@ interface Props {
   materiais: Material[]
   contratacoes: Contratacao[]
   encontros: Encontro[]
+  encontroInicialId?: string
   desativado?: boolean
   aoAlterar: () => Promise<unknown>
 }
@@ -19,10 +20,14 @@ export function PainelDeMateriais({
   materiais,
   contratacoes,
   encontros,
+  encontroInicialId,
   desativado = false,
   aoAlterar,
 }: Props) {
-  const [contratacaoId, setContratacaoId] = useState(contratacoes[0]?.id ?? '')
+  const [contratacaoEscolhida, setContratacaoId] = useState(contratacoes[0]?.id ?? '')
+  const contratacaoId = contratacoes.some((c) => c.id === contratacaoEscolhida)
+    ? contratacaoEscolhida
+    : (contratacoes[0]?.id ?? '')
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [arrastando, setArrastando] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -30,15 +35,11 @@ export function PainelDeMateriais({
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
 
-  useEffect(() => {
-    if (!contratacoes.some((c) => c.id === contratacaoId))
-      setContratacaoId(contratacoes[0]?.id ?? '')
-  }, [contratacoes, contratacaoId])
-
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!arquivo || !contratacaoId) return
-    const dados = new FormData(e.currentTarget)
+    const formulario = e.currentTarget
+    const dados = new FormData(formulario)
     setErro('')
     setAviso('')
     setEnviando(true)
@@ -55,7 +56,7 @@ export function PainelDeMateriais({
         setProgresso,
       )
       setArquivo(null)
-      e.currentTarget.reset()
+      formulario.reset()
       setAviso(
         resultado.emailEnviado === false
           ? 'Material enviado, mas o aviso por e-mail não foi confirmado.'
@@ -136,6 +137,14 @@ export function PainelDeMateriais({
             Encontro relacionado (opcional)
             <select
               name="encontro_id"
+              defaultValue={
+                encontros.some(
+                  (encontro) =>
+                    encontro.id === encontroInicialId && encontro.contratacao_id === contratacaoId,
+                )
+                  ? encontroInicialId
+                  : ''
+              }
               className="min-h-11 rounded-md border border-borda-campo bg-superficie px-3"
             >
               <option value="">Sem encontro específico</option>

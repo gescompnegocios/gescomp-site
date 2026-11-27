@@ -92,7 +92,6 @@ export function ProvedorDeAvisos({ children }: { children: ReactNode }) {
       {children}
       <div
         className="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md flex-col gap-3 sm:right-4 sm:left-auto sm:mx-0"
-        aria-label="Avisos"
       >
         {avisos.map((aviso) => (
           <ItemDeAviso key={aviso.id} aviso={aviso} onFechar={fechar} />

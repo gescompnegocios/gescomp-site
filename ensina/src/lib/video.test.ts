@@ -1,7 +1,7 @@
 /** Testes da escolha do endereço do vídeo e da checagem de que o arquivo existe de verdade. */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { VIDEO_PADRAO, enderecoDoVideo, respostaEhVideo } from './video.ts'
+import { VIDEO_PADRAO, enderecoDoVideo, respostaEhVideo, lerVideoPublico } from './video.ts'
 
 describe('enderecoDoVideo', () => {
   it('usa a variável quando ela traz um endereço https ou um caminho do próprio site', () => {
@@ -39,5 +39,28 @@ describe('respostaEhVideo', () => {
     assert.equal(respostaEhVideo(200, 'text/html; charset=utf-8'), false)
     assert.equal(respostaEhVideo(404, 'video/mp4'), false)
     assert.equal(respostaEhVideo(200, null), false)
+  })
+})
+
+describe('lerVideoPublico', () => {
+  it('aceita mídia HTTPS da própria origem', () => {
+    const origem = 'https://ensina.example.test'
+    const url = origem + '/apresentacao.mp4'
+    assert.equal(lerVideoPublico({ video_apresentacao_url: url }, origem), url)
+  })
+
+  it('rejeita configurações e origens inválidas', () => {
+    const origem = 'https://ensina.example.test'
+    for (const valor of [
+      null,
+      {},
+      { video_apresentacao_url: 42 },
+      { video_apresentacao_url: 'http://ensina.example.test/apresentacao.mp4' },
+      { video_apresentacao_url: 'https://user@ensina.example.test/apresentacao.mp4' },
+      { video_apresentacao_url: 'https://cdn.example.test/apresentacao.mp4' },
+      { video_apresentacao_url: origem + '/apresentacao.html' },
+    ]) {
+      assert.equal(lerVideoPublico(valor, origem), undefined)
+    }
   })
 })

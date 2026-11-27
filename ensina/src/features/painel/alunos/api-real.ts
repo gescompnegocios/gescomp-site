@@ -169,12 +169,20 @@ export function criarApiReal(cliente: ClienteAlunos): ApiAlunos {
     async reenviarBoasVindas(id) {
       let r: { data: unknown; error: unknown }
       try {
-        r = await cliente.functions.invoke('aluno-boas-vindas', { body: { aluno_id: id } })
+        r = await cliente.functions.invoke('aluno-boas-vindas', {
+          body: { aluno_id: id, tentativa_id: crypto.randomUUID() },
+        })
       } catch {
         throw new ErroApiAlunos('Sem conexão com o servidor.')
       }
-      if (r.error)
-        throw new ErroApiAlunos('O reenvio seguro ainda não está disponível neste ambiente.')
+      if (
+        r.error ||
+        typeof r.data !== 'object' ||
+        r.data === null ||
+        !('ok' in r.data) ||
+        r.data.ok !== true
+      )
+        throw new ErroApiAlunos('Não foi possível confirmar o envio de boas-vindas.')
     },
     async atualizarEncontro(id, status) {
       await executar(() => cliente.from('encontros').update({ status }).eq('id', id).select('id'))

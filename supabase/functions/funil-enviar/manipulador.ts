@@ -164,7 +164,7 @@ async function avisarNovoInteressado(
       dificuldade: dados.dificuldade,
       url_interessado: `${site}/painel/interessados`,
       link_whatsapp_lead: `https://wa.me/${dados.whatsapp}`,
-      link_whatsapp: `https://wa.me/${config.whatsapp}`,
+      link_whatsapp: `https://wa.me/${[config.whatsapp_interno, config.whatsapp].find((n) => n && /^\d{10,15}$/.test(n)) ?? dados.whatsapp}`,
     })
     await enviarEmail(
       { ...deps.resend, tempoLimiteMs: deps.resend.tempoLimiteMs ?? 5000 },
@@ -204,7 +204,9 @@ function montarResposta(
   dados: DadosDoFunil,
   config: ConfigDoFunil,
 ): RespostaDoFunil {
-  if (!qualificado) return { qualificado: false, codigo, whatsapp_url: null }
+  if (!qualificado || !config.whatsapp || !/^\d{10,15}$/.test(config.whatsapp)) {
+    return { qualificado, codigo, whatsapp_url: null }
+  }
   const mensagem = montarMensagemWhatsApp({
     nome: dados.nome,
     codigo,
@@ -268,7 +270,7 @@ export async function tratarFunilEnviar(req: Request, deps: DependenciasFunil): 
     }
 
     const config = await repo.buscarConfig()
-    if (!config || !/^\d{10,15}$/.test(config.whatsapp)) {
+    if (!config) {
       throw new ErroHttp(500, 'Configuração do servidor incompleta.')
     }
 

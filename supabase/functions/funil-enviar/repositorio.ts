@@ -68,10 +68,13 @@ export function criarRepositorioFunil(cliente: ClienteLike): RepositorioFunil {
       if (error) throw new Error('Consulta a configuracoes falhou.')
       if (!data || typeof data !== 'object') return null
       const l = data as Linha
-      const whatsapp = texto(l.whatsapp_mentorias) ?? texto(l.whatsapp_escritorio)
+      const whatsapp = texto(l.whatsapp_mentorias)
+      const whatsapp_interno = whatsapp && /^\d{10,15}$/.test(whatsapp)
+        ? whatsapp
+        : texto(l.whatsapp_escritorio)
       const email = texto(l.email_avisos)
-      if (!whatsapp || !email) return null
-      return { whatsapp, email_avisos: email, aviso_novo_lead: l.aviso_novo_lead === true }
+      if (!email) return null
+      return { whatsapp, whatsapp_interno, email_avisos: email, aviso_novo_lead: l.aviso_novo_lead === true }
     },
 
     async contarEnviosDoIp(ipHash, desdeIso) {

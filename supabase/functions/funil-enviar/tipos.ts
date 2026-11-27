@@ -60,8 +60,8 @@ export interface AlteracoesDoLead extends Omit<CamposDoLead, 'utm'> {
 }
 
 export interface ConfigDoFunil {
-  /** Só dígitos com DDI: o das mentorias, ou o do escritório se faltar. */
-  whatsapp: string
+  whatsapp: string | null
+  whatsapp_interno?: string | null
   email_avisos: string
   aviso_novo_lead: boolean
 }

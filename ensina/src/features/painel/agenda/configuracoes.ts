@@ -46,13 +46,9 @@ export function whatsappParaBanco(texto: string): string | null {
 }
 
 /** Número que os botões do app usam: o das mentorias ou, se vazio, o do escritório (`config_publica()`). */
-export function whatsappEfetivo(
-  config: Pick<Configuracoes, 'whatsapp_mentorias' | 'whatsapp_escritorio'>,
-): string {
-  const mentorias = config.whatsapp_mentorias?.trim()
-  return mentorias ? mentorias : config.whatsapp_escritorio
+export function whatsappEfetivo(config: Pick<Configuracoes, 'whatsapp_mentorias'>): string | null {
+  return config.whatsapp_mentorias?.trim() || null
 }
-
 /* ------------------------------------ Zoom ------------------------------------ */
 
 /** Erro do link do Zoom, ou undefined se vazio ou válido (https e domínio zoom.us). */

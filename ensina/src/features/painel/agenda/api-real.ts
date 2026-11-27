@@ -49,7 +49,8 @@ export interface ClienteDaAgenda {
 export const COLUNAS_DAS_CONFIGURACOES =
   'whatsapp_mentorias,whatsapp_escritorio,zoom_link_padrao,convite_validade_dias,email_avisos,' +
   'aviso_novo_lead,aviso_novo_cadastro,duracao_minutos,intervalo_minutos,antecedencia_horas,' +
-  'janela_dias,prazo_agendamento_dias,atualizado_em'
+  'janela_dias,prazo_agendamento_dias,atualizado_em,video_apresentacao_url,video_convencimento_url,' +
+  'empresa_nome,empresa_razao_social,empresa_cnpj'
 export const COLUNAS_DA_DISPONIBILIDADE = 'id,dia_semana,hora_inicio,hora_fim'
 export const COLUNAS_DOS_BLOQUEIOS = 'id,inicio,fim,motivo,criado_em'
 export const COLUNAS_DOS_FORMATOS = 'encontros,nome,valor,destaque,ativo'
@@ -71,6 +72,11 @@ export function lerConfiguracoes(bruto: unknown): Configuracoes | null {
     whatsapp_mentorias: texto(l.whatsapp_mentorias),
     whatsapp_escritorio: texto(l.whatsapp_escritorio) ?? p.whatsapp_escritorio,
     zoom_link_padrao: texto(l.zoom_link_padrao),
+    empresa_nome: typeof l.empresa_nome === 'string' ? l.empresa_nome : p.empresa_nome,
+    empresa_razao_social: texto(l.empresa_razao_social),
+    empresa_cnpj: texto(l.empresa_cnpj),
+    video_apresentacao_url: texto(l.video_apresentacao_url),
+    video_convencimento_url: texto(l.video_convencimento_url),
     convite_validade_dias: inteiro(l.convite_validade_dias, p.convite_validade_dias),
     email_avisos: texto(l.email_avisos) ?? p.email_avisos,
     aviso_novo_lead: typeof l.aviso_novo_lead === 'boolean' ? l.aviso_novo_lead : p.aviso_novo_lead,

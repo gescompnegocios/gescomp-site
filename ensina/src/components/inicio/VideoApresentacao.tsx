@@ -1,12 +1,13 @@
 import { Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { VIDEO } from '@/config/pagina-inicial'
-import { enderecoDoVideo, respostaEhVideo } from '@/lib/video'
+import { useConfiguracaoPublica } from '@/features/contato/useWhatsAppDasMentorias'
+import { enderecoDoVideo, lerVideoPublico, respostaEhVideo } from '@/lib/video'
 
 type Estado = 'verificando' | 'disponivel' | 'indisponivel'
 
 const CAPA = '/img/video-capa.webp'
-const fonte = enderecoDoVideo(import.meta.env.VITE_VIDEO_URL)
+const fonteInicial = enderecoDoVideo(import.meta.env.VITE_VIDEO_URL)
 
 /**
  * Vídeo de apresentação, em formato vertical (9:16), sem baixar nada antes do clique:
@@ -14,14 +15,18 @@ const fonte = enderecoDoVideo(import.meta.env.VITE_VIDEO_URL)
  * não existir (ainda), a página mostra a capa com o aviso "Vídeo de apresentação em breve".
  */
 export function VideoApresentacao() {
-  const [estado, setEstado] = useState<Estado>(fonte.confirmado ? 'disponivel' : 'verificando')
+  const { data } = useConfiguracaoPublica()
+  const linkPublico = lerVideoPublico(data, window.location.origin)
+  const url = linkPublico ?? fonteInicial.url
+  const confirmado = Boolean(linkPublico) || fonteInicial.confirmado
+  const [estadoLocal, setEstado] = useState<Estado>(fonteInicial.confirmado ? 'disponivel' : 'verificando')
   const [iniciado, setIniciado] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
-    if (fonte.confirmado) return
+    if (confirmado) return
     const controle = new AbortController()
-    fetch(fonte.url, { method: 'HEAD', signal: controle.signal })
+    fetch(url, { method: 'HEAD', signal: controle.signal })
       .then(async (resposta) => {
         const ehVideo = respostaEhVideo(resposta.status, resposta.headers.get('content-type'))
         // Lê o corpo (vazio num HEAD) para o navegador encerrar o pedido sem marcá-lo como cancelado.
@@ -32,7 +37,9 @@ export function VideoApresentacao() {
         if (!(erro instanceof DOMException && erro.name === 'AbortError')) setEstado('indisponivel')
       })
     return () => controle.abort()
-  }, [])
+  }, [confirmado, url])
+
+  const estado = confirmado ? 'disponivel' : estadoLocal
 
   function assistir() {
     setIniciado(true)
@@ -57,7 +64,7 @@ export function VideoApresentacao() {
           <>
             <video
               ref={video}
-              src={fonte.url}
+              src={url}
               poster={CAPA}
               preload="none"
               playsInline

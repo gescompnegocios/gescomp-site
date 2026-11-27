@@ -47,6 +47,11 @@ export type Bloco =
   | { tipo: 'passos'; itens: Trecho[][] }
   | { tipo: 'botoes'; botoes: BotaoEmail[] }
 
+export interface IdentidadeEmail {
+  nome: string
+  razaoSocial: string
+  cnpj: string
+}
 export interface ConteudoEmail {
   assunto: string
   /** Frase curta que aparece na lista de e-mails, depois do assunto. */
@@ -54,6 +59,7 @@ export interface ConteudoEmail {
   blocos: Bloco[]
   /** Link do WhatsApp da Gabriela, para o rodapé de todos os e-mails. */
   linkWhatsapp: string
+  identidade?: IdentidadeEmail
 }
 
 export interface EmailRenderizado {
@@ -193,8 +199,13 @@ function blocoParaTexto(b: Bloco): string {
 
 // ---------------------------------------------------------------- página inteira
 
-export function rodapeTexto(linkWhatsapp: string): string {
-  return `${NOME_EMPRESA} · CNPJ ${CNPJ} · Dúvidas? Fale com a Gabriela pelo WhatsApp: ${urlSegura(linkWhatsapp)}`
+function textoIdentidade(identidade?: IdentidadeEmail): string {
+  if (!identidade) return NOME_EMPRESA + ' \u00b7 CNPJ ' + CNPJ
+  return [limparLinha(identidade.nome), limparLinha(identidade.razaoSocial), 'CNPJ ' + limparLinha(identidade.cnpj)].join(' \u00b7 ')
+}
+
+export function rodapeTexto(linkWhatsapp: string, identidade?: IdentidadeEmail): string {
+  return textoIdentidade(identidade) + ' \u00b7 D\u00favidas? Fale com a Gabriela pelo WhatsApp: ' + urlSegura(linkWhatsapp)
 }
 
 /** Monta o e-mail completo (HTML + texto) a partir do conteúdo. */
@@ -232,7 +243,7 @@ export function renderizarEmail(c: ConteudoEmail): EmailRenderizado {
     '</table>',
     '</td></tr>',
     // Rodapé
-    `<tr><td bgcolor="${CORES.superficie}" style="background-color:${CORES.superficie};padding:16px 24px 24px 24px;border:1px solid ${CORES.borda};border-top:1px solid ${CORES.linha};border-radius:0 0 16px 16px;font-family:${FAMILIA_FONTE};font-size:13px;line-height:1.5;color:${CORES.textoSecundario};">${escaparHtml(NOME_EMPRESA)} · CNPJ ${CNPJ} · Dúvidas? Fale com a Gabriela pelo WhatsApp: <a href="${escaparHtml(whats)}" style="${estiloLink()}">${escaparHtml(whats)}</a></td></tr>`,
+    `<tr><td bgcolor="${CORES.superficie}" style="background-color:${CORES.superficie};padding:16px 24px 24px 24px;border:1px solid ${CORES.borda};border-top:1px solid ${CORES.linha};border-radius:0 0 16px 16px;font-family:${FAMILIA_FONTE};font-size:13px;line-height:1.5;color:${CORES.textoSecundario};">${escaparHtml(textoIdentidade(c.identidade))} · Dúvidas? Fale com a Gabriela pelo WhatsApp: <a href="${escaparHtml(whats)}" style="${estiloLink()}">${escaparHtml(whats)}</a></td></tr>`,
     '</table>',
     '<!--[if mso]></td></tr></table><![endif]-->',
     '</td></tr>',
@@ -241,7 +252,7 @@ export function renderizarEmail(c: ConteudoEmail): EmailRenderizado {
     '</html>',
   ].join('\n')
 
-  const texto = `${c.blocos.map(blocoParaTexto).join('\n\n')}\n\n--\n${rodapeTexto(whats)}\n`
+  const texto = `${c.blocos.map(blocoParaTexto).join('\n\n')}\n\n--\n${rodapeTexto(whats, c.identidade)}\n`
 
   return { assunto, html, texto }
 }

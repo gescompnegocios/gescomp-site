@@ -4,10 +4,12 @@ import { BotaoLink } from '@/components/ui/Button'
 import { Marca } from '@/components/Marca'
 import { SITE_PRINCIPAL_URL } from '@/config/ambiente'
 import { ROTAS } from '@/config/rotas'
-import { DADOS_DA_EMPRESA } from '@/config/textos'
+import { useConfiguracaoPublica } from '@/features/contato/useWhatsAppDasMentorias'
+import { lerIdentidadePublica } from '@/features/contato/identidade-publica'
 
 export function LayoutPublico() {
   // A página inicial monta as próprias faixas de ponta a ponta; as demais usam a coluna centralizada.
+  const identidade = lerIdentidadePublica(useConfiguracaoPublica().data)
   const ehPaginaInicial = useLocation().pathname === ROTAS.inicio
   return (
     <div className="flex min-h-dvh flex-col">
@@ -57,7 +59,9 @@ export function LayoutPublico() {
           </a>
         </nav>
         <p className="mx-auto w-full max-w-pagina px-4 pb-6 text-sm text-texto-2 sm:px-6">
-          {DADOS_DA_EMPRESA.razaoSocial} · CNPJ {DADOS_DA_EMPRESA.cnpj} · {DADOS_DA_EMPRESA.crc}
+          {identidade.nome !== 'GESCOMP' ? <>{identidade.nome} · </> : null}
+          {identidade.razaoSocial} · CNPJ {identidade.cnpj}
+          {identidade.crc ? ` · ${identidade.crc}` : null}
         </p>
       </footer>
     </div>

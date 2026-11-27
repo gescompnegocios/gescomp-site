@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { PainelVideosPorTema } from '../videos-por-tema/PainelVideosPorTema'
 import { AvisoDeDemonstracao } from './AvisoDeDemonstracao'
 import {
   camposGerais,
@@ -15,8 +16,10 @@ import {
   type CamposGerais,
 } from './configuracoes'
 import { useConfiguracoes, useFormatos, useSalvarConfiguracoes } from './hooks'
+import { mudancasDaEmpresa, type CamposDaEmpresa } from './empresa-config'
 import type { Configuracoes } from './tipos'
 import { ValoresDosFormatos } from './ValoresDosFormatos'
+import { mudancasDeVideos, validarVideo, type CamposDeVideos } from './video-config'
 
 function Secao({
   id,
@@ -39,9 +42,6 @@ function Secao({
     </section>
   )
 }
-
-/** "5579988771430" em "(79) 98877-1430". */
-const formatarNumero = (digitos: string) => mascararWhatsApp(digitos)
 
 function Formulario({ config }: { config: Configuracoes }) {
   const salvar = useSalvarConfiguracoes('Configurações salvas')
@@ -90,12 +90,16 @@ function Formulario({ config }: { config: Configuracoes }) {
           inputMode="tel"
           autoComplete="off"
           rotulo="WhatsApp das mentorias"
-          ajuda={`Os botões do app e dos e-mails levam a este número. Deixe vazio para usar o do escritório, ${formatarNumero(config.whatsapp_escritorio)}.`}
+          ajuda="Os botões do Ensina usam este número dedicado. Se ficar vazio, eles não aparecem."
           placeholder="(79) 90000-0000"
           value={campos.whatsapp}
           erro={erro('whatsapp')}
           onChange={(ev) => mudar({ whatsapp: mascararWhatsApp(ev.target.value) })}
         />
+        <p role="note" className="-mt-3 text-sm font-semibold text-texto-2">
+          Sem número dedicado, os botões de WhatsApp do Ensina ficam ocultos. O número do escritório
+          não é usado no app.
+        </p>
         <Input
           type="url"
           inputMode="url"
@@ -178,6 +182,151 @@ function Formulario({ config }: { config: Configuracoes }) {
   )
 }
 
+function Videos({ config }: { config: Configuracoes }) {
+  const salvar = useSalvarConfiguracoes('Vídeos salvos')
+  const salvos = {
+    apresentacao: config.video_apresentacao_url ?? '',
+    convencimento: config.video_convencimento_url ?? '',
+  }
+  const [edicao, setEdicao] = useState<CamposDeVideos | null>(null)
+  const [tentou, setTentou] = useState(false)
+  const campos = edicao ?? salvos
+  const origem = window.location.origin
+  const alterado = !camposIguais(campos, salvos)
+  const mensagem = 'Use um arquivo MP4 ou WebM em HTTPS neste mesmo domínio.'
+  function enviar(ev: React.FormEvent) {
+    ev.preventDefault()
+    setTentou(true)
+    const mudancas = mudancasDeVideos(campos, origem)
+    if (!mudancas) return
+    salvar.mutate(mudancas, {
+      onSuccess: () => {
+        setEdicao(null)
+        setTentou(false)
+      },
+    })
+  }
+  return (
+    <form onSubmit={enviar} noValidate>
+      <Secao
+        id="secao-videos"
+        titulo="Vídeos"
+        descricao={`Opcionais. Use arquivos MP4 ou WebM em HTTPS no domínio ${origem}. Para remover, deixe o campo vazio.`}
+      >
+        <Input
+          type="url"
+          rotulo="Vídeo de apresentação"
+          value={campos.apresentacao}
+          erro={tentou && !validarVideo(campos.apresentacao, origem) ? mensagem : undefined}
+          onChange={(ev) => setEdicao({ ...campos, apresentacao: ev.target.value })}
+        />
+        <Input
+          type="url"
+          rotulo="Vídeo geral do questionário"
+          value={campos.convencimento}
+          erro={tentou && !validarVideo(campos.convencimento, origem) ? mensagem : undefined}
+          onChange={(ev) => setEdicao({ ...campos, convencimento: ev.target.value })}
+        />
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" carregando={salvar.isPending} disabled={!alterado}>
+            Salvar vídeos
+          </Button>
+          {alterado ? (
+            <Button
+              type="button"
+              variante="texto"
+              disabled={salvar.isPending}
+              onClick={() => {
+                setEdicao(null)
+                setTentou(false)
+              }}
+            >
+              Desfazer
+            </Button>
+          ) : null}
+        </div>
+      </Secao>
+    </form>
+  )
+}
+
+function Empresa({ config }: { config: Configuracoes }) {
+  const salvar = useSalvarConfiguracoes('Dados da empresa salvos')
+  const salvos = {
+    nome: config.empresa_nome,
+    razaoSocial: config.empresa_razao_social ?? '',
+    cnpj: config.empresa_cnpj ?? '',
+  }
+  const [edicao, setEdicao] = useState<CamposDaEmpresa | null>(null)
+  const [tentou, setTentou] = useState(false)
+  const campos = edicao ?? salvos
+  const alterado = !camposIguais(campos, salvos)
+  const cnpjValido =
+    !campos.cnpj.trim() || /^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(campos.cnpj.trim())
+  function enviar(ev: React.FormEvent) {
+    ev.preventDefault()
+    setTentou(true)
+    const mudancas = mudancasDaEmpresa(campos)
+    if (!mudancas) return
+    salvar.mutate(mudancas, {
+      onSuccess: () => {
+        setEdicao(null)
+        setTentou(false)
+      },
+    })
+  }
+  return (
+    <form onSubmit={enviar} noValidate>
+      <Secao
+        id="secao-empresa"
+        titulo="Dados da empresa"
+        descricao="Razão social e CNPJ são opcionais."
+      >
+        <Input
+          rotulo="Nome da empresa"
+          value={campos.nome}
+          erro={tentou && !campos.nome.trim() ? 'Informe o nome da empresa.' : undefined}
+          onChange={(ev) => setEdicao({ ...campos, nome: ev.target.value })}
+        />
+        <Input
+          rotulo="Razão social"
+          value={campos.razaoSocial}
+          onChange={(ev) => setEdicao({ ...campos, razaoSocial: ev.target.value })}
+        />
+        <Input
+          rotulo="CNPJ"
+          value={campos.cnpj}
+          ajuda="Informe 14 dígitos, com ou sem pontuação."
+          erro={
+            tentou && !cnpjValido
+              ? 'Informe um CNPJ com 14 dígitos, com ou sem pontuação.'
+              : undefined
+          }
+          onChange={(ev) => setEdicao({ ...campos, cnpj: ev.target.value })}
+        />
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" carregando={salvar.isPending} disabled={!alterado}>
+            Salvar dados da empresa
+          </Button>
+          {alterado ? (
+            <Button
+              type="button"
+              variante="texto"
+              disabled={salvar.isPending}
+              onClick={() => {
+                setEdicao(null)
+                setTentou(false)
+              }}
+            >
+              Desfazer
+            </Button>
+          ) : null}
+        </div>
+      </Secao>
+    </form>
+  )
+}
+
 function FormatosDaMentoria() {
   const consulta = useFormatos()
   if (consulta.isPending) {
@@ -245,6 +394,15 @@ export function PainelDeConfiguracoes() {
       ) : consulta.data ? (
         <div className="mt-8 flex flex-col gap-10">
           <Formulario config={consulta.data} />
+          <Videos config={consulta.data} />
+          <Empresa config={consulta.data} />
+          <Secao
+            id="secao-videos-por-tema"
+            titulo="Vídeos por tema"
+            descricao="Use um MP4 ou WebM em HTTPS neste domínio. Deixe o campo do tema vazio para usar o vídeo geral."
+          >
+            <PainelVideosPorTema />
+          </Secao>
           <FormatosDaMentoria />
         </div>
       ) : null}

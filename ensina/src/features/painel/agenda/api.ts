@@ -68,6 +68,11 @@ export interface ApiAgenda {
 export const CAMPOS_GRAVAVEIS_DAS_CONFIGURACOES = [
   'whatsapp_mentorias',
   'zoom_link_padrao',
+  'empresa_nome',
+  'empresa_razao_social',
+  'empresa_cnpj',
+  'video_apresentacao_url',
+  'video_convencimento_url',
   'convite_validade_dias',
   'email_avisos',
   'aviso_novo_lead',

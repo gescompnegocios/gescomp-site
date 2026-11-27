@@ -15,6 +15,7 @@ import {
   salvarResultado,
 } from '@/features/funil/armazenamento'
 import { FUNIL_SIMULADO, obterApiFunil } from '@/features/funil/cliente'
+import { buscarVideoDoFunil } from '@/features/funil/video-fonte'
 import { PassoDeContato, PassoDeEscolha, PassoDeTexto } from '@/features/funil/Passos'
 import {
   CAMPOS_DO_PASSO,
@@ -36,6 +37,9 @@ export function PaginaFunil() {
   const [inicial] = useState(() => lerRascunho())
   const [passo, setPasso] = useState(inicial?.passo ?? 0)
   const [enviando, setEnviando] = useState(false)
+  const [videoUrl, setVideoUrl] = useState<string | undefined>()
+  const [assistindo, setAssistindo] = useState(false)
+  const [buscandoVideo, setBuscandoVideo] = useState(false)
   const [erroGeral, setErroGeral] = useState<string | null>(null)
 
   const form = useForm<FormularioDoFunil>({
@@ -58,7 +62,7 @@ export function PaginaFunil() {
       return
     }
     tituloRef.current?.focus()
-  }, [passo])
+  }, [passo, videoUrl])
 
   const atual = PASSOS[passo]
   if (!atual) return null
@@ -117,16 +121,37 @@ export function PaginaFunil() {
 
   async function aoEnviarFormulario(ev: FormEvent) {
     ev.preventDefault()
-    if (enviando) return
+    if (enviando || buscandoVideo) return
+    if (videoUrl) {
+      setVideoUrl(undefined)
+      setAssistindo(false)
+      setPasso(passo + 1)
+      return
+    }
     if (passo === ULTIMO) {
       await enviar()
       return
     }
-    if (await conferirPasso(passo)) setPasso(passo + 1)
+    if (!(await conferirPasso(passo))) return
+    if (PASSOS[passo]?.tipo === 'escolha' && PASSOS[passo]?.campo === 'tema_id') {
+      setBuscandoVideo(true)
+      const url = await buscarVideoDoFunil(form.getValues('tema_id'))
+      setBuscandoVideo(false)
+      if (url) {
+        setVideoUrl(url)
+        return
+      }
+    }
+    setPasso(passo + 1)
   }
 
   function voltar() {
     setErroGeral(null)
+    if (videoUrl) {
+      setVideoUrl(undefined)
+      setAssistindo(false)
+      return
+    }
     setPasso(Math.max(0, passo - 1))
   }
 
@@ -134,7 +159,7 @@ export function PaginaFunil() {
   return (
     <div className="grid gap-8 lg:grid-cols-[17rem_1fr] lg:gap-20">
       <aside className="lg:sticky lg:top-8 lg:self-start">
-        {passo === 0 ? (
+        {passo === 0 && !videoUrl ? (
           <Link
             to={ROTAS.inicio}
             className="-ml-3 inline-flex min-h-12 items-center gap-2 px-3 font-semibold"
@@ -143,7 +168,7 @@ export function PaginaFunil() {
             Voltar
           </Link>
         ) : (
-          <Button variante="texto" onClick={voltar} className="-ml-3">
+          <Button variante="texto" onClick={voltar} disabled={buscandoVideo} className="-ml-3">
             <ArrowLeft className="size-5" aria-hidden="true" />
             Voltar
           </Button>
@@ -172,10 +197,16 @@ export function PaginaFunil() {
 
       <form onSubmit={aoEnviarFormulario} noValidate className="max-w-2xl">
         <h1 id={idDoTitulo} ref={tituloRef} tabIndex={-1} className="mb-8 text-h2 outline-none">
-          {atual.pergunta}
+          {videoUrl ? 'Conheça mais sobre a mentoria' : atual.pergunta}
         </h1>
 
-        {atual.tipo === 'escolha' ? (
+        {videoUrl ? (
+          assistindo ? (
+            <video src={videoUrl} controls autoPlay playsInline className="w-full rounded-card" aria-label="Vídeo sobre a mentoria" />
+          ) : (
+            <Button type="button" onClick={() => setAssistindo(true)}>Assistir ao vídeo</Button>
+          )
+        ) : atual.tipo === 'escolha' ? (
           <PassoDeEscolha
             key={atual.campo}
             form={form}
@@ -200,10 +231,10 @@ export function PaginaFunil() {
         <Button
           type="submit"
           tamanho="grande"
-          carregando={enviando}
+          carregando={enviando || buscandoVideo}
           className="mt-10 w-full sm:w-auto sm:min-w-56"
         >
-          {passo === ULTIMO ? 'Enviar' : 'Continuar'}
+          {passo === ULTIMO && !videoUrl ? 'Enviar' : 'Continuar'}
         </Button>
       </form>
     </div>

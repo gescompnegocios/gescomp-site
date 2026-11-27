@@ -246,6 +246,18 @@ describe('whatsapp_url e código', () => {
     )
   })
 
+  for (const whatsapp of [null, '', 'invalido']) {
+    it(`persiste lead qualificado sem link para numero ausente ou invalido: ${whatsapp}`, async () => {
+      const t = montar({ config: { whatsapp, email_avisos: 'a@example.com', aviso_novo_lead: false } })
+      const r = await t.enviar(pedido())
+      assert.equal(r.status, 200)
+      assert.equal(r.json.qualificado, true)
+      assert.equal(r.json.whatsapp_url, null)
+      assert.equal(t.repositorio.leads.length, 1)
+      assert.equal(t.repositorio.leads[0]?.codigo, r.json.codigo)
+    })
+  }
+
   it('o texto da mensagem é codificado (sem espaços, acentos ou & soltos na URL)', async () => {
     const t = montar()
     const r = await t.enviar(pedido({ tema_id: 'outro', tema_outro: 'A&B #1 ? 100%' }))
@@ -640,6 +652,14 @@ describe('aviso E3 (Resend)', () => {
     assert.equal(t.repositorio.logs[0]?.tipo, 'novo_interessado')
     assert.equal(t.repositorio.logs[0]?.ref_id, t.repositorio.leads[0]?.id)
   })
+  it('aviso interno usa o escritorio mesmo sem link publico', async () => {
+    const t = montar({ config: { whatsapp: null, whatsapp_interno: '5500000000001', email_avisos: 'a@example.com', aviso_novo_lead: true } })
+    const r = await t.enviar(pedido())
+    assert.equal(r.json.whatsapp_url, null)
+    assert.equal(t.repositorio.leads.length, 1)
+    assert.equal(t.chamadasResend.length, 1)
+    assert.ok(String(t.chamadasResend[0]?.corpo.html).includes('https://wa.me/5500000000001'))
+  })
   it('aviso desligado em configuracoes: não envia', async () => {
     const t = montar({
       config: { whatsapp: WHATS_MENTORIAS, email_avisos: 'a@example.com', aviso_novo_lead: false },
@@ -892,7 +912,8 @@ describe('repositório Supabase (cliente falso, nunca banco real)', () => {
       error: null,
     })
     const cfg = await criarRepositorioFunil(b.cliente).buscarConfig()
-    assert.equal(cfg?.whatsapp, '5500000000001')
+    assert.equal(cfg?.whatsapp, null)
+    assert.equal(cfg?.whatsapp_interno, '5500000000001')
     assert.equal(cfg?.aviso_novo_lead, false)
   })
   function baseLead() {

@@ -11,7 +11,7 @@
 import { dataExtenso, dataHora, hora } from '../datas.ts'
 import { criarIcs, linkGoogleAgenda, NOME_ARQUIVO_ICS } from '../ics.ts'
 import { renderizarEmail } from './layout.ts'
-import type { Bloco, EmailRenderizado, Trecho } from './layout.ts'
+import type { Bloco, EmailRenderizado, IdentidadeEmail, Trecho } from './layout.ts'
 import { encontrosPorExtenso, exigir, linkUrl, negrito } from './base.ts'
 import type { EmailComAnexos } from './base.ts'
 
@@ -28,11 +28,13 @@ export interface VariaveisE1 {
   prazo_agendamento: string
   link_whatsapp: string
   url_regras: string
+  identidade?: IdentidadeEmail
 }
 
 /** E1. Boas-vindas (aluno, logo após o cadastro). */
 export function emailBoasVindas(v: VariaveisE1): EmailRenderizado {
-  exigir('E1', { ...v })
+  const { identidade, ...obrigatorias } = v
+  exigir('E1', { ...obrigatorias })
   const blocos: Bloco[] = [
     { tipo: 'paragrafo', trechos: [`Olá, ${v.primeiro_nome}!`] },
     {
@@ -114,6 +116,7 @@ export function emailBoasVindas(v: VariaveisE1): EmailRenderizado {
     preheader: 'Seu cadastro foi concluído. Veja como agendar o seu encontro.',
     blocos,
     linkWhatsapp: v.link_whatsapp,
+    identidade,
   })
 }
 
