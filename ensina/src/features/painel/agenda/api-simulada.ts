@@ -6,6 +6,7 @@
  * Só é carregada com `VITE_PAINEL_SIMULADO=true` (ver `cliente.ts`); em produção a variável fica ausente
  * e este módulo nem entra no pacote do app.
  */
+import { lerBloqueios, salvarBloqueios } from './bloqueios-simulados.ts'
 import { ErroApiAgenda, MENSAGENS_DE_ERRO, mudancasPermitidas, type ApiAgenda } from './api.ts'
 import { gerarDadosSimulados, type DadosSimulados } from './dados-simulados.ts'
 import type { MudancasDaSemana } from './disponibilidade.ts'
@@ -16,6 +17,7 @@ export const MARCA_DE_FALHA_SIMULADA = '[falhar]'
 
 export type OpcoesDaApiSimulada = {
   /** Demora artificial, para ver o estado "carregando". Padrão: 450 ms. */
+  armazenamento?: Pick<Storage, 'getItem' | 'setItem'>
   atrasoMs?: number
   agora?: () => Date
   dados?: DadosSimulados
@@ -92,6 +94,8 @@ export function criarApiSimulada(opcoes: OpcoesDaApiSimulada = {}): ApiAgenda {
 
     async listarBloqueios() {
       await ler()
+      if (opcoes.armazenamento && !opcoes.vazio)
+        bloqueios = lerBloqueios(opcoes.armazenamento, base.bloqueios)
       return bloqueios.map((b) => ({ ...b }))
     },
 
@@ -100,19 +104,25 @@ export function criarApiSimulada(opcoes: OpcoesDaApiSimulada = {}): ApiAgenda {
       if (novo.motivo?.includes(MARCA_DE_FALHA_SIMULADA)) throw falha()
       const criado: Bloqueio = {
         ...novo,
-        id: `sim-bloqueio-${++sequencia}`,
+        id: `sim-bloqueio-${Date.now()}-${++sequencia}`,
         criado_em: agora().toISOString(),
       }
+      if (opcoes.armazenamento && !opcoes.vazio)
+        bloqueios = lerBloqueios(opcoes.armazenamento, base.bloqueios)
       bloqueios = [...bloqueios, criado]
+      if (opcoes.armazenamento && !opcoes.vazio) salvarBloqueios(bloqueios, opcoes.armazenamento)
       return { ...criado }
     },
 
     async removerBloqueio(id) {
       await esperar()
+      if (opcoes.armazenamento && !opcoes.vazio)
+        bloqueios = lerBloqueios(opcoes.armazenamento, base.bloqueios)
       if (!bloqueios.some((b) => b.id === id)) {
         throw new ErroApiAgenda('nao_encontrado', MENSAGENS_DE_ERRO.nao_encontrado)
       }
       bloqueios = bloqueios.filter((b) => b.id !== id)
+      if (opcoes.armazenamento && !opcoes.vazio) salvarBloqueios(bloqueios, opcoes.armazenamento)
     },
 
     async listarEncontrosOcupados() {

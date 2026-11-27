@@ -1,10 +1,10 @@
-# Cabeçalhos de segurança básicos. A CSP completa fica para a T-027
-# (um Content-Security-Policy restrito agora quebraria o Vite e o Meta Pixel).
+# A política se aplica aos arquivos estáticos e à navegação da SPA.
+# FullCalendar usa estilos inline. A fonte do vídeo configurável pode ser HTTPS externa.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; frame-src 'none'; form-action 'self'; script-src 'self' https://connect.facebook.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://www.facebook.com; media-src 'self' blob: https:; connect-src 'self' https://mbeeksbnnabszuqzbyvu.supabase.co https://www.facebook.com https://connect.facebook.net
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000
 

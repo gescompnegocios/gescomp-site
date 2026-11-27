@@ -4,8 +4,8 @@
  *  - `api-simulada.ts`: versão de desenvolvimento e de testes, sem rede e sem dados reais.
  * As telas e os guardas só conhecem esta interface; quem escolhe a implementação é `cliente.ts`.
  *
- * Sobre a sessão: quem guarda o token (e o renova) é o supabase-js, no armazenamento próprio dele.
- * Este código NUNCA escreve token, senha ou e-mail em localStorage, sessionStorage ou cookie.
+ * Na API real, quem guarda o token (e o renova) é o supabase-js. A API simulada usa sessionStorage
+ * somente para a conta `.test` e localStorage para as fichas fictícias do painel.
  */
 
 export type Papel = 'admin' | 'aluno'
@@ -26,7 +26,7 @@ export type PerfilDoUsuario = {
   ativo: boolean
 }
 
-export type EventoDeAuth = 'entrou' | 'saiu' | 'renovou' | 'recuperacao' | 'atualizou'
+export type EventoDeAuth = 'entrou' | 'saiu' | 'renovou' | 'recuperacao' | 'atualizou' | 'aluno_alterado'
 
 export type CodigoDeErroAuth =
   | 'credenciais'

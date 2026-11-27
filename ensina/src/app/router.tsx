@@ -6,13 +6,9 @@ import { LayoutPublico } from './layouts/LayoutPublico'
 import { RaizDoApp } from './RaizDoApp'
 import { ErroDeRota } from './paginas/ErroDeRota'
 import { NaoEncontrada } from './paginas/NaoEncontrada'
-import { PaginaAlunoAgendar } from './paginas/aluno/PaginaAlunoAgendar'
 import { PaginaAlunoInicio } from './paginas/aluno/PaginaAlunoInicio'
 import { PaginaAlunoMateriais } from './paginas/aluno/PaginaAlunoMateriais'
 import { PaginaAlunoPerfil } from './paginas/aluno/PaginaAlunoPerfil'
-import { PaginaPainelAgenda } from './paginas/painel/PaginaPainelAgenda'
-import { PaginaPainelAluno } from './paginas/painel/PaginaPainelAluno'
-import { PaginaPainelAlunos } from './paginas/painel/PaginaPainelAlunos'
 import { PaginaPainelMeusDados } from './paginas/painel/PaginaPainelMeusDados'
 import { PaginaPainelResumo } from './paginas/painel/PaginaPainelResumo'
 import { PaginaCadastro } from './paginas/publico/PaginaCadastro'
@@ -28,6 +24,11 @@ import { PaginaRegras } from './paginas/publico/PaginaRegras'
 export const roteador = createBrowserRouter([
   {
     element: <RaizDoApp />,
+    hydrateFallbackElement: (
+      <main className="grid min-h-dvh place-items-center bg-chao text-petroleo-escuro">
+        <p role="status">Carregando…</p>
+      </main>
+    ),
     children: [
       {
         element: <LayoutPublico />,
@@ -51,7 +52,12 @@ export const roteador = createBrowserRouter([
         errorElement: <ErroDeRota />,
         children: [
           { index: true, element: <PaginaAlunoInicio /> },
-          { path: 'agendar', element: <PaginaAlunoAgendar /> },
+          {
+            path: 'agendar',
+            lazy: async () => ({
+              Component: (await import('./paginas/aluno/PaginaAlunoAgendar')).PaginaAlunoAgendar,
+            }),
+          },
           { path: 'materiais', element: <PaginaAlunoMateriais /> },
           { path: 'perfil', element: <PaginaAlunoPerfil /> },
         ],
@@ -70,9 +76,24 @@ export const roteador = createBrowserRouter([
                 .PaginaPainelInteressados,
             }),
           },
-          { path: 'alunos', element: <PaginaPainelAlunos /> },
-          { path: 'alunos/:id', element: <PaginaPainelAluno /> },
-          { path: 'agenda', element: <PaginaPainelAgenda /> },
+          {
+            path: 'alunos',
+            lazy: async () => ({
+              Component: (await import('./paginas/painel/PaginaPainelAlunos')).PaginaPainelAlunos,
+            }),
+          },
+          {
+            path: 'alunos/:id',
+            lazy: async () => ({
+              Component: (await import('./paginas/painel/PaginaPainelAluno')).PaginaPainelAluno,
+            }),
+          },
+          {
+            path: 'agenda',
+            lazy: async () => ({
+              Component: (await import('./paginas/painel/PaginaPainelAgenda')).PaginaPainelAgenda,
+            }),
+          },
           {
             path: 'disponibilidade',
             lazy: async () => ({

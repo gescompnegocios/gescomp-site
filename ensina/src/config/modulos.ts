@@ -4,7 +4,7 @@
  *
  * COMO EDITAR
  * - Cada módulo tem `titulo`, `resumo` (uma linha), `conteudos` (lista que abre em "Ver conteúdos")
- *   e, se houver, uma `nota` ("Na prática" ou "Observação").
+ *   e, se houver, `notas` ("Na prática" e "Observação").
  * - Para mudar a ordem, mova o bloco. O número (01, 02...) é calculado pela posição.
  * - Texto simples, sem HTML. Escreva só o que o encarte ou a Gabriela confirmarem.
  *
@@ -16,7 +16,7 @@ export type Modulo = {
   titulo: string
   resumo: string
   conteudos: readonly string[]
-  nota?: { rotulo: 'Na prática' | 'Observação'; texto: string }
+  notas: readonly { rotulo: 'Na prática' | 'Observação'; texto: string }[]
 }
 
 export const MODULOS: readonly Modulo[] = [
@@ -31,11 +31,13 @@ export const MODULOS: readonly Modulo[] = [
       'Como elaborar orçamento e apresentar honorários',
       'Orientações ao cliente após a formalização',
     ],
-    nota: {
-      rotulo: 'Na prática',
-      texto:
-        'Aprenda a estruturar o atendimento, identificar o caminho adequado e explicar as etapas ao futuro empresário.',
-    },
+    notas: [
+      {
+        rotulo: 'Na prática',
+        texto:
+          'Aprenda a estruturar o atendimento, identificar o caminho adequado e explicar as etapas ao futuro empresário.',
+      },
+    ],
   },
   {
     titulo: 'MEI na prática',
@@ -48,11 +50,13 @@ export const MODULOS: readonly Modulo[] = [
       'Quando ocorre o desenquadramento e como proceder',
       'Transição para ME e reflexos no Simples Nacional',
     ],
-    nota: {
-      rotulo: 'Na prática',
-      texto:
-        'Entenda a rotina do MEI e saiba orientar o cliente diante das obrigações e das mudanças de enquadramento.',
-    },
+    notas: [
+      {
+        rotulo: 'Na prática',
+        texto:
+          'Entenda a rotina do MEI e saiba orientar o cliente diante das obrigações e das mudanças de enquadramento.',
+      },
+    ],
   },
   {
     titulo: 'Simples Nacional',
@@ -65,11 +69,13 @@ export const MODULOS: readonly Modulo[] = [
       'Pró-labore, INSS e distribuição de lucros',
       'DEFIS, exclusão, impedimentos e regularização',
     ],
-    nota: {
-      rotulo: 'Na prática',
-      texto:
-        'Desenvolva o raciocínio para analisar atividades, compreender os anexos e acompanhar a apuração do Simples.',
-    },
+    notas: [
+      {
+        rotulo: 'Na prática',
+        texto:
+          'Desenvolva o raciocínio para analisar atividades, compreender os anexos e acompanhar a apuração do Simples.',
+      },
+    ],
   },
   {
     titulo: 'Departamento Pessoal',
@@ -82,11 +88,18 @@ export const MODULOS: readonly Modulo[] = [
       'Rescisão, aviso-prévio e verbas rescisórias',
       'FGTS Digital, DCTFWeb, fechamento e conferências',
     ],
-    nota: {
-      rotulo: 'Observação',
-      texto:
-        'Para quem já atua no setor ou tem clientes com funcionários e quer entender a folha da admissão ao fechamento mensal, recomenda-se no mínimo 4 encontros.',
-    },
+    notas: [
+      {
+        rotulo: 'Na prática',
+        texto:
+          'Explore etapas específicas do Departamento Pessoal e pratique os procedimentos definidos para o encontro.',
+      },
+      {
+        rotulo: 'Observação',
+        texto:
+          'Para quem já atua no setor ou tem clientes com funcionários e quer entender a folha da admissão ao fechamento mensal, recomenda-se no mínimo 4 encontros.',
+      },
+    ],
   },
   {
     titulo: 'Emissão de notas fiscais',
@@ -99,10 +112,12 @@ export const MODULOS: readonly Modulo[] = [
       'Cancelamento, substituição e correção de erros',
       'Cuidados na conferência antes da emissão',
     ],
-    nota: {
-      rotulo: 'Na prática',
-      texto: 'Ganhe mais segurança para orientar clientes e fazer emissões conforme a operação.',
-    },
+    notas: [
+      {
+        rotulo: 'Na prática',
+        texto: 'Ganhe mais segurança para orientar clientes e fazer emissões conforme a operação.',
+      },
+    ],
   },
   {
     titulo: 'Escrituração contábil',
@@ -114,11 +129,18 @@ export const MODULOS: readonly Modulo[] = [
       'Folha, fornecedores, clientes e movimentações financeiras',
       'Balancete, demonstrações e fechamento contábil',
     ],
-    nota: {
-      rotulo: 'Observação',
-      texto:
-        'Para quem já atua no setor ou tem empresas, recomenda-se no mínimo 4 encontros, a depender do nível de conhecimento.',
-    },
+    notas: [
+      {
+        rotulo: 'Na prática',
+        texto:
+          'Compreenda a lógica dos lançamentos e desenvolva uma rotina de escrituração organizada.',
+      },
+      {
+        rotulo: 'Observação',
+        texto:
+          'Para quem já atua no setor ou tem empresas, recomenda-se no mínimo 4 encontros, a depender do nível de conhecimento.',
+      },
+    ],
   },
 ]
 

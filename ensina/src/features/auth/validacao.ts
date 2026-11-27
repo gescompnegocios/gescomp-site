@@ -2,7 +2,7 @@
  * Validação dos formulários de acesso (zod), com mensagens em português.
  * É a validação do navegador; o Supabase valida de novo no servidor (e é ele quem vale).
  */
-import { z } from 'zod'
+import { z } from '../../lib/zod.ts'
 
 export const SENHA_MINIMA = 8
 /** O Supabase usa bcrypt, que só considera os 72 primeiros bytes da senha. */

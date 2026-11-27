@@ -41,7 +41,11 @@ async function carregar(): Promise<ApiAgenda> {
   if (AGENDA_SIMULADA) {
     const { criarApiSimulada } = await import('./api-simulada')
     const modo = new URLSearchParams(window.location.search).get('simular')
-    return criarApiSimulada({ vazio: modo === 'vazio', falharAoCarregar: modo === 'erro' })
+    return criarApiSimulada({
+      vazio: modo === 'vazio',
+      falharAoCarregar: modo === 'erro',
+      armazenamento: window.localStorage,
+    })
   }
   if (!supabaseConfigurado) return apiSemConfiguracao
   const [{ obterSupabase }, { criarApiReal }] = await Promise.all([

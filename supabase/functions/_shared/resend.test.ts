@@ -245,3 +245,11 @@ describe('enviarEmail: falhas não lançam, ficam em emails_log e a ação princ
     assert.ok(logs[0]!.erro!.length <= 500)
   })
 })
+it('reutiliza a mesma chave de idempotência nas tentativas do mesmo e-mail', async () => {
+  const { deps, chamadas } = montar({})
+  const mensagem = { ...entrada, chaveIdempotencia: 'boas_vindas/contrato-1' }
+  await enviarEmail(deps, mensagem)
+  await enviarEmail(deps, mensagem)
+  assert.equal(chamadas[0]!.init.headers['Idempotency-Key'], 'boas_vindas/contrato-1')
+  assert.equal(chamadas[1]!.init.headers['Idempotency-Key'], 'boas_vindas/contrato-1')
+})

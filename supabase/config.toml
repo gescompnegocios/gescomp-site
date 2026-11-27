@@ -1,0 +1,14 @@
+# Ambiente local do Supabase. O Auth de produção é gerenciado no projeto hospedado.
+project_id = "gescomp-ensina"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://127.0.0.1:5173"
+additional_redirect_urls = ["http://127.0.0.1:5173/redefinir-senha"]
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+[functions.lembretes]
+verify_jwt = false

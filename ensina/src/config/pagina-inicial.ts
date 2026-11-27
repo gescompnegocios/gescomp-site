@@ -82,6 +82,16 @@ export const O_QUE_MUDA = {
   ],
 } as const
 
+export const APLICACAO_PRATICA = {
+  titulo: 'O que você leva e aplica já',
+  itens: [
+    'Um caso real da rotina de escritório, trabalhado com você.',
+    'O passo a passo do que fazer na prática com o seu cliente.',
+    'Um material feito a partir da sua dúvida, para consultar na hora que precisar.',
+    'Cada encontro termina com algo que você consegue aplicar.',
+  ],
+} as const
+
 export const MODULOS_TEXTOS = {
   titulo: 'Aprenda por tema, de acordo com a sua necessidade.',
   tituloComplementares: 'Temas complementares',
@@ -132,6 +142,11 @@ export const SOBRE = {
 export type Pergunta = { pergunta: string; resposta: string }
 
 export const PERGUNTAS: readonly Pergunta[] = [
+  {
+    pergunta: 'Isso não é só mais um PDF?',
+    resposta:
+      'A Gabriela trabalha a sua dificuldade durante um encontro individual e ao vivo. Depois, você recebe material preparado a partir do que foi visto com você, para consultar e aplicar.',
+  },
   {
     pergunta: 'A mentoria é gravada?',
     resposta:

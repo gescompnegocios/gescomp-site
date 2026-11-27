@@ -7,3 +7,5 @@ Disallow: /cadastro
 Disallow: /entrar
 Disallow: /esqueci-a-senha
 Disallow: /redefinir-senha
+
+Sitemap: https://ensina.gescompnegocios.com.br/sitemap.xml

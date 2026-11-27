@@ -23,7 +23,7 @@ export function paraBase64Url(bytes: Uint8Array): string {
 
 /** Gera um token novo. O sorteio é injetável só para os testes; o padrão é o gerador criptográfico. */
 export function gerarToken(
-  sortear: (destino: Uint8Array) => Uint8Array = (destino) => crypto.getRandomValues(destino),
+  sortear: (destino: Uint8Array<ArrayBuffer>) => Uint8Array = (destino) => crypto.getRandomValues(destino),
 ): string {
   const bytes = sortear(new Uint8Array(BYTES_DO_TOKEN))
   if (bytes.length !== BYTES_DO_TOKEN) throw new RangeError('Sorteio com tamanho inesperado.')

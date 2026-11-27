@@ -5,8 +5,9 @@
  * Só é carregada quando `VITE_AUTH_SIMULADA=true` e o Supabase NÃO está configurado (ver `cliente.ts`);
  * em produção a variável fica ausente e este módulo nem entra no pacote do app.
  *
- * "Sessão" simulada: guarda apenas o e-mail fictício da conta no armazenamento recebido (no navegador,
- * `sessionStorage`; nos testes, um objeto em memória). Nunca grava token nem senha, e nunca usa localStorage.
+ * "Sessão" simulada: guarda apenas o e-mail fictício da conta no `sessionStorage`. Os dados de aluno
+ * exclusivamente fictícios ficam no `localStorage` compartilhado com a demonstração do painel; nunca
+ * grava token nem senha.
  */
 import {
   ErroApiAuth,
@@ -17,6 +18,11 @@ import {
 } from './api.ts'
 import { MENSAGENS } from './erros.ts'
 import { SENHA_MINIMA } from './validacao.ts'
+import {
+  CHAVE_DOS_ALUNOS_SIMULADOS,
+  lerAlunoSimuladoPorEmail,
+} from '../painel/alunos/estado-simulado.ts'
+import type { ArmazenamentoDosAlunos } from '../painel/alunos/estado-simulado.ts'
 
 export const SENHA_DE_TESTE = 'SenhaDeTeste123'
 
@@ -67,6 +73,8 @@ export type OpcoesDaApiSimulada = {
   atrasoMs?: number
   /** Onde lembrar quem "está logado" (só o e-mail fictício). Sem isso, a sessão some ao recarregar. */
   armazenamento?: ArmazenamentoSimulado
+  /** Dados fictícios de alunos compartilhados entre o painel e a conta simulada. */
+  armazenamentoDosAlunos?: ArmazenamentoDosAlunos
   /** Relógio injetável, para testar o bloqueio por tentativas. */
   agora?: () => number
 }
@@ -79,6 +87,7 @@ export function criarApiSimulada(opcoes: OpcoesDaApiSimulada = {}): ApiAuth {
   const contas = new Map(CONTAS_SIMULADAS.map((c) => [c.email, { ...c }]))
   const agora = opcoes.agora ?? (() => Date.now())
   const armazenamento = opcoes.armazenamento
+  const armazenamentoDosAlunos = opcoes.armazenamentoDosAlunos
   const ouvintes = new Set<(evento: EventoDeAuth, usuario: UsuarioAuth | null) => void>()
   let falhas = 0
   let bloqueadoAte = 0
@@ -205,20 +214,34 @@ export function criarApiSimulada(opcoes: OpcoesDaApiSimulada = {}): ApiAuth {
       if (!conta?.perfil) {
         throw new ErroApiAuth('perfil_indisponivel', MENSAGENS.perfil_indisponivel)
       }
+      let dadosDoAluno: { nome: string; ativo: boolean } | null = null
+      if (conta.perfil.papel === 'aluno' && conta.email === 'aluna@ensina.test') {
+        dadosDoAluno = lerAlunoSimuladoPorEmail(conta.email, armazenamentoDosAlunos)
+        if (!dadosDoAluno)
+          throw new ErroApiAuth('perfil_indisponivel', MENSAGENS.perfil_indisponivel)
+      }
       const perfil: PerfilDoUsuario = {
         id: conta.id,
         papel: conta.perfil.papel,
-        nome: conta.perfil.nome,
+        nome: dadosDoAluno?.nome ?? conta.perfil.nome,
         email: conta.email,
-        ativo: conta.perfil.ativo,
+        ativo: dadosDoAluno?.ativo ?? conta.perfil.ativo,
       }
       return perfil
     },
 
     aoMudar(ouvinte) {
       ouvintes.add(ouvinte)
+      const storage = (evento: StorageEvent) => {
+        const conta = contaDaSessao()
+        if (evento.key === CHAVE_DOS_ALUNOS_SIMULADOS && conta?.perfil?.papel === 'aluno') {
+          emitir('aluno_alterado', usuarioDe(conta))
+        }
+      }
+      if (typeof window !== 'undefined') window.addEventListener('storage', storage)
       return () => {
         ouvintes.delete(ouvinte)
+        if (typeof window !== 'undefined') window.removeEventListener('storage', storage)
       }
     },
   }

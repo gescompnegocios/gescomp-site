@@ -20,7 +20,8 @@ const supabaseConfigurado = Boolean(
 
 /** A simulação está ligada nesta compilação? As telas mostram um aviso e as contas de teste. */
 export const AUTH_SIMULADA: boolean =
-  import.meta.env.VITE_AUTH_SIMULADA === 'true' && !supabaseConfigurado
+  (import.meta.env.VITE_AUTH_SIMULADA === 'true' || import.meta.env.VITE_PAINEL_SIMULADO === 'true') &&
+  !supabaseConfigurado
 
 /** Implementação usada quando não há Supabase configurado: ninguém entra e o motivo fica claro. */
 const apiSemConfiguracao: ApiAuth = {
@@ -39,7 +40,10 @@ async function carregarImplementacao(): Promise<ApiAuth> {
   if (AUTH_SIMULADA) {
     const { criarApiSimulada } = await import('./api-simulada')
     // sessionStorage guarda só o e-mail fictício da conta de teste (nunca token nem senha).
-    return criarApiSimulada({ armazenamento: window.sessionStorage })
+    return criarApiSimulada({
+      armazenamento: window.sessionStorage,
+      armazenamentoDosAlunos: window.localStorage,
+    })
   }
   if (!supabaseConfigurado) return apiSemConfiguracao
   const [{ obterSupabase }, { criarApiReal }] = await Promise.all([

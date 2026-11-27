@@ -33,6 +33,7 @@ export interface EntradaEmail {
   /** Instante ISO 8601 para envio agendado (E4). */
   agendarPara?: string
   refTabela?: string
+  chaveIdempotencia?: string
   refId?: string
 }
 
@@ -214,7 +215,7 @@ export async function enviarEmail(
     try {
       resposta = await deps.fetch(URL_API_RESEND, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', ...(entrada.chaveIdempotencia ? { 'Idempotency-Key': entrada.chaveIdempotencia } : {}) },
         body: JSON.stringify(payload),
         signal: controle.signal,
       })

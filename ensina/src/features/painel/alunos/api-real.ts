@@ -1,0 +1,186 @@
+import { ErroApiAlunos, type ApiAlunos } from './api.ts'
+import type { Aluno, DadosEditaveis, NovaContratacao } from './tipos.ts'
+
+type Resposta = { data: unknown; error: { message: string; code?: string } | null }
+type Query = PromiseLike<Resposta> & {
+  select(c: string): Query
+  update(v: object): Query
+  insert(v: object): Query
+  upsert(v: object): Query
+  eq(c: string, v: string): Query
+  order(c: string, o: { ascending: boolean }): Query
+  single(): PromiseLike<Resposta>
+  maybeSingle(): PromiseLike<Resposta>
+}
+export interface ClienteAlunos {
+  from(t: string): Query
+  functions: {
+    invoke(nome: string, o: { body: object }): Promise<{ data: unknown; error: unknown }>
+  }
+}
+type Linha = Record<string, unknown>
+const s = (v: unknown) => (typeof v === 'string' && v !== '' ? v : null)
+const arr = (v: unknown): Linha[] =>
+  Array.isArray(v) ? (v.filter((x) => !!x && typeof x === 'object') as Linha[]) : []
+const obj = (v: unknown): Linha => (v && typeof v === 'object' ? (v as Linha) : {})
+
+function normalizar(l: Linha): Aluno | null {
+  const id = s(l.id),
+    nome = s(l.nome),
+    email = s(l.email),
+    whatsapp = s(l.whatsapp)
+  if (!id || !nome || !email || !whatsapp) return null
+  const contratos = arr(l.contratacoes).map((c) => ({
+    id: s(c.id) ?? '',
+    tema_slug: s(c.tema_slug),
+    tema_outro: s(c.tema_outro),
+    encontros_total: Number(c.encontros_total) || 0,
+    valor: Number(c.valor) || 0,
+    forma_pagamento: s(c.forma_pagamento) ?? '',
+    pago_em: s(c.pago_em),
+    status: s(c.status) ?? '',
+    criado_em: s(c.criado_em) ?? '',
+  }))
+  const encontros = arr(l.contratacoes).flatMap((c) =>
+    arr(c.encontros).map((e) => ({
+      id: s(e.id) ?? '',
+      contratacao_id: s(e.contratacao_id) ?? s(c.id) ?? '',
+      numero: Number(e.numero) || 1,
+      inicio: s(e.inicio) ?? '',
+      fim: s(e.fim) ?? '',
+      status: s(e.status) ?? '',
+      link_reuniao: s(e.link_reuniao),
+    })),
+  )
+  const materiais = arr(l.contratacoes).flatMap((c) =>
+    arr(c.materiais).map((m) => ({
+      id: s(m.id) ?? '',
+      contratacao_id: s(m.contratacao_id) ?? s(c.id) ?? '',
+      encontro_id: s(m.encontro_id),
+      titulo: s(m.titulo) ?? '',
+      arquivo_path: s(m.arquivo_path) ?? '',
+      nome_arquivo: s(m.nome_arquivo) ?? '',
+      mime: s(m.mime),
+      tamanho_bytes: typeof m.tamanho_bytes === 'number' ? m.tamanho_bytes : null,
+      criado_em: s(m.criado_em) ?? '',
+    })),
+  )
+  const lead = obj(l.lead),
+    primeiro = contratos[0]
+  const ativo = l.ativo === true
+  const nota = Array.isArray(l.alunos_notas) ? obj(l.alunos_notas[0]) : obj(l.alunos_notas)
+  const tema =
+    s(primeiro?.tema_outro) ??
+    s(primeiro?.tema_slug) ??
+    s(lead.tema_outro) ??
+    s(lead.tema_slug) ??
+    '—'
+  return {
+    id,
+    nome,
+    email,
+    whatsapp,
+    cidade: s(l.cidade),
+    uf: s(l.uf),
+    tema,
+    formato: primeiro
+      ? `${primeiro.encontros_total} ${primeiro.encontros_total === 1 ? 'encontro' : 'encontros'}`
+      : 'Sem contratação',
+    progresso: `${encontros.filter((e) => e.status === 'realizado').length} de ${primeiro?.encontros_total ?? 0}`,
+    proximo_encontro:
+      encontros
+        .filter((e) => e.status === 'agendado')
+        .sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio))[0]?.inicio ?? null,
+    status: ativo ? 'ativo' : 'inativo',
+    ativo,
+    criado_em: s(l.criado_em) ?? '',
+    respostas: Object.entries(lead).reduce<Record<string, string | null>>(
+      (saida, [chave, valor]) => {
+        if (chave !== 'id' && (typeof valor === 'string' || valor === null)) saida[chave] = valor
+        return saida
+      },
+      {},
+    ),
+    contratacoes: contratos,
+    encontros,
+    materiais,
+    nota: s(nota?.texto) ?? '',
+  }
+}
+
+export function criarApiReal(cliente: ClienteAlunos): ApiAlunos {
+  async function executar(op: () => PromiseLike<Resposta>): Promise<unknown> {
+    let r: Resposta
+    try {
+      r = await op()
+    } catch {
+      throw new ErroApiAlunos('Sem conexão com o servidor. Tente novamente.')
+    }
+    if (r.error) {
+      const msg =
+        r.error.code === '42501' || /permission|policy|jwt/i.test(r.error.message)
+          ? 'Sem permissão. Saia e entre de novo no painel.'
+          : 'Não foi possível concluir agora. Tente novamente.'
+      throw new ErroApiAlunos(msg)
+    }
+    return r.data
+  }
+  async function listar(): Promise<Aluno[]> {
+    const dados = await executar(() =>
+      cliente
+        .from('alunos')
+        .select(
+          'id,nome,email,whatsapp,cidade,uf,ativo,criado_em,lead:leads(tema_slug,tema_outro,dificuldade,situacao,expectativa,crc_situacao),contratacoes(id,tema_slug,tema_outro,encontros_total,valor,forma_pagamento,pago_em,status,criado_em,encontros(id,contratacao_id,numero,inicio,fim,status,link_reuniao),materiais(id,contratacao_id,encontro_id,titulo,arquivo_path,nome_arquivo,mime,tamanho_bytes,criado_em)),alunos_notas(texto)',
+        )
+        .order('nome', { ascending: true }),
+    )
+    return arr(dados)
+      .map(normalizar)
+      .filter((a): a is Aluno => !!a)
+  }
+  return {
+    listar,
+    async buscar(id) {
+      return (await listar()).find((a) => a.id === id) ?? null
+    },
+    async atualizar(id, dados: DadosEditaveis) {
+      await executar(() => cliente.from('alunos').update(dados).eq('id', id).select('id'))
+    },
+    async salvarNota(id, texto) {
+      await executar(() =>
+        cliente
+          .from('alunos_notas')
+          .upsert({ aluno_id: id, texto })
+          .eq('aluno_id', id)
+          .select('aluno_id'),
+      )
+    },
+    async adicionarContratacao(id, dados: NovaContratacao) {
+      await executar(() =>
+        cliente
+          .from('contratacoes')
+          .insert({ aluno_id: id, ...dados, status: 'aguardando_agendamento' })
+          .select('id'),
+      )
+    },
+    async definirAcesso(id, ativo) {
+      await executar(() => cliente.from('alunos').update({ ativo }).eq('id', id).select('id'))
+    },
+    async reenviarBoasVindas(id) {
+      let r: { data: unknown; error: unknown }
+      try {
+        r = await cliente.functions.invoke('aluno-boas-vindas', { body: { aluno_id: id } })
+      } catch {
+        throw new ErroApiAlunos('Sem conexão com o servidor.')
+      }
+      if (r.error)
+        throw new ErroApiAlunos('O reenvio seguro ainda não está disponível neste ambiente.')
+    },
+    async atualizarEncontro(id, status) {
+      await executar(() => cliente.from('encontros').update({ status }).eq('id', id).select('id'))
+    },
+    async excluirLocal() {
+      throw new ErroApiAlunos('Exclusão habilitada somente para fichas simuladas.')
+    },
+  }
+}

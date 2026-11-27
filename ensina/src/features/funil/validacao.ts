@@ -3,7 +3,7 @@
  * É a validação do NAVEGADOR (conforto de quem digita). O servidor valida tudo de novo em
  * `supabase/functions/funil-enviar/validacao.ts` e é quem vale.
  */
-import { z } from 'zod'
+import { z } from '../../lib/zod.ts'
 import {
   CRC_SITUACOES,
   DIFICULDADE_MAXIMA,

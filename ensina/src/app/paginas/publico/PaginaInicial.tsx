@@ -1,4 +1,5 @@
 import { Abertura } from '@/components/inicio/Abertura'
+import { AplicacaoPratica } from '@/components/inicio/AplicacaoPratica'
 import { ChamadaFinal } from '@/components/inicio/ChamadaFinal'
 import { ComoFunciona } from '@/components/inicio/ComoFunciona'
 import { DadosEstruturados } from '@/components/inicio/DadosEstruturados'
@@ -11,7 +12,7 @@ import { Perguntas } from '@/components/inicio/Perguntas'
 import { SobreGabriela } from '@/components/inicio/SobreGabriela'
 
 /**
- * Página pública "/" (T-006): as 10 seções, na ordem de 01-produto/telas.md.
+ * Página pública "/" (T-006): as seções do pacote, com os ajustes do Adendo 01.
  * Os textos ficam em config/pagina-inicial.ts e config/modulos.ts. O título da aba, a descrição, o
  * canonical e o ViewContent do Pixel vêm de config/seo.ts (aplicados pela RaizDoApp).
  */
@@ -22,6 +23,7 @@ export function PaginaInicial() {
       <Identificacao />
       <ComoFunciona />
       <OQueMuda />
+      <AplicacaoPratica />
       <Modulos />
       <MaterialDeApoio />
       <Formatos />

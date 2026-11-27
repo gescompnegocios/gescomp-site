@@ -22,7 +22,15 @@ type Props = {
   marcaPara: string
 }
 
-function ListaDeLinks({ itens, aoNavegar }: { itens: ItemDeMenu[]; aoNavegar?: () => void }) {
+function ListaDeLinks({
+  itens,
+  aoNavegar,
+  escuro = false,
+}: {
+  itens: ItemDeMenu[]
+  aoNavegar?: () => void
+  escuro?: boolean
+}) {
   return (
     <ul className="flex flex-col gap-1">
       {itens.map(({ para, rotulo, icone: Icone, exato }) => (
@@ -34,9 +42,11 @@ function ListaDeLinks({ itens, aoNavegar }: { itens: ItemDeMenu[]; aoNavegar?: (
             className={({ isActive }) =>
               cn(
                 'flex min-h-12 items-center gap-3 rounded-botao px-3 font-semibold no-underline',
-                isActive
-                  ? 'bg-agua text-petroleo-escuro'
-                  : 'text-texto-2 hover:bg-campo hover:text-petroleo-escuro',
+                escuro && 'border-l-2 border-transparent',
+                escuro && isActive && 'border-laranja bg-petroleo text-white',
+                escuro && !isActive && 'text-agua hover:bg-petroleo hover:text-white',
+                !escuro && isActive && 'bg-agua text-petroleo-escuro',
+                !escuro && !isActive && 'text-texto-2 hover:bg-campo hover:text-petroleo-escuro',
               )
             }
           >
@@ -63,7 +73,7 @@ export function LayoutComMenuLateral({ nomeDaArea, itens, aoSair, marcaPara }: P
         // Encerra a sessão (o estado muda na hora, sem dados na tela) e volta para a tela de entrada.
         void sair().then(() => navegar(aoSair, { replace: true, state: { saiu: true } }))
       }}
-      className="flex min-h-12 w-full items-center gap-3 rounded-botao px-3 font-semibold text-texto-2 hover:bg-campo hover:text-petroleo-escuro"
+      className="flex min-h-12 w-full items-center gap-3 rounded-botao px-3 font-semibold text-inherit hover:bg-agua/15"
     >
       <LogOut className="size-5 shrink-0" aria-hidden="true" />
       Sair
@@ -80,32 +90,32 @@ export function LayoutComMenuLateral({ nomeDaArea, itens, aoSair, marcaPara }: P
       </a>
 
       {/* Computador: barra lateral fixa */}
-      <aside className="hidden border-r border-linha bg-superficie lg:block">
+      <aside className="hidden bg-petroleo-escuro text-agua lg:block [&_:focus-visible]:outline-laranja">
         <div className="sticky top-0 flex h-dvh flex-col gap-6 overflow-y-auto px-4 py-6">
-          <div className="px-3">
+          <div className="border-b border-agua/20 px-3 pb-5">
             <Marca para={marcaPara} />
-            <p className="mt-1 text-sm text-texto-2">{nomeDaArea}</p>
+            <p className="mt-2 text-sm text-agua">{nomeDaArea}</p>
             {perfil?.nome ? (
-              <p className="mt-3 text-sm font-semibold break-words text-texto">{perfil.nome}</p>
+              <p className="mt-3 text-sm font-semibold break-words text-white">{perfil.nome}</p>
             ) : null}
           </div>
           <nav aria-label={nomeDaArea} className="flex-1">
-            <ListaDeLinks itens={itens} />
+            <ListaDeLinks itens={itens} escuro />
           </nav>
           {botaoSair}
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-col bg-superficie">
         {/* Celular: barra de topo com botão de menu */}
-        <header className="flex min-h-[68px] items-center justify-between gap-3 border-b border-linha bg-superficie px-4 lg:hidden">
+        <header className="flex min-h-[68px] items-center justify-between gap-3 border-b-2 border-laranja bg-petroleo-escuro px-4 lg:hidden [&_:focus-visible]:outline-laranja">
           <Marca para={marcaPara} />
           <button
             type="button"
             onClick={() => setMenuAberto(true)}
             aria-label="Abrir menu"
             aria-haspopup="dialog"
-            className="-mr-2 inline-flex size-12 items-center justify-center rounded-botao text-petroleo hover:bg-agua"
+            className="-mr-2 inline-flex size-12 items-center justify-center rounded-botao text-white hover:bg-petroleo"
           >
             <Menu className="size-6" aria-hidden="true" />
           </button>

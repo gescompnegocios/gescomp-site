@@ -52,12 +52,11 @@ export function Modulos() {
                         <li key={item}>{item}</li>
                       ))}
                     </ul>
-                    {modulo.nota ? (
-                      <p className="mt-5 text-texto-2">
-                        <strong className="text-texto">{modulo.nota.rotulo}:</strong>{' '}
-                        {modulo.nota.texto}
+                    {modulo.notas.map(({ rotulo, texto }) => (
+                      <p key={rotulo} className="mt-5 text-texto-2">
+                        <strong className="text-texto">{rotulo}:</strong> {texto}
                       </p>
-                    ) : null}
+                    ))}
                   </div>
                 </details>
               </li>

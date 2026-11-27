@@ -1,0 +1,37 @@
+.fc {
+  --fc-border-color: var(--color-linha);
+  --fc-button-text-color: var(--color-superficie);
+  --fc-button-bg-color: var(--color-petroleo);
+  --fc-button-border-color: var(--color-petroleo);
+  --fc-button-hover-bg-color: var(--color-petroleo-escuro);
+  --fc-button-hover-border-color: var(--color-petroleo-escuro);
+  --fc-button-active-bg-color: var(--color-petroleo-escuro);
+  --fc-button-active-border-color: var(--color-petroleo-escuro);
+  --fc-today-bg-color: var(--color-agua);
+  --fc-list-event-hover-bg-color: var(--color-campo);
+}
+
+.agenda-bloqueio {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-borda-campo) 0,
+    var(--color-borda-campo) 5px,
+    var(--color-nuvem) 5px,
+    var(--color-nuvem) 10px
+  ) !important;
+  opacity: 0.55 !important;
+}
+@media (max-width: 640px) {
+  .fc .fc-toolbar {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+  }
+  .fc .fc-toolbar-title {
+    font-size: 1.1rem;
+  }
+  .fc .fc-button {
+    font-size: 0.8rem;
+    padding: 0.5rem;
+  }
+}

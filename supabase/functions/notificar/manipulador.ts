@@ -144,7 +144,7 @@ function avisoDoEncontro(
     {
       modelo: 'E5',
       entrada: { ...base, tipo: 'encontro_confirmado' },
-      montar: () => emailEncontroConfirmado(comuns),
+      montar: () => emailEncontroConfirmado({ ...comuns, gerado_em: encontro.criado_em }),
     },
   ]
   if (encontro.criado_por === 'aluno') {
@@ -171,9 +171,17 @@ function avisoDoEncontro(
   return avisos
 }
 
-async function enviarAvisos(c: Contexto, avisos: Aviso[]): Promise<ResultadoDoModelo[]> {
+async function enviarAvisos(
+  c: Contexto,
+  avisos: Aviso[],
+  enviadosAntes: readonly boolean[] | undefined,
+): Promise<ResultadoDoModelo[]> {
   const resultados: ResultadoDoModelo[] = []
-  for (const aviso of avisos) {
+  for (const [indice, aviso] of avisos.entries()) {
+    if (enviadosAntes?.[indice]) {
+      resultados.push({ modelo: aviso.modelo, enviado: true })
+      continue
+    }
     let email: EmailRenderizado | EmailComAnexos
     try {
       email = aviso.montar()
@@ -201,8 +209,11 @@ async function enviarAvisos(c: Contexto, avisos: Aviso[]): Promise<ResultadoDoMo
       continue
     }
     const anexos = 'anexos' in email ? email.anexos : undefined
+    const { tipo, refId } = aviso.entrada
+    const chaveIdempotencia = enviadosAntes && refId ? `${tipo}/${refId}` : undefined
     const resultado = await enviarEmail(c.deps.resend, {
       ...aviso.entrada,
+      ...(chaveIdempotencia ? { chaveIdempotencia } : {}),
       assunto: email.assunto,
       html: email.html,
       texto: email.texto,
@@ -315,18 +326,22 @@ export async function tratarNotificar(
     const permissao = verificarPermissao({ usuario, tipo: pedido.tipo, encontro, agora })
     if (!permissao.ok) return respostaJson({ erro: permissao.mensagem }, permissao.status, cors)
 
-    // Evita que o aluno dispare a mesma confirmação várias vezes dentro dos 10 minutos.
-    if (usuario.papel === 'aluno' && (await repo.jaEnviado('encontro_confirmado', pedido.id))) {
-      return respostaJson({ erro: 'A confirmação deste encontro já foi enviada.' }, 409, cors)
-    }
-
     const site = origemDoSite(deps.publicSiteUrl)
     const config = await repo.buscarConfig()
     if (!site || !config) throw new ErroHttp(500, 'Configuração do servidor incompleta.')
     const contexto: Contexto = { deps, site, whats: linkWhatsapp(config.whatsapp), config }
 
     const avisos = await montarAvisos(contexto, pedido, encontro)
-    const resultados = await enviarAvisos(contexto, avisos)
+    // Verifica cada destinatário para permitir a recuperação de um envio parcial.
+    const enviadosAntes =
+      usuario.papel === 'aluno'
+        ? await Promise.all(avisos.map((aviso) => repo.jaEnviado(aviso.entrada.tipo, pedido.id)))
+        : undefined
+    if (enviadosAntes?.length && enviadosAntes.every(Boolean)) {
+      return respostaJson({ erro: 'A confirmação deste encontro já foi enviada.' }, 409, cors)
+    }
+
+    const resultados = await enviarAvisos(contexto, avisos, enviadosAntes)
     return respostaJson({ ok: resultados.every((r) => r.enviado), resultados }, 200, cors)
   } catch (e) {
     if (e instanceof ErroHttp) return respostaJson({ erro: e.message }, e.status, cors)

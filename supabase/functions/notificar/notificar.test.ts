@@ -29,14 +29,14 @@ interface Cenario {
   status?: string
   remarcacoes?: number
   linkReuniao?: string | null
-  jaEnviado?: boolean
+  jaEnviado?: boolean | readonly string[]
   respostaResend?: { ok: boolean; status: number; corpo: string } | Error
   logFalha?: boolean
 }
 
 function montar(c: Cenario = {}) {
   const logs: LinhaLog[] = []
-  const chamadas: { url: string; corpo: Record<string, unknown> }[] = []
+  const chamadas: { url: string; corpo: Record<string, unknown>; chave?: string }[] = []
   const consultas: string[] = []
   const repositorio: Repositorio = {
     async buscarEncontro(id) {
@@ -85,8 +85,8 @@ function montar(c: Cenario = {}) {
         email_avisos: 'gabriela@example.com',
       }
     },
-    async jaEnviado() {
-      return c.jaEnviado ?? false
+    async jaEnviado(tipo) {
+      return typeof c.jaEnviado === 'boolean' ? c.jaEnviado : (c.jaEnviado ?? []).includes(tipo)
     },
     async registrarLog(linha) {
       if (c.logFalha) throw new Error('banco fora do ar')
@@ -99,7 +99,8 @@ function montar(c: Cenario = {}) {
     obterPapel: async () => papel,
   })
   const fetchFalso: FetchLike = async (url, init) => {
-    chamadas.push({ url, corpo: JSON.parse(init.body) })
+    const chave = init.headers['Idempotency-Key']
+    chamadas.push({ url, corpo: JSON.parse(init.body), ...(chave ? { chave } : {}) })
     const r = c.respostaResend ?? { ok: true, status: 200, corpo: '{"id":"re-id-1"}' }
     if (r instanceof Error) throw r
     return { ok: r.ok, status: r.status, text: async () => r.corpo }
@@ -320,6 +321,10 @@ describe('notificar: permissões na função', () => {
       { modelo: 'E7', enviado: true },
     ])
     assert.equal(chamadas.length, 2)
+    assert.deepEqual(chamadas.map(({ chave }) => chave), [
+      'encontro_confirmado/00000000-0000-4000-8000-000000000001',
+      'encontro_agendado_aluno/00000000-0000-4000-8000-000000000001',
+    ])
     const [e5, e7] = chamadas
     assert.deepEqual(e5!.corpo['to'], ['aluna@example.com'])
     assert.equal(
@@ -330,6 +335,7 @@ describe('notificar: permissões na função', () => {
     assert.equal(anexos[0]!.filename, 'encontro.ics')
     const ics = Buffer.from(anexos[0]!.content, 'base64').toString('utf8')
     assert.match(ics, /UID:encontro-00000000-0000-4000-8000-000000000001@gescompnegocios\.com\.br/)
+    assert.match(ics, /DTSTAMP:20261120T145900Z/)
     assert.match(ics, /DTSTART:20261125T220000Z/)
     assert.match(ics, /SEQUENCE:0/)
     assert.deepEqual(e7!.corpo['to'], ['gabriela@example.com'])
@@ -389,6 +395,28 @@ describe('notificar: permissões na função', () => {
       assert.equal(r.status, 403)
       assert.equal(chamadas.length, 0)
     }
+  })
+
+  it('aluno pode recuperar somente o aviso pendente após envio parcial', async () => {
+    const { montarDeps, chamadas, logs } = montar({
+      criadoPor: 'aluno',
+      jaEnviado: ['encontro_confirmado'],
+    })
+    const r = await tratarNotificar(
+      pedido({ tipo: 'encontro_confirmado', id: ID_ENCONTRO }),
+      montarDeps('aluno', ID_ALUNA),
+    )
+
+    assert.equal(r.status, 200)
+    assert.deepEqual(await corpoDe(r), {
+      ok: true,
+      resultados: [
+        { modelo: 'E5', enviado: true },
+        { modelo: 'E7', enviado: true },
+      ],
+    })
+    assert.deepEqual(chamadas.map(({ corpo }) => corpo['to']), [['gabriela@example.com']])
+    assert.deepEqual(logs.map(({ tipo }) => tipo), ['encontro_agendado_aluno'])
   })
 
   it('aluno não repete a confirmação já enviada (409)', async () => {

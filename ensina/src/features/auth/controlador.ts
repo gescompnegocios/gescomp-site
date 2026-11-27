@@ -118,7 +118,8 @@ export class ControladorDeSessao {
     if (
       (atual.tipo === 'autenticado' || atual.tipo === 'perfil-indisponivel') &&
       atual.usuario.id === usuario.id &&
-      evento !== 'recuperacao'
+      evento !== 'recuperacao' &&
+      evento !== 'aluno_alterado'
     ) {
       return
     }

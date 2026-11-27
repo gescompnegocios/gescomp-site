@@ -24,7 +24,6 @@ import { gerarToken, hashDoToken } from '../_shared/token-convite.ts'
 import { digitosDoWhatsApp, montarUrlWhatsApp } from '../funil-enviar/regras.ts'
 import {
   calcularExpiracao,
-  centavosParaReais,
   hojeEmBrasilia,
   instanteDoLembrete,
   lembreteCabeNaValidade,

@@ -1,5 +1,5 @@
-import { PaginaVazia } from '@/components/PaginaVazia'
+import { FichaDoAluno } from '@/features/painel/alunos/FichaDoAluno'
 
 export function PaginaPainelAluno() {
-  return <PaginaVazia titulo="Ficha do aluno" />
+  return <FichaDoAluno />
 }
