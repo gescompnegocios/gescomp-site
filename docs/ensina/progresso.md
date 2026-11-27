@@ -471,3 +471,10 @@ A separação de rotas reduziu o arquivo principal minificado de 741.275 para ap
 - Com a autorização específica do Sr. Rafael, foram aplicados os quatro arquivos revisados de cadastro, controle de tentativas, resumo e agenda administrativa. IDs registrados no Supabase, em ordem: 20261127214356, 20261127214416, 20261127214437 e 20261127214445. Os nomes locais foram alinhados sem mudar o SQL.
 - O ambiente hospedado tem 15 de 15 tabelas públicas com RLS. A tabela de tentativas usa acesso exclusivo do papel de serviço. Usuários comuns têm acesso de execução ao RPC de resumo e agenda, que conferem a permissão dentro da função. A atualização direta de encontros segue limitada a status e link de reunião.
 - A verificação remota não criou alunos, contas, agendamentos ou e-mails. Auth, Edge Functions, Resend e a prévia continuam pendentes nesta etapa.
+
+## T-034 · Sete Edge Functions publicadas (27/11/2026)
+
+- Publicação autorizada pelo Sr. Rafael. As sete funções ficaram ativas na versão 1. Convite-gerar, notificar e aluno-boas-vindas preservam a verificação de JWT no gateway. Lembretes exige o segredo do cron no handler.
+- Os sete pontos de entrada passaram no Deno local sem rede, com dados fictícios. Foram verificados CORS, métodos HTTP, sessão e proteção do cron nos fluxos aplicáveis.
+- Em produção, as seis funções HTTP devolveram 405 a GET com chave publicável; lembretes devolveu 401 sem o segredo. OPTIONS devolveu 403 tanto à origem externa quanto à origem prevista do Ensina. Falta configurar ou corrigir PUBLIC_SITE_URL antes da integração do site.
+- O Auth hospedado ainda permite cadastro público. O banco seguiu com zero usuários, leads, encontros e registros de e-mail. A publicação também preservou o cron desativado.
