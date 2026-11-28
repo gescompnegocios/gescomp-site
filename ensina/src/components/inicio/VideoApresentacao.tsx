@@ -57,6 +57,7 @@ export function VideoApresentacao() {
           width={432}
           height={768}
           decoding="async"
+          loading={window.matchMedia('(min-width: 64rem)').matches ? 'eager' : 'lazy'}
           className="absolute inset-0 size-full object-cover"
         />
 
