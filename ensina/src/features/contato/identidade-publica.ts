@@ -1,6 +1,9 @@
 import { DADOS_DA_EMPRESA } from '../../config/metadados-legais.ts'
 import { cnpjValido } from '../painel/agenda/empresa-config.ts'
 
+const semCaracteresDeControle = (valor: string): boolean =>
+  !Array.from(valor).some((caractere) => caractere.charCodeAt(0) < 32 || caractere.charCodeAt(0) === 127)
+
 export function lerIdentidadePublica(bruto: unknown) {
   if (bruto && typeof bruto === 'object') {
     const empresa = (bruto as Record<string, unknown>).empresa
@@ -9,11 +12,12 @@ export function lerIdentidadePublica(bruto: unknown) {
     if (
       typeof nome === 'string' &&
       nome.trim() &&
-      !Array.from(nome).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) &&
+      semCaracteresDeControle(nome) &&
       typeof razaoSocial === 'string' &&
       razaoSocial.trim() &&
-      !Array.from(razaoSocial).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) &&
+      semCaracteresDeControle(razaoSocial) &&
       typeof cnpj === 'string' &&
+      semCaracteresDeControle(cnpj) &&
       cnpjValido(cnpj)
     ) {
       const razao = razaoSocial.trim()

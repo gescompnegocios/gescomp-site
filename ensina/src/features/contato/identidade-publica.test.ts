@@ -28,6 +28,7 @@ describe('identidade p?blica', () => {
       { empresa: { ...empresa, razao_social: null } },
       { empresa: { ...empresa, cnpj: 'inv?lido' } },
       { empresa: { ...empresa, cnpj: 123 } },
+      { empresa: { ...empresa, cnpj: empresa.cnpj + '\t' } },
     ]) {
       assert.deepEqual(lerIdentidadePublica(valor), anterior)
     }
