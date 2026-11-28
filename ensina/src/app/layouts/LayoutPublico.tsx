@@ -24,6 +24,7 @@ export function LayoutPublico() {
           <Marca />
           <BotaoLink
             to={ROTAS.entrar}
+            reloadDocument
             variante="contorno"
             className="shrink-0 px-4 text-base whitespace-nowrap"
           >

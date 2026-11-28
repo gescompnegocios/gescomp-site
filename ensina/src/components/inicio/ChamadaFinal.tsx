@@ -19,6 +19,7 @@ export function ChamadaFinal() {
           <BotaoDoFunil>{CHAMADA_FINAL.botao}</BotaoDoFunil>
           <Link
             to={ROTAS.entrar}
+            reloadDocument
             className="inline-flex min-h-12 items-center text-white underline underline-offset-4 hover:text-ambar focus-visible:outline-white"
           >
             {CHAMADA_FINAL.jaSouAluno}
