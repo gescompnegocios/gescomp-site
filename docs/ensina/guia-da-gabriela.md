@@ -37,6 +37,7 @@
 
 - Em **Disponibilidade**, mantenha os períodos de atendimento atualizados. Use os bloqueios para folgas, feriados e compromissos pontuais.
 - Em **Configurações**, confira a duração e o intervalo entre encontros, o WhatsApp de atendimento e o link padrão do Zoom.
+- Em **Valores dos formatos**, ajuste o preço total de cada formato e escolha **Salvar valores**. Na prévia, abra a página pública e confira o valor total e o valor por encontro.
 - Use **Meus dados** para administrar sua conta e **Sair** quando terminar em um computador compartilhado.
 
 ## Registrar nova contratação
@@ -72,7 +73,7 @@ Abra **Configurações** e localize **Dados da empresa**. Preencha nome, razão 
 | Logo do Ensina | Referência recebida | Aprovar a arte final e conferir sua leitura no desktop e no celular. |
 | Abertura do site | Revisada localmente | Aprovar a composição na prévia, conferir os caminhos para Contabilidade e Ensina e verificar a animação do Rio Sergipe. |
 | WhatsApp de mentorias | Regras de exibição testadas localmente | Salvar o número dedicado e testar contratação e dúvidas. Conferir que as mensagens são diferentes e que os botões ficam ocultos quando o campo está vazio. |
-| Vídeos | URLs finais e domínios a confirmar | Conferir vídeo de apresentação, vídeo geral do funil e vídeos dos temas. Testar o avanço sem vídeo e o carregamento após clicar em reproduzir. |
-| Supabase e e-mails | Banco em São Paulo e sete funções ativos | Validar a origem do site, acesso administrativo e Resend. Testar cadastro, login, agenda, materiais e entrega em uma caixa de teste na infraestrutura vinculada. |
+| Vídeos | MP4 provisório verificado localmente. Vídeos finais a confirmar | Conferir vídeo de apresentação, vídeo geral do funil e vídeos dos temas. Testar o avanço sem vídeo e o carregamento após clicar em reproduzir. |
+| Supabase e e-mails | Banco em São Paulo, sete funções ativas e consulta de horários limitada a alunos ativos e à administração | Validar a origem do site, acesso administrativo e Resend. Testar cadastro, login, agenda, materiais e entrega em uma caixa de teste na infraestrutura vinculada. |
 
 A lista acompanha a T-040. A aprovação da prévia e os testes integrados fazem parte da liberação da T-022.
