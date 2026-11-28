@@ -1,7 +1,9 @@
 import { gerarAlunosSimulados } from './dados-simulados.ts'
 import type { Aluno } from './tipos.ts'
 
-export const CHAVE_DOS_ALUNOS_SIMULADOS = 'ensina:painel-alunos:simulados'
+import { CHAVE_DOS_ALUNOS_SIMULADOS } from './chave-simulada.ts'
+
+export { CHAVE_DOS_ALUNOS_SIMULADOS }
 export type ArmazenamentoDosAlunos = {
   getItem(chave: string): string | null
   setItem(chave: string, valor: string): void

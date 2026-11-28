@@ -7,10 +7,8 @@ import interactionPlugin, { Draggable } from '@fullcalendar/interaction'
 import luxonPlugin from '@fullcalendar/luxon3'
 import ptBr from '@fullcalendar/core/locales/pt-br'
 import { Link } from 'react-router-dom'
-import { lerBloqueios, salvarBloqueios } from '@/features/painel/agenda/bloqueios-simulados'
-import { gerarDadosSimulados } from '@/features/painel/agenda/dados-simulados'
 import './agenda.css'
-import { AUTH_SIMULADA } from '@/features/auth/cliente'
+import type { obterAgendaSimulada } from '@/features/auth/cliente'
 import { obterApiAlunos } from '@/features/painel/alunos/cliente'
 import { obterApiAgenda } from '@/features/painel/agenda/cliente'
 import {
@@ -22,13 +20,7 @@ import { PainelDeMateriais } from '@/features/painel/materiais/PainelDeMateriais
 import type { Aluno } from '@/features/painel/alunos/tipos'
 import type { FaixaDeDisponibilidade } from '@/features/painel/agenda/tipos'
 import { obterSupabase } from '@/lib/supabase'
-import {
-  criarEncontro,
-  lerEncontros,
-  moverEncontro,
-  salvarEncontros,
-  type EncontroSimulado,
-} from '@/features/painel/agenda/encontros-simulados'
+import type { EncontroSimulado } from '@/features/painel/agenda/encontros-simulados'
 
 const campo = 'w-full rounded-lg border border-linha bg-white px-3 py-2 text-sm'
 const botao =
@@ -49,24 +41,27 @@ const iso = (s: string) => new Date(`${s}:00-03:00`).toISOString()
 const dataDoCalendario = (valor: string, diaInteiro: boolean) =>
   diaInteiro ? `${valor.slice(0, 10)}T19:00` : local(valor)
 
-export function PaginaPainelAgenda() {
-  const [encontros, setEncontros] = useState<EncontroAgenda[]>(() =>
-    AUTH_SIMULADA ? lerEncontros() : [],
+type AgendaSimulada = Awaited<ReturnType<typeof obterAgendaSimulada>>
+
+export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }) {
+  const [encontros, setEncontros] = useState<EncontroAgenda[]>(
+    () => simulacao?.lerEncontros() ?? [],
   )
   const [selecionado, setSelecionado] = useState<string | null>(null)
   const [inicio, setInicio] = useState('')
   const [link, setLink] = useState('')
   const [novo, setNovo] = useState(false)
-  const [contrato, setContrato] = useState(AUTH_SIMULADA ? 'simulado' : '')
+  const [contrato, setContrato] = useState(simulacao ? 'simulado' : '')
   const [salvando, setSalvando] = useState(false)
   const [agora] = useState(() => Date.now())
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
-  const [base] = useState(() => gerarDadosSimulados(new Date()))
   const [alunos, setAlunos] = useState<Aluno[]>([])
-  const [faixas, setFaixas] = useState<FaixaDeDisponibilidade[]>([])
-  const [bloqueios, setBloqueios] = useState(() => (AUTH_SIMULADA ? lerBloqueios() : []))
-  const [carregando, setCarregando] = useState(!AUTH_SIMULADA)
+  const [faixas, setFaixas] = useState<FaixaDeDisponibilidade[]>(
+    () => simulacao?.gerarDadosSimulados(new Date()).faixas ?? [],
+  )
+  const [bloqueios, setBloqueios] = useState(() => simulacao?.lerBloqueios() ?? [])
+  const [carregando, setCarregando] = useState(!simulacao)
   async function carregarReal() {
     const [apiAlunos, apiAgenda] = await Promise.all([obterApiAlunos(), obterApiAgenda()])
     const [lista, disponibilidade, bloqueiosReais] = await Promise.all([
@@ -80,7 +75,7 @@ export function PaginaPainelAgenda() {
     setBloqueios(bloqueiosReais)
   }
   useEffect(() => {
-    if (!AUTH_SIMULADA) {
+    if (!simulacao) {
       void Promise.resolve()
         .then(carregarReal)
         .catch((e: unknown) =>
@@ -88,7 +83,7 @@ export function PaginaPainelAgenda() {
         )
         .finally(() => setCarregando(false))
     }
-  }, [])
+  }, [simulacao])
   const arrastavel = useRef<HTMLDivElement>(null)
   const [pendente, setPendente] = useState<{ id: string; inicio: string; fim?: string } | null>(
     null,
@@ -102,7 +97,7 @@ export function PaginaPainelAgenda() {
     return () => d.destroy()
   }, [carregando])
   const [diasEspera] = useState(() => {
-    if (!AUTH_SIMULADA) return 0
+    if (!simulacao) return 0
     const chave = 'gescomp-ensina-cadastro-simulado-v1'
     let data = localStorage.getItem(chave)
     if (!data) {
@@ -115,7 +110,7 @@ export function PaginaPainelAgenda() {
   const [notificar, setNotificar] = useState(true)
   const encontro = encontros.find((e) => e.id === selecionado)
   function guardar(lista: EncontroSimulado[], mensagem: string) {
-    salvarEncontros(lista)
+    simulacao?.salvarEncontros(lista)
     setEncontros(lista)
     setErro('')
     setAviso(mensagem)
@@ -161,7 +156,7 @@ export function PaginaPainelAgenda() {
     setAviso('')
     setSalvando(true)
     try {
-      if (!AUTH_SIMULADA) {
+      if (!simulacao) {
         const data = iso(inicio)
         if (tipoNovo === 'bloqueio') {
           const api = await obterApiAgenda()
@@ -203,13 +198,13 @@ export function PaginaPainelAgenda() {
         )
           throw new Error('Este horário está ocupado.')
         const novosBloqueios = [...bloqueios, bloqueio]
-        salvarBloqueios(novosBloqueios)
+        simulacao.salvarBloqueios(novosBloqueios)
         setBloqueios(novosBloqueios)
         setNovo(false)
         setAviso('Bloqueio fictício salvo neste navegador.')
         return
       }
-      const e = criarEncontro(encontros, contrato, iso(inicio))
+      const e = simulacao.criarEncontro(encontros, contrato, iso(inicio))
       checarBloqueios(e.inicio, e.fim)
       guardar([...encontros, e], 'Encontro fictício agendado.')
       setNovo(false)
@@ -225,7 +220,7 @@ export function PaginaPainelAgenda() {
     setAviso('')
     setSalvando(true)
     try {
-      if (!AUTH_SIMULADA) {
+      if (!simulacao) {
         const { data: idSalvo, error } = await obterSupabase().rpc('remarcar_encontro_admin', {
           p_encontro: id,
           p_inicio: data,
@@ -246,7 +241,7 @@ export function PaginaPainelAgenda() {
           ).toISOString(),
       )
       guardar(
-        moverEncontro(encontros, id, data, fim),
+        simulacao.moverEncontro(encontros, id, data, fim),
         'Encontro fictício remarcado. Nenhum e-mail foi enviado.',
       )
       setPendente(null)
@@ -257,7 +252,7 @@ export function PaginaPainelAgenda() {
     }
   }
   async function atualizar(mudancas: Partial<EncontroSimulado>) {
-    if (!AUTH_SIMULADA && encontro) {
+    if (!simulacao && encontro) {
       try {
         const dados = mudancas.status
           ? { status: mudancas.status }
@@ -287,7 +282,7 @@ export function PaginaPainelAgenda() {
   }
   const alunoSelecionado = alunos.find((a) => a.id === encontro?.alunoId)
   const aguardando = !encontros.some((e) => e.contratacao === 'simulado' && e.status === 'agendado')
-  const contratos = AUTH_SIMULADA
+  const contratos = simulacao
     ? aguardando
       ? [{ id: 'simulado', aluno: 'Aluno de exemplo', tema: 'Mentoria de exemplo', criadoEm: '' }]
       : []
@@ -356,7 +351,7 @@ export function PaginaPainelAgenda() {
               selectable={!salvando}
               editable={!salvando}
               events={[
-                ...(AUTH_SIMULADA ? base.faixas : faixas).map((f) => ({
+                ...faixas.map((f) => ({
                   daysOfWeek: [f.dia_semana],
                   startTime: f.hora_inicio,
                   endTime: f.hora_fim,
@@ -437,7 +432,7 @@ export function PaginaPainelAgenda() {
                   <p className="text-sm text-texto-2">Nenhuma contratação aguardando.</p>
                 )}
                 {contratos.map((c) => {
-                  const dias = AUTH_SIMULADA
+                  const dias = simulacao
                     ? diasEspera
                     : Math.max(0, Math.floor((agora - Date.parse(c.criadoEm)) / 86400000))
                   return (
@@ -478,7 +473,7 @@ export function PaginaPainelAgenda() {
                   />{' '}
                   Avisar o aluno por e-mail
                 </label>
-                {AUTH_SIMULADA && (
+                {simulacao && (
                   <p className="text-xs text-texto-2">Na simulação nenhum e-mail será enviado.</p>
                 )}
                 <div className="flex gap-3">
@@ -553,7 +548,7 @@ export function PaginaPainelAgenda() {
                 <p className="text-sm">
                   {encontro.tema} · {encontro.status}
                 </p>
-                {AUTH_SIMULADA ? (
+                {simulacao ? (
                   <p className="text-sm">Materiais: nenhum material entregue neste exemplo.</p>
                 ) : (
                   alunoSelecionado && (

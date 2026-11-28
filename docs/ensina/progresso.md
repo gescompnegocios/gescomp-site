@@ -502,3 +502,9 @@ A separação de rotas reduziu o arquivo principal minificado de 741.275 para ap
 - Wrangler 4.169.0 aceitou o pacote em dry-run. O Worker local serviu o fallback do Ensina com HTTP 200 e CSP nas 12 rotas verificadas, com X-Robots-Tag nas nove restritas. Evidência no painel em `docs/capturas/2026-11-27-T033/wrangler-local.json`. O Wrangler local continua sem sessão de publicação.
 - O Chrome comparou a cena do Rio Sergipe antes da entrada dividida (commit `88f69ce`) e na versão atual, em 375 e 1440 px, claro e escuro. Em todos os quatro cenários o SVG foi idêntico e os reflexos variaram antes e depois, inclusive nos dois cenários de movimento reduzido, conforme a exceção já registrada para o Rio. Evidência em `docs/capturas/2026-11-27-T022-rio`.
 - Uma leitura no Supabase hospedado retornou zero contas, leads, contratações, encontros e registros de e-mail. Esta leitura documenta o estado atual, antes do roteiro com e-mails reais.
+
+## T-022 · Isolamento da demonstração no build real (27/11/2026)
+
+- A inspeção dos assets encontrou módulos de demonstração na compilação com simulação desligada. O estado fictício de alunos, a agenda simulada e o resumo de demonstração agora são carregados sob demanda por meio da condição já usada pelo login. No build ligado ao Supabase, a inspeção não encontrou os módulos simulados nem contas `@ensina.test`.
+- Um build separado, com a simulação habilitada, passou no Chrome pelo acesso de aluno, agendamento por teclado, início, materiais, perfil, agenda e resumo administrativos. Nenhum desses testes chamou serviços remotos.
+- A prévia técnica foi empacotada com a chave publicável do projeto de São Paulo, sem Pixel. O Supabase listou 12 temas e 3 formatos ativos e negou o acesso anônimo aos leads. O cadastro público do Auth continua habilitado e o preflight do funil devolveu 403 à origem prevista. O pacote segue local. Evidência no painel em `docs/capturas/2026-11-27-T022/previa-tecnica-supabase-cloudflare.json`.

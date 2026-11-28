@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { ROTAS } from '@/config/rotas'
+import { AUTH_SIMULADA, obterAgendaSimulada } from '@/features/auth/cliente'
 
 import { LayoutPublico } from './layouts/LayoutPublico'
 import { RaizDoApp } from './RaizDoApp'
@@ -139,9 +140,13 @@ export const roteador = createBrowserRouter([
           },
           {
             path: 'agenda',
-            lazy: async () => ({
-              Component: (await import('./paginas/painel/PaginaPainelAgenda')).PaginaPainelAgenda,
-            }),
+            lazy: async () => {
+              const [{ PaginaPainelAgenda }, simulacao] = await Promise.all([
+                import('./paginas/painel/PaginaPainelAgenda'),
+                AUTH_SIMULADA ? obterAgendaSimulada() : undefined,
+              ])
+              return { Component: () => <PaginaPainelAgenda simulacao={simulacao} /> }
+            },
           },
           {
             path: 'disponibilidade',

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { AUTH_SIMULADA } from '@/features/auth/cliente'
+import { AUTH_SIMULADA, obterEstadoDoAlunoSimulado } from '@/features/auth/cliente'
 import { useSessao } from '@/features/auth/sessao-contexto'
-import { lerAlunoSimuladoPorEmail } from '@/features/painel/alunos/estado-simulado'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
 import { obterSupabase } from '@/lib/supabase'
 import { baixarMaterial } from '@/features/painel/materiais/api'
@@ -26,20 +25,21 @@ function tamanho(bytes: number | null) {
 export function PaginaAlunoMateriais() {
   useTituloDaPagina('Materiais')
   const { usuario } = useSessao()
-  const [materiaisCarregados, setMateriais] = useState<MaterialAluno[] | null>(null)
+  const [materiais, setMateriais] = useState<MaterialAluno[] | null>(null)
   const [erro, setErro] = useState(false)
   const [baixando, setBaixando] = useState<string | null>(null)
   const [erroDownload, setErroDownload] = useState('')
-  const materiais =
-    AUTH_SIMULADA && usuario
-      ? (lerAlunoSimuladoPorEmail(usuario.email)?.materiais ?? [])
-      : materiaisCarregados
 
   useEffect(() => {
     let ativo = true
-    if (!usuario || AUTH_SIMULADA) return
+    if (!usuario) return
     void (async () => {
       try {
+        if (AUTH_SIMULADA) {
+          const { lerAlunoSimuladoPorEmail } = await obterEstadoDoAlunoSimulado()
+          if (ativo) setMateriais(lerAlunoSimuladoPorEmail(usuario.email)?.materiais ?? [])
+          return
+        }
         const { data, error } = await obterSupabase()
           .from('materiais')
           .select('id,titulo,arquivo_path,nome_arquivo,tamanho_bytes,criado_em,contratacao_id')

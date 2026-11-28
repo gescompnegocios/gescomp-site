@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Ref } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
-import { AUTH_SIMULADA } from '@/features/auth/cliente'
+import { AUTH_SIMULADA, carregarResumoSimulado } from '@/features/auth/cliente'
 import { filas, type Fila, type ItemResumo, type Resumo } from '@/features/painel/resumo/dados'
 
 const dataHora = new Intl.DateTimeFormat('pt-BR', {
@@ -11,7 +11,7 @@ const dataHora = new Intl.DateTimeFormat('pt-BR', {
 })
 
 async function carregar(): Promise<Resumo> {
-  if (AUTH_SIMULADA) return (await import('@/features/painel/resumo/simulado')).resumoSimulado()
+  if (AUTH_SIMULADA) return carregarResumoSimulado()
   const { obterSupabase } = await import('@/lib/supabase')
   const { data, error } = await obterSupabase().rpc('resumo_painel')
   if (error || !data || typeof data !== 'object' || Array.isArray(data)) throw new Error()

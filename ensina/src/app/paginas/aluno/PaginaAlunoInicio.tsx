@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { situacao, zoomDisponivel } from './situacao'
 import { Link, useLocation } from 'react-router-dom'
-import { AUTH_SIMULADA } from '@/features/auth/cliente'
+import {
+  AUTH_SIMULADA,
+  obterAgendaSimulada,
+  obterEstadoDoAlunoSimulado,
+} from '@/features/auth/cliente'
 import { useSessao } from '@/features/auth/sessao-contexto'
 import { mensagemCadastro } from '@/features/cadastro/api'
 import { BotaoWhatsAppDaGabriela } from '@/features/contato/BotaoWhatsAppDaGabriela'
-import { lerAlunoSimuladoPorEmail } from '@/features/painel/alunos/estado-simulado'
-import { lerEncontros } from '@/features/painel/agenda/encontros-simulados'
 import { criarIcs, enderecoDeDadosIcs, linkGoogleAgenda, NOME_ARQUIVO_ICS } from '@/lib/ics'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
 
@@ -35,6 +37,10 @@ type Dados = {
 }
 async function carregar(id: string, email: string): Promise<Dados> {
   if (AUTH_SIMULADA) {
+    const [{ lerEncontros }, { lerAlunoSimuladoPorEmail }] = await Promise.all([
+      obterAgendaSimulada(),
+      obterEstadoDoAlunoSimulado(),
+    ])
     const aluno = lerAlunoSimuladoPorEmail(email)
     const ids = new Set(aluno?.contratacoes.map((c) => c.id) ?? [])
     const extras = lerEncontros()

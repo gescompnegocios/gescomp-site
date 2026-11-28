@@ -20,7 +20,8 @@ const supabaseConfigurado = Boolean(
 
 /** A simulação está ligada nesta compilação? As telas mostram um aviso e as contas de teste. */
 export const AUTH_SIMULADA: boolean =
-  (import.meta.env.VITE_AUTH_SIMULADA === 'true' || import.meta.env.VITE_PAINEL_SIMULADO === 'true') &&
+  (import.meta.env.VITE_AUTH_SIMULADA === 'true' ||
+    import.meta.env.VITE_PAINEL_SIMULADO === 'true') &&
   !supabaseConfigurado
 
 /** Implementação usada quando não há Supabase configurado: ninguém entra e o motivo fica claro. */
@@ -85,4 +86,19 @@ export function criarApiAuthPreguicosa(
       }
     },
   }
+}
+
+export async function obterEstadoDoAlunoSimulado() {
+  if (AUTH_SIMULADA) return import('../painel/alunos/estado-simulado')
+  throw new Error('A simulação de alunos não está habilitada.')
+}
+
+export async function obterAgendaSimulada() {
+  if (AUTH_SIMULADA) return import('../painel/agenda/modo-simulado')
+  throw new Error('A simulação da agenda não está habilitada.')
+}
+
+export async function carregarResumoSimulado() {
+  if (AUTH_SIMULADA) return (await import('../painel/resumo/simulado')).resumoSimulado()
+  throw new Error('A simulação do resumo não está habilitada.')
 }

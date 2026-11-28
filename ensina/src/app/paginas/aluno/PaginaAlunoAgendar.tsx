@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
-import { AUTH_SIMULADA } from '@/features/auth/cliente'
-import { useSessao } from '@/features/auth/sessao-contexto'
 import {
-  CHAVE_DOS_ALUNOS_SIMULADOS,
-  lerAlunoSimuladoPorEmail,
-} from '@/features/painel/alunos/estado-simulado'
+  AUTH_SIMULADA,
+  obterAgendaSimulada,
+  obterEstadoDoAlunoSimulado,
+} from '@/features/auth/cliente'
+import { useSessao } from '@/features/auth/sessao-contexto'
+import { CHAVE_DOS_ALUNOS_SIMULADOS } from '@/features/painel/alunos/chave-simulada'
 import type { Aluno } from '@/features/painel/alunos/tipos'
 import {
   confirmar,
@@ -15,13 +16,7 @@ import {
   type Encontro,
   type Horario,
 } from '@/features/aluno/agendamento/api'
-import {
-  criarEncontro,
-  type EncontroSimulado,
-  lerEncontros,
-  salvarEncontros,
-} from '@/features/painel/agenda/encontros-simulados'
-import { lerBloqueios } from '@/features/painel/agenda/bloqueios-simulados'
+import type { EncontroSimulado } from '@/features/painel/agenda/encontros-simulados'
 type Dados = { contratacoes: Contratacao[]; horarios: Horario[]; whatsapp: string }
 const dia = (s: string) =>
   new Intl.DateTimeFormat('pt-BR', {
@@ -60,6 +55,10 @@ function horarioLivre(horario: Horario, ocupados: Horario[]): boolean {
 
 async function carregar(email: string): Promise<Dados> {
   if (AUTH_SIMULADA) {
+    const [{ lerEncontros, lerBloqueios }, { lerAlunoSimuladoPorEmail }] = await Promise.all([
+      obterAgendaSimulada(),
+      obterEstadoDoAlunoSimulado(),
+    ])
     const encontros = lerEncontros()
     const ocupados = [
       ...encontros.filter((encontro) => encontro.status === 'agendado'),
@@ -100,6 +99,10 @@ async function carregar(email: string): Promise<Dados> {
 }
 async function agendar(c: string, h: string, email: string): Promise<string> {
   if (AUTH_SIMULADA) {
+    const [
+      { lerEncontros, lerBloqueios, criarEncontro, salvarEncontros },
+      { lerAlunoSimuladoPorEmail },
+    ] = await Promise.all([obterAgendaSimulada(), obterEstadoDoAlunoSimulado()])
     const encontros = lerEncontros()
     const aluno = lerAlunoSimuladoPorEmail(email)
     if (!aluno?.ativo) throw new Error('Seu acesso está desativado.')

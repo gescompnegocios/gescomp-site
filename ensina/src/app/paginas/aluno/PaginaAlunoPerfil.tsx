@@ -2,12 +2,8 @@ import { normalizarWhatsApp } from '@/lib/whatsapp'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { FormularioTrocarSenha } from '@/features/auth/FormularioTrocarSenha'
-import { AUTH_SIMULADA } from '@/features/auth/cliente'
+import { AUTH_SIMULADA, obterEstadoDoAlunoSimulado } from '@/features/auth/cliente'
 import { useSessao } from '@/features/auth/sessao-contexto'
-import {
-  obterAlunosSimulados,
-  salvarAlunosSimulados,
-} from '@/features/painel/alunos/estado-simulado'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
 
 type Dados = { nome: string; whatsapp: string; cidade: string; uf: string }
@@ -22,6 +18,7 @@ export function PaginaAlunoPerfil() {
     async function carregar() {
       if (!usuario) return
       if (AUTH_SIMULADA) {
+        const { obterAlunosSimulados } = await obterEstadoDoAlunoSimulado()
         const a = obterAlunosSimulados().find(
           (x) => x.email.toLowerCase() === usuario.email.toLowerCase(),
         )
@@ -71,6 +68,7 @@ export function PaginaAlunoPerfil() {
       if (!atual.nome || !atual.whatsapp || (atual.uf && !/^[A-Z]{2}$/.test(atual.uf)))
         throw new Error('Confira o nome, o WhatsApp e a sigla do estado.')
       if (AUTH_SIMULADA) {
+        const { obterAlunosSimulados, salvarAlunosSimulados } = await obterEstadoDoAlunoSimulado()
         const alunos = obterAlunosSimulados()
         const indice = alunos.findIndex(
           (a) => a.email.toLowerCase() === usuario.email.toLowerCase(),
