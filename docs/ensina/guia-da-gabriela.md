@@ -5,7 +5,7 @@
 ## Entrar e ver o que precisa de atenção
 
 1. Abra o GESCOMP Ensina e selecione **Área do aluno**. A mesma tela de entrada encaminha a administradora para o painel.
-2. Entre com o e-mail e a senha da sua conta administrativa. Se precisar redefinir a senha, selecione **Esqueci minha senha** na tela de entrada.
+2. Entre com o e-mail e a senha da sua conta administrativa. Se precisar redefinir a senha, selecione **Esqueci a senha** na tela de entrada.
 3. Em **Resumo**, selecione um indicador para abrir a lista correspondente. Em **Últimos interessados**, selecione o nome para abrir a ficha.
 
 ![Resumo do painel com indicadores e listas de encontros e interessados](imagens-guia/resumo.png)
@@ -69,7 +69,7 @@ As imagens usam dados fictícios. O teste de entrega de e-mails e a publicação
 
 ### Conferir os dados da empresa
 
-Abra **Configurações** e localize **Dados da empresa**. Preencha nome, razão social e CNPJ com os dados verificados da Connect Hub. Confira o rodapé e a identificação da controladora na página de privacidade da prévia. Enquanto o conjunto estiver incompleto ou o CNPJ estiver em formato inválido, as telas e os novos e-mails mantêm a identificação anterior inteira. Na prévia, confira também o rodapé de uma mensagem entregue a uma caixa de teste.
+Abra **Configurações** e localize **Dados da empresa**. Preencha nome, razão social e CNPJ com os dados verificados da Connect Hub. Confira o rodapé e a identificação da controladora na página de privacidade da prévia. Enquanto a identificação estiver incompleta, a versão da prévia exibe a marca GESCOMP Ensina e o contato. Confira a razão social e o CNPJ somente depois de validar os dados oficiais. Com o serviço de e-mail configurado, confira também o rodapé de uma mensagem entregue a uma caixa de teste.
 
 ## Conferir antes de liberar o Adendo 01
 
