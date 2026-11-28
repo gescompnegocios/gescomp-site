@@ -28,6 +28,9 @@
 /painel/*
   X-Robots-Tag: noindex, nofollow
 
+/cadastro
+  X-Robots-Tag: noindex, nofollow
+
 /cadastro/*
   X-Robots-Tag: noindex, nofollow
 

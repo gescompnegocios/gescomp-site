@@ -14,6 +14,7 @@ const rotasPrivadas = [
   '/entrar',
   '/esqueci-a-senha',
   '/redefinir-senha',
+  '/cadastro',
   '/cadastro/verificacao-de-publicacao',
   '/aluno',
   '/aluno/agendar',
