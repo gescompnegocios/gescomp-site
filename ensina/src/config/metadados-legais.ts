@@ -1,7 +1,4 @@
 export const DADOS_DA_EMPRESA = {
-  razaoSocial: 'GESCOMP - Gestão Empresarial e Planejamento Contábil Ltda',
-  cnpj: '67.569.857/0001-06',
-  crc: 'CRC 009186/SE',
   email: 'escritoriogescomp@gmail.com',
 } as const
 

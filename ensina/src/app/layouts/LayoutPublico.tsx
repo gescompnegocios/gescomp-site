@@ -2,7 +2,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 import { BotaoLink } from '@/components/ui/Button'
 import { Marca } from '@/components/Marca'
-import { SITE_PRINCIPAL_URL } from '@/config/ambiente'
+import { NOME_DO_APP, SITE_PRINCIPAL_URL } from '@/config/ambiente'
 import { ROTAS } from '@/config/rotas'
 import { useConfiguracaoPublica } from '@/features/contato/useWhatsAppDasMentorias'
 import { lerIdentidadePublica } from '@/features/contato/identidade-publica'
@@ -60,9 +60,11 @@ export function LayoutPublico() {
           </a>
         </nav>
         <p className="mx-auto w-full max-w-pagina px-4 pb-6 text-sm text-texto-2 sm:px-6">
-          {identidade.nome !== 'GESCOMP' ? <>{identidade.nome} · </> : null}
-          {identidade.razaoSocial} · CNPJ {identidade.cnpj}
-          {identidade.crc ? ` · ${identidade.crc}` : null}
+          {identidade ? (
+            <>{identidade.nome} · {identidade.razaoSocial} · CNPJ {identidade.cnpj}</>
+          ) : (
+            NOME_DO_APP
+          )}
         </p>
       </footer>
     </div>

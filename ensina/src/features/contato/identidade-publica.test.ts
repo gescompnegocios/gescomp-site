@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { DADOS_DA_EMPRESA } from '../../config/metadados-legais.ts'
 import { lerIdentidadePublica } from './identidade-publica.ts'
 
 const empresa = {
@@ -10,16 +9,14 @@ const empresa = {
 }
 
 describe('identidade p?blica', () => {
-  it('usa os tr?s campos completos e n?o associa o CRC antigo', () => {
+  it('usa os três campos da identidade completa', () => {
     assert.deepEqual(lerIdentidadePublica({ empresa }), {
       nome: empresa.nome,
       razaoSocial: empresa.razao_social,
       cnpj: empresa.cnpj,
-      crc: null,
     })
   })
-  it('mant?m a identidade anterior inteira quando faltam dados ou s?o inv?lidos', () => {
-    const anterior = { nome: 'GESCOMP', ...DADOS_DA_EMPRESA }
+  it('retorna null quando a identificação está incompleta ou inválida', () => {
     for (const valor of [
       null,
       {},
@@ -30,20 +27,7 @@ describe('identidade p?blica', () => {
       { empresa: { ...empresa, cnpj: 123 } },
       { empresa: { ...empresa, cnpj: empresa.cnpj + '\t' } },
     ]) {
-      assert.deepEqual(lerIdentidadePublica(valor), anterior)
+      assert.equal(lerIdentidadePublica(valor), null)
     }
-  })
-  it('preserva CRC quando raz?o e CNPJ pertencem ? identidade antiga', () => {
-    assert.equal(
-      lerIdentidadePublica({
-        empresa: {
-          ...empresa,
-          nome: 'GESCOMP',
-          razao_social: DADOS_DA_EMPRESA.razaoSocial,
-          cnpj: DADOS_DA_EMPRESA.cnpj,
-        },
-      }).crc,
-      DADOS_DA_EMPRESA.crc,
-    )
   })
 })

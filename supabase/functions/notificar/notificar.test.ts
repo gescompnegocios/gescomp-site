@@ -342,7 +342,9 @@ describe('notificar: permissões na função', () => {
     )
     assert.equal(r.status, 200)
     assert.equal(chamadas.length, 1)
-    assert.match(String(chamadas[0]!.corpo['text']), /GESCOMP .* CNPJ \d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/)
+    const texto = String(chamadas[0]!.corpo['text'])
+    assert.match(texto, /GESCOMP Ensina · Dúvidas/)
+    assert.doesNotMatch(texto, /CNPJ/)
   })
 
   it('aluno agenda o próprio encontro: recebe E5 com .ics e a Gabriela recebe E7', async () => {

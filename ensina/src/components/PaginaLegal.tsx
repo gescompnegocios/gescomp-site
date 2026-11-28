@@ -37,12 +37,11 @@ export function PaginaLegal({ documento }: { documento: DocumentoLegal }) {
           <div className="mt-4 space-y-4 text-lg">
             {secao.paragrafos?.map((p, indice) => (
               <p key={p}>
-                {documento === PRIVACIDADE && secao.id === 'quem-somos' && indice === 0 ? (
+                {documento === PRIVACIDADE && secao.id === 'quem-somos' && indice === 0 && identidade ? (
                   <>
                     A responsável pelo tratamento dos seus dados (controladora) é a{' '}
                     <strong>{identidade.razaoSocial}</strong> ({identidade.nome}), CNPJ{' '}
-                    {identidade.cnpj}
-                    {identidade.crc ? `, ${identidade.crc}` : null}.
+                    {identidade.cnpj}.
                   </>
                 ) : (
                   <TextoInline texto={p} />

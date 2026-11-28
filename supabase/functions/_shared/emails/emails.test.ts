@@ -102,9 +102,9 @@ describe('modelos E1 a E10: conteúdo', () => {
         assert.doesNotMatch(html, /href="\s*javascript:/i)
       })
 
-      it('traz o rodapé do pacote, com CNPJ e WhatsApp', () => {
+      it('traz marca e WhatsApp no rodapé sem identificação confirmada', () => {
         const rodape =
-          'GESCOMP – Gestão Empresarial e Planejamento Contábil · CNPJ 67.569.857/0001-06 · Dúvidas? Fale com a Gabriela pelo WhatsApp: '
+          'GESCOMP Ensina · Dúvidas? Fale com a Gabriela pelo WhatsApp: '
         assert.ok(ex.email.html.includes(rodape))
         assert.ok(ex.email.texto.includes(rodape + WHATSAPP_FICTICIO))
       })

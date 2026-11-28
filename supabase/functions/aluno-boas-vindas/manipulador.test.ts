@@ -93,6 +93,7 @@ test('falls back atomically when config_publica fails', async () => {
   const r = await tratarBoasVindas(pedido(), d)
   assert.equal(r.status, 200)
   const body = JSON.parse(d.chamadas[0]!.body)
-  assert.match(body.text, /GESCOMP .* CNPJ 67\.569\.857\/0001-06/)
+  assert.match(body.text, /GESCOMP Ensina \u00b7 D\u00favidas/)
+  assert.doesNotMatch(body.text, /CNPJ/)
   assert.doesNotMatch(body.text, /Brand <Test>|Legal & Co/)
 })

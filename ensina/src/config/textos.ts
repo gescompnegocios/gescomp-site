@@ -139,7 +139,7 @@ export const PRIVACIDADE: DocumentoLegal = {
       id: 'quem-somos',
       titulo: 'Quem é a responsável pelos dados',
       paragrafos: [
-        `A responsável pelo tratamento dos seus dados (controladora) é a **${DADOS_DA_EMPRESA.razaoSocial}** (GESCOMP), CNPJ ${DADOS_DA_EMPRESA.cnpj}, ${DADOS_DA_EMPRESA.crc}.`,
+        'A identificação da controladora será informada após a confirmação dos dados da empresa.',
         `Para falar sobre os seus dados, escreva para [${DADOS_DA_EMPRESA.email}](mailto:${DADOS_DA_EMPRESA.email}) ou use o WhatsApp da GESCOMP que você usou no seu atendimento.`,
       ],
       aDefinir: 'Nome e contato da pessoa encarregada pelo tratamento de dados (encarregado).',

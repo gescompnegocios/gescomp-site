@@ -279,7 +279,7 @@ function Empresa({ config }: { config: Configuracoes }) {
       <Secao
         id="secao-empresa"
         titulo="Dados da empresa"
-        descricao="Preencha nome, razão social e CNPJ para usar esses dados na Privacidade, no rodapé e nos e-mails. Com algum campo em branco, aparece a identificação padrão."
+        descricao="Preencha nome, razão social e CNPJ para usar esses dados na Privacidade, no rodapé e nos e-mails. Com algum campo em branco, o rodapé e os e-mails mostram apenas a marca."
       >
         <Input
           rotulo="Nome da empresa"

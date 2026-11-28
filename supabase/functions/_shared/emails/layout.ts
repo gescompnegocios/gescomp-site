@@ -26,8 +26,6 @@ export const CORES = {
 
 const FAMILIA_FONTE = 'Arial, Helvetica, sans-serif'
 
-export const CNPJ = '67.569.857/0001-06'
-export const NOME_EMPRESA = 'GESCOMP – Gestão Empresarial e Planejamento Contábil'
 
 /** Trecho de texto corrido. Texto puro é sempre escapado. */
 export type Trecho =
@@ -200,7 +198,7 @@ function blocoParaTexto(b: Bloco): string {
 // ---------------------------------------------------------------- página inteira
 
 function textoIdentidade(identidade?: IdentidadeEmail): string {
-  if (!identidade) return NOME_EMPRESA + ' \u00b7 CNPJ ' + CNPJ
+  if (!identidade) return 'GESCOMP Ensina'
   return [limparLinha(identidade.nome), limparLinha(identidade.razaoSocial), 'CNPJ ' + limparLinha(identidade.cnpj)].join(' \u00b7 ')
 }
 
