@@ -31,6 +31,7 @@ export class ControladorDeSessao {
   private geracao = 0
   private iniciado = false
   private entrando = false
+  private usuarioEmRecuperacao: string | null = null
 
   private readonly api: ApiAuth
   private readonly opcoes: OpcoesDoControlador
@@ -51,7 +52,10 @@ export class ControladorDeSessao {
   }
 
   private definir(novo: EstadoDaSessao): void {
-    this.estado = novo
+    if (novo.tipo === 'sem-sessao') this.usuarioEmRecuperacao = null
+    this.estado = 'usuario' in novo && novo.usuario.id === this.usuarioEmRecuperacao
+      ? { ...novo, recuperacaoConfirmada: true }
+      : novo
     for (const o of [...this.ouvintes]) o()
   }
 
@@ -79,6 +83,7 @@ export class ControladorDeSessao {
   encerrar(): void {
     this.cancelarApi?.()
     this.cancelarApi = null
+    this.usuarioEmRecuperacao = null
     this.iniciado = false
     this.geracao++
   }
@@ -110,10 +115,11 @@ export class ControladorDeSessao {
       if (estavaDentro) this.opcoes.aoEncerrar?.()
       return
     }
-    // O login é concluído por `entrar()`, que já lê o perfil: não duplicar a leitura.
-    if (this.entrando) return
-    // Renovação de token e foco da aba repetem o evento: com o mesmo usuário já carregado, nada muda
-    // (evita piscar o esqueleto e refazer a leitura do perfil).
+    // O login comum já lê o perfil em entrar(). A confirmação de recuperação é independente.
+    if (this.entrando && evento !== 'recuperacao') return
+    if (evento === 'recuperacao') this.usuarioEmRecuperacao = usuario.id
+    else if (evento === 'entrou' || this.usuarioEmRecuperacao !== usuario.id)
+      this.usuarioEmRecuperacao = null
     const atual = this.estado
     if (
       (atual.tipo === 'autenticado' || atual.tipo === 'perfil-indisponivel') &&
@@ -121,10 +127,14 @@ export class ControladorDeSessao {
       evento !== 'recuperacao' &&
       evento !== 'aluno_alterado'
     ) {
+      if (atual.recuperacaoConfirmada && this.usuarioEmRecuperacao === null)
+        this.definir({ ...atual, recuperacaoConfirmada: false })
       return
     }
     const minha = ++this.geracao
-    if (this.estado.tipo !== 'autenticado') this.definir({ tipo: 'carregando' })
+    if (evento === 'recuperacao' && 'usuario' in atual && atual.usuario.id === usuario.id)
+      this.definir(atual)
+    else if (this.estado.tipo !== 'autenticado') this.definir({ tipo: 'carregando' })
     // O supabase-js não admite chamar o próprio cliente dentro do ouvinte de eventos (trava):
     // por isso a leitura do perfil é adiada para o próximo ciclo.
     setTimeout(() => {
@@ -142,6 +152,7 @@ export class ControladorDeSessao {
       } catch (e) {
         return { ok: false, erro: traduzirErroDeAuth(e, 'login') }
       }
+      this.usuarioEmRecuperacao = null
       const minha = ++this.geracao
       const perfil = await this.carregarPerfil(usuario, minha)
       if (!perfil) {
@@ -193,8 +204,21 @@ export class ControladorDeSessao {
 
   /** Nova senha vinda do link do e-mail (a sessão de recuperação já está aberta). */
   async definirNovaSenha(novaSenha: string): Promise<void> {
+    const estado = this.estado
+    if (!('usuario' in estado)) {
+      throw new ErroApiAuth('sem_sessao', MENSAGENS.sem_sessao)
+    }
+    if (estado.usuario.id !== this.usuarioEmRecuperacao) {
+      throw new ErroApiAuth('link_expirado', MENSAGENS.link_expirado)
+    }
     try {
       await this.api.definirNovaSenha(novaSenha)
+      if (this.usuarioEmRecuperacao === estado.usuario.id) {
+        this.usuarioEmRecuperacao = null
+        const atual = this.estado
+        if ('usuario' in atual && atual.usuario.id === estado.usuario.id)
+          this.definir({ ...atual, recuperacaoConfirmada: false })
+      }
     } catch (e) {
       throw traduzirErroDeAuth(e, 'redefinir')
     }

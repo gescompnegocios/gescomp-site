@@ -75,8 +75,7 @@ export function PaginaRedefinirSenha() {
   let etapa: Etapa
   if (erroNoLink || vencido || simulacaoFalhou || !veioDoLink) etapa = 'link-invalido'
   else if (!simulacaoPronta || estado.tipo === 'carregando') etapa = 'verificando'
-  else if (estado.tipo === 'autenticado' || estado.tipo === 'perfil-indisponivel')
-    etapa = 'formulario'
+  else if ('usuario' in estado && estado.recuperacaoConfirmada) etapa = 'formulario'
   else etapa = 'link-invalido'
 
   async function enviar(valores: FormularioRedefinirSenha) {

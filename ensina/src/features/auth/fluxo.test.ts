@@ -298,6 +298,10 @@ describe('esqueci a senha, link e nova senha (simulado)', () => {
       (e) => e instanceof ErroApiAuth && e.codigo === 'senha_igual',
     )
     await controlador.definirNovaSenha('NovaSenha-2026')
+    await assert.rejects(
+      controlador.definirNovaSenha('OutraSenha-2026'),
+      (e) => e instanceof ErroApiAuth && e.codigo === 'link_expirado',
+    )
 
     await controlador.sair()
     assert.ok(!(await controlador.entrar('aluna@ensina.test', SENHA_DE_TESTE)).ok)
@@ -305,6 +309,33 @@ describe('esqueci a senha, link e nova senha (simulado)', () => {
     // o link foi consumido pela troca
     await controlador.sair()
     assert.equal(await controlador.abrirLinkDeRecuperacaoSimulado(), false)
+  })
+
+  it('sessão comum não autoriza redefinir senha, mesmo após pedir um link', async () => {
+    const { controlador } = montar()
+    await controlador.iniciar()
+    assert.ok((await controlador.entrar('aluna@ensina.test', SENHA_DE_TESTE)).ok)
+    await controlador.recuperarSenha('aluna@ensina.test')
+    await assert.rejects(
+      controlador.definirNovaSenha('OutraSenha-2026'),
+      (e) => e instanceof ErroApiAuth && e.codigo === 'link_expirado',
+    )
+  })
+
+  it('reconhece a recuperação na sessão existente e encerra o modo após novo login', async () => {
+    const { api, controlador } = montar()
+    await controlador.iniciar()
+    assert.ok((await controlador.entrar('aluna@ensina.test', SENHA_DE_TESTE)).ok)
+    await controlador.recuperarSenha('aluna@ensina.test')
+    assert.equal(await controlador.abrirLinkDeRecuperacaoSimulado(), true)
+    const emRecuperacao = controlador.obterEstado()
+    assert.ok(emRecuperacao.tipo === 'autenticado' && emRecuperacao.recuperacaoConfirmada)
+
+    await api.entrar('aluna@ensina.test', SENHA_DE_TESTE)
+    await assert.rejects(
+      controlador.definirNovaSenha('OutraSenha-2026'),
+      (e) => e instanceof ErroApiAuth && e.codigo === 'link_expirado',
+    )
   })
 
   it('definir nova senha sem sessão falha com "sem sessão"', async () => {

@@ -10,7 +10,7 @@ import type { PerfilDoUsuario, UsuarioAuth } from './api.ts'
 export type EstadoDaSessao =
   | { tipo: 'carregando' }
   | { tipo: 'sem-sessao'; motivo: 'inicial' | 'saiu' | 'expirou' }
-  | { tipo: 'perfil-indisponivel'; usuario: UsuarioAuth }
-  | { tipo: 'autenticado'; usuario: UsuarioAuth; perfil: PerfilDoUsuario }
+  | { tipo: 'perfil-indisponivel'; usuario: UsuarioAuth; recuperacaoConfirmada?: boolean }
+  | { tipo: 'autenticado'; usuario: UsuarioAuth; perfil: PerfilDoUsuario; recuperacaoConfirmada?: boolean }
 
 export const ESTADO_INICIAL: EstadoDaSessao = { tipo: 'carregando' }
