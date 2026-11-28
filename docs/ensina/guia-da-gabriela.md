@@ -1,6 +1,6 @@
 # Guia da Gabriela · GESCOMP Ensina
 
-27/11/2026 · Guia para o ambiente de teste
+28/11/2026 · Guia para o ambiente de teste
 
 ## Entrar e ver o que precisa de atenção
 
@@ -11,6 +11,8 @@
 ![Resumo do painel com indicadores e listas de encontros e interessados](imagens-guia/resumo.png)
 
 ## Encontrar a pessoa e enviar o convite
+
+![Exemplo do formulário para gerar um link de cadastro](imagens-guia/convite.png)
 
 1. Abra **Interessados**, procure a pessoa pelo nome, WhatsApp, e-mail ou código e abra a ficha.
 2. Selecione **Gerar link de cadastro** e confira tema, quantidade de encontros, pagamento e prazo.
@@ -28,12 +30,16 @@
 
 ## Enviar um material
 
+![Exemplo do formulário de materiais com contratação, título e seletor de arquivo](imagens-guia/materiais.png)
+
 1. Abra um encontro na agenda ou abra a ficha em **Alunos**.
 2. Na área **Materiais**, confira a contratação e o encontro, informe o título e selecione ou arraste o arquivo. O limite é de 20 MiB por arquivo.
 3. Mantenha **Avisar o aluno por e-mail** marcado se quiser solicitar o aviso. Selecione **Enviar material**. Acompanhe o progresso e espere a confirmação.
 4. O aluno encontra o arquivo em **Materiais** na área dele. Se a confirmação indicar falha no aviso, confira o arquivo antes de repetir o envio.
 
 ## Definir seus horários e as informações da mentoria
+
+![Exemplo dos horários da semana e da prévia de horários livres](imagens-guia/disponibilidade.png)
 
 - Em **Disponibilidade**, mantenha os períodos de atendimento atualizados. Use os bloqueios para folgas, feriados e compromissos pontuais.
 - Em **Configurações**, confira a duração e o intervalo entre encontros, o WhatsApp de atendimento e o link padrão do Zoom.
@@ -50,7 +56,7 @@ Abra **Alunos**, selecione a ficha ativa e escolha **Reenviar boas-vindas**. O a
 
 ## Se o serviço ficar indisponível
 
-Se o painel do Supabase indicar que o projeto está pausado, solicite a reativação ao responsável pela infraestrutura antes de repetir cadastros, agendamentos ou envios. Verifique se alterações recentes aparecem no painel antes de tentar de novo.
+Projetos do Supabase no plano gratuito podem ser pausados por inatividade. Se o painel indicar que o projeto está pausado, solicite a reativação ao responsável pela infraestrutura antes de repetir cadastros, agendamentos ou envios. Verifique se alterações recentes aparecem no painel antes de tentar de novo.
 
 As imagens usam dados fictícios. O teste de entrega de e-mails e a publicação fazem parte da validação de liberação.
 
