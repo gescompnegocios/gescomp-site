@@ -496,3 +496,9 @@ A separação de rotas reduziu o arquivo principal minificado de 741.275 para ap
 - Da raiz do repositório, execute `node ensina/verificar-publicacao.mjs`. A checagem somente leitura verifica os links da entrada, as rotas públicas e legais, o HTML do fallback do Ensina, o CSP e o X-Robots-Tag nas rotas restritas. Ela retorna código 1 se uma verificação falhar. Após o deploy, passe `ensina/dist/index.html` como argumento para conferir também o arquivo JavaScript principal do build publicado.
 - Na primeira execução, o site principal respondeu HTTP 200 sem o link do Ensina e as 12 rotas do subdomínio ficaram sem resolução DNS. O relatório está no painel do projeto em `docs/capturas/2026-11-27-T033/publicacao-http.json`.
 - Depois do deploy, a T-033 ainda precisa da inspeção visual das rotas e links, da validação de eventos no Meta Pixel Helper e da comparação de Lighthouse do site principal.
+
+## T-022 e T-033 · Pacote Cloudflare e animação do Rio verificados localmente (27/11/2026)
+
+- Wrangler 4.169.0 aceitou o pacote em dry-run. O Worker local serviu o fallback do Ensina com HTTP 200 e CSP nas 12 rotas verificadas, com X-Robots-Tag nas nove restritas. Evidência no painel em `docs/capturas/2026-11-27-T033/wrangler-local.json`. O Wrangler local continua sem sessão de publicação.
+- O Chrome comparou a cena do Rio Sergipe antes da entrada dividida (commit `88f69ce`) e na versão atual, em 375 e 1440 px, claro e escuro. Em todos os quatro cenários o SVG foi idêntico e os reflexos variaram antes e depois, inclusive nos dois cenários de movimento reduzido, conforme a exceção já registrada para o Rio. Evidência em `docs/capturas/2026-11-27-T022-rio`.
+- Uma leitura no Supabase hospedado retornou zero contas, leads, contratações, encontros e registros de e-mail. Esta leitura documenta o estado atual, antes do roteiro com e-mails reais.
