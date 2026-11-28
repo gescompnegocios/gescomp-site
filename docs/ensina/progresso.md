@@ -508,3 +508,8 @@ A separação de rotas reduziu o arquivo principal minificado de 741.275 para ap
 - A inspeção dos assets encontrou módulos de demonstração na compilação com simulação desligada. O estado fictício de alunos, a agenda simulada e o resumo de demonstração agora são carregados sob demanda por meio da condição já usada pelo login. No build ligado ao Supabase, a inspeção não encontrou os módulos simulados nem contas `@ensina.test`.
 - Um build separado, com a simulação habilitada, passou no Chrome pelo acesso de aluno, agendamento por teclado, início, materiais, perfil, agenda e resumo administrativos. Nenhum desses testes chamou serviços remotos.
 - A prévia técnica foi empacotada com a chave publicável do projeto de São Paulo, sem Pixel. O Supabase listou 12 temas e 3 formatos ativos e negou o acesso anônimo aos leads. O cadastro público do Auth continua habilitado e o preflight do funil devolveu 403 à origem prevista. O pacote segue local. Evidência no painel em `docs/capturas/2026-11-27-T022/previa-tecnica-supabase-cloudflare.json`.
+
+## T-022 · Verificação repetível do build real
+
+- Antes de publicar, execute `node ensina/verificar-build-real.mjs` na raiz do repositório. O caminho para o diretório de build pode ser informado como argumento. A checagem procura nos arquivos JavaScript e mapas de código os indicadores conhecidos de simulação e chaves privadas do Supabase e do Resend. Em caso de achado, informa apenas o arquivo e retorna código 1.
+- A checagem reprovou o build anterior que incluía o estado simulado e aprovou a prévia corrigida. Também passou por cinco casos sintéticos, incluindo diretório ausente, conta fictícia e chave privada fictícia sem revelar o valor no erro.
