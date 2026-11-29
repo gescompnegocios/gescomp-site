@@ -77,7 +77,7 @@ Abra **Configurações** e localize **Dados da empresa**. Preencha nome, razão 
 | --- | --- | --- |
 | Identificação da Connect Hub | Dados oficiais pendentes | Validar nome, razão social e CNPJ com a responsável. Conferir configuração, rodapés, páginas legais e e-mails. |
 | Logo do Ensina | Referência recebida | Aprovar a arte final e conferir sua leitura no desktop e no celular. |
-| Abertura do site | Revisada localmente | Aprovar a composição na prévia, conferir os caminhos para Contabilidade e Ensina e verificar a animação do Rio Sergipe. |
+| Abertura do site | Composição aprovada. Revisão local pronta para futura publicação | Na conferência de liberação, verificar os caminhos para Contabilidade e Ensina e a animação do Rio Sergipe. |
 | WhatsApp de mentorias | Regras de exibição testadas localmente | Salvar o número dedicado e testar contratação e dúvidas. Conferir que as mensagens são diferentes e que os botões ficam ocultos quando o campo está vazio. |
 | Vídeos | MP4 provisório verificado localmente. Vídeos finais a confirmar | Conferir vídeo de apresentação, vídeo geral do funil e vídeos dos temas. Testar o avanço sem vídeo e o carregamento após clicar em reproduzir. |
 | Supabase e e-mails | Banco em São Paulo, sete funções ativas e consulta de horários limitada a alunos ativos e à administração | Validar a origem do site, acesso administrativo e Resend. Testar cadastro, login, agenda, materiais e entrega em uma caixa de teste na infraestrutura vinculada. |
