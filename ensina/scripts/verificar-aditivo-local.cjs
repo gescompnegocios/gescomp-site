@@ -54,22 +54,25 @@ const app='http://127.0.0.1:4288', institutional='http://127.0.0.1:4289', prov='
    }finally{await c.close()}
   }
   const shopCases=[];
-  for(const [variant,parameters,button,title] of [
-   ['confirmado','?utm_source=busca&utm_medium=cpc&utm_campaign=aditivo&utm_content=variacao&utm_term=contabilidade&email=privado%40example.test&fbclid=omitido','Aprovar teste','Pagamento confirmado no teste'],
-   ['pendente','','Manter pendente','Pagamento pendente'],
-   ['falhou','','Simular falha','Pagamento não concluído'],
+  for(const [entrada,variant,campanha,button,title] of [
+   ['institucional','confirmado',{utm_source:'busca',utm_medium:'cpc',utm_campaign:'aditivo',utm_content:'variacao',utm_term:'contabilidade'},'Aprovar teste','Pagamento confirmado no teste'],
+   ['ensina','confirmado',{utm_source:'social',utm_medium:'cpc',utm_campaign:'direto'},'Aprovar teste','Pagamento confirmado no teste'],
+   ['ensina','confirmado',{},'Aprovar teste','Pagamento confirmado no teste'],
+   ['ensina','pendente',{},'Manter pendente','Pagamento pendente'],
+   ['ensina','falhou',{},'Simular falha','Pagamento não concluído'],
   ]){
-   const c=await context(variant==='confirmado'?375:1440);try {
-        const p=await c.newPage();
-    if(parameters){
-     await p.goto(institutional+'/'+parameters);
+   const c=await context(entrada==='institucional'?375:1440);try {
+    const p=await c.newPage();
+    const parameters=new URLSearchParams({...campanha,email:'privado@example.test',fbclid:'omitido'});
+    if(entrada==='institucional'){
+     await p.goto(institutional+'/?'+parameters);
      const link=p.locator('#aditivo-link-mentoria');
      await p.waitForFunction(()=>document.querySelector('#aditivo-link-mentoria').href.includes('utm_campaign='));
      await link.press('Enter');
      await p.waitForURL(url=>url.origin===app&&url.hash==='#formatos');
      assert.equal(new URL(p.url()).searchParams.has('email'),false);
      assert.equal(new URL(p.url()).searchParams.has('fbclid'),false);
-    }else await p.goto(app+'/#formatos');
+    }else await p.goto(app+'/?'+parameters+'#formatos');
     await p.getByRole('button',{name:/Simular compra · Mentoria individual/}).press('Enter');
     await p.waitForURL(new RegExp('localhost:4288/simulador-infinitepay/'));
     const id=p.url().split('/').at(-1);
@@ -78,7 +81,7 @@ const app='http://127.0.0.1:4288', institutional='http://127.0.0.1:4289', prov='
     const conversions=()=>db.prepare('select count(*) n from conversoes where pedido=?').get(id).n;
     assert.equal(data().centavos,15000);assert.equal(conversions(),0);
     if(variant==='confirmado'){
-      await p.screenshot({path:path.join(captures,'checkout-simulado-375.png')});
+      if(entrada==='institucional')await p.screenshot({path:path.join(captures,'checkout-simulado-375.png')});
       const pre=await c.request.get(app+'/compra/retorno/'+id+'?status=confirmado');
       assert.match(await pre.text(),/Pagamento pendente/);
       assert.equal(conversions(),0);
@@ -92,14 +95,17 @@ const app='http://127.0.0.1:4288', institutional='http://127.0.0.1:4289', prov='
      assert.match(url.searchParams.get('text'),new RegExp(id.slice(0,8)));
      assert.equal(url.searchParams.get('text'),'Olá! Quero marcar minha mentoria. Referência '+id.slice(0,8));
      for(let i=0;i<3;i++){await p.reload();await p.getByRole('heading',{name:title,exact:true}).waitFor()}
-     await c.request.post(prov+'/simulador-infinitepay/'+id,{headers:{origin:prov},form:{estado:'confirmado'},maxRedirects:0});
+     const repeticoes=await Promise.all(Array.from({length:3},()=>c.request.post(
+      prov+'/simulador-infinitepay/'+id,{headers:{origin:prov},form:{estado:'confirmado'},maxRedirects:0},
+     )));
+     for(const resposta of repeticoes)assert.equal(resposta.status(),303);
      assert.equal(conversions(),1);
-     assert.deepEqual(JSON.parse(data().origem),{utm_source:'busca',utm_medium:'cpc',utm_campaign:'aditivo',utm_content:'variacao',utm_term:'contabilidade'});
-     await p.screenshot({path:path.join(captures,'checkout-confirmado-375.png')});
+     if(entrada==='institucional')await p.screenshot({path:path.join(captures,'checkout-confirmado-375.png')});
     }else{
      assert.equal(await wa.count(),0);assert.equal(conversions(),0);assert.deepEqual(JSON.parse(data().origem),{});
     }
-    shopCases.push({variant,estado:data().estado,conversoes:conversions(),origem:Object.keys(JSON.parse(data().origem))});
+    assert.deepEqual(JSON.parse(data().origem),campanha);
+    shopCases.push({entrada,variant,estado:data().estado,conversoes:conversions(),origem:Object.keys(campanha)});
    }finally{await c.close()}
   }
   const form=(values)=>new URLSearchParams(values).toString();
@@ -113,7 +119,7 @@ const app='http://127.0.0.1:4288', institutional='http://127.0.0.1:4289', prov='
    db.prepare("INSERT OR REPLACE INTO pagamentos_simulados VALUES(?,?,?,'confirmado')").run(fake,merchant,value);
    assert.match(await (await fetch(app+'/compra/retorno/'+fake)).text(),/Pagamento pendente/);
   }
-  assert.equal(db.prepare('select count(*) n from conversoes').get().n,1);
+  assert.equal(db.prepare('select count(*) n from conversoes').get().n,3);
   await fs.writeFile(path.join(captures,'resultado.json'),JSON.stringify({mobileDesktop:widths,checkout:shopCases,origemDaInicialAteRetorno:true,validouPrecoNoServidor:true,retornoForjadoRejeitado:true,contaEValorDivergentesRejeitados:true,cobrancaReal:false,provedor:'simulador local separado por origem',dbDeTeste:'descartável'},null,2)+'\n');
   console.log(JSON.stringify({widths,shopCases}));
  }finally{
