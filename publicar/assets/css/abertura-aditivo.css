@@ -1,0 +1,29 @@
+.abertura-aditivo{background:#003f4a;color:#fff6e8}
+.aditivo-conteudo{padding-block:clamp(42px,6vw,88px) 76px}
+.aditivo-assinatura{margin-bottom:clamp(28px,4vw,56px)}
+.aditivo-assinatura h1,.aditivo-caminho h2{
+  margin:0;font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.04;color:inherit
+}
+.aditivo-assinatura h1{font-size:clamp(3.5rem,9vw,7rem);letter-spacing:-.065em}
+.aditivo-assinatura p{margin:.3rem 0}
+.aditivo-assinatura .aditivo-connect{font-weight:760;font-size:clamp(1.25rem,3.4vw,2.5rem);color:#ffab59}
+.aditivo-caminhos,.aditivo-confianca{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2.8vw,38px)}
+.aditivo-caminho{
+  display:flex;flex-direction:column;align-items:flex-start;
+  padding:clamp(20px,3vw,42px);border:1px solid #6aa4a5;border-radius:16px;
+  background:#075660;color:#fff6e8
+}
+.aditivo-caminho:last-child{background:#fff6e8;border-color:#fff6e8;color:#003f4a}
+.aditivo-caminho h2{font-size:clamp(1.65rem,3vw,2.8rem)}
+.aditivo-caminho p{max-width:33ch;margin:1rem 0 1.5rem}
+.aditivo-caminho .btn{margin-top:auto;max-width:100%;min-height:44px;text-align:center;text-decoration:none;font-weight:700}
+.aditivo-caminho .btn-contorno-claro{border:1px solid currentColor;background:transparent;color:#fff6e8}
+.aditivo-caminho .btn:focus-visible{outline:3px solid #ffab59;outline-offset:3px}
+.aditivo-confianca{margin-top:26px;align-items:start}
+.aditivo-confianca .confianca{margin:0}
+.aditivo-confianca .abertura-prova{color:var(--texto)}
+@media(max-width:760px){
+  .aditivo-caminhos,.aditivo-confianca{grid-template-columns:minmax(0,1fr)}
+  .aditivo-confianca .confianca{padding-inline-end:48px}
+  .aditivo-confianca .abertura-prova{justify-self:start}
+}

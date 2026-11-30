@@ -5,6 +5,7 @@ import {
   type FormatoDeMentoria,
 } from '@/config/pagina-inicial'
 import { cn } from '@/lib/cn'
+import { atribuicaoGuardada } from '@/lib/atribuicao'
 import { BotaoDoFunil } from './BotaoDoFunil'
 import { Secao } from './Secao'
 
@@ -17,6 +18,10 @@ const moeda = new Intl.NumberFormat('pt-BR', {
 
 /** 7. Formatos e investimento: uma linha por formato, com o valor em destaque. */
 export function Formatos({ formatos }: { formatos: readonly FormatoDeMentoria[] }) {
+  const checkoutLocal = import.meta.env.DEV && import.meta.env.VITE_CHECKOUT_LOCAL === 'true'
+  const origem = checkoutLocal && typeof window !== 'undefined'
+    ? atribuicaoGuardada(window.sessionStorage)
+    : {}
   return (
     <Secao id="formatos" tom="superficie">
       <h2 id="formatos-titulo" className="text-h2 max-w-3xl">
@@ -53,6 +58,20 @@ export function Formatos({ formatos }: { formatos: readonly FormatoDeMentoria[] 
               <p className="font-titulo text-5xl leading-none font-extrabold text-petroleo-escuro tabular-nums sm:col-span-3 sm:text-right">
                 {moeda.format(formato.valor)}
               </p>
+              {checkoutLocal && formato.valor > 0 && (
+                <form action="/compra/iniciar" method="post" className="sm:col-span-12 sm:text-right">
+                  <input type="hidden" name="formato" value={formato.encontros} />
+                  {Object.entries(origem)
+                    .filter(([chave]) => chave.startsWith('utm_'))
+                    .map(([chave, valor]) => <input key={chave} type="hidden" name={chave} value={valor} />)}
+                  <button
+                    type="submit"
+                    className="min-h-11 rounded-lg bg-petroleo-escuro px-4 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    Simular compra · {formato.nome}
+                  </button>
+                </form>
+              )}
             </li>
           ))}
         </ul>
