@@ -1,0 +1,94 @@
+/* T-035: apenas a entrada da página inicial. */
+.abertura-com-ensina .abertura-grade{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px 44px}
+.abertura-lateral{display:flex;flex-direction:column;gap:16px;width:100%;max-width:420px;justify-self:end;min-width:0}
+.abertura-lateral .abertura-imagem{align-self:center}
+.abertura-lateral .abertura-prova{max-width:none}
+.abertura-ensina{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);overflow:hidden;border-radius:16px;background:#fff6e8;color:#003f4a;box-shadow:0 10px 26px rgba(0,40,46,.18)}
+.ensina-identidade{display:grid;align-content:center;gap:9px;padding:14px 12px;background:#ffcf90}
+.ensina-marca{display:flex;align-items:center;gap:8px;margin:0;font-family:'Bricolage Grotesque',Arial,sans-serif;font-size:clamp(16px,1.5vw,20px);line-height:1;color:inherit}
+.ensina-simbolo{display:block;flex:none;width:2.5em;aspect-ratio:1;background:no-repeat left center / auto 100%}
+.ensina-nome{padding-inline-start:8px;border-inline-start:1px solid #a86418;text-transform:uppercase;font-weight:800}
+.ensina-nome strong{display:block;color:#8d4709;letter-spacing:.06em}
+.ensina-selo{margin:0;padding-top:7px;border-top:1px solid #a86418;text-align:center;font-size:10px;line-height:1.3;font-weight:750;text-transform:uppercase;letter-spacing:.035em}
+.ensina-conteudo{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;min-width:0;padding:13px 12px}
+.ensina-conteudo p{margin:0;font-size:15px;line-height:1.35}
+.ensina-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:7px 11px;border-radius:9px;background:#004950;color:#fff;font-size:14px;font-weight:750;line-height:1.2;text-decoration:none}
+.ensina-cta:hover{background:#00606a;color:#fff}
+.ensina-cta:focus-visible{outline:3px solid #b65307;outline-offset:3px}
+.prova-link-celular,.ensina-texto-celular,.ensina-arte-desktop{display:none}
+@media(min-width:900px){
+  .abertura-lateral{container-type:inline-size}
+  .abertura-ensina{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    min-height:calc(100cqw / 3.06);box-shadow:none
+  }
+  .ensina-identidade{position:relative}
+  /* Mantém as dimensões aprovadas do cartão ao trocar a arte da marca. */
+  .ensina-identidade :is(.ensina-simbolo,.ensina-nome,.ensina-selo){visibility:hidden}
+  .ensina-conteudo{align-items:stretch;justify-content:space-between;gap:8px;padding:clamp(8px,.8vw,11px) 12px}
+  .ensina-conteudo p{font-size:clamp(13px,1.08vw,16px);line-height:1.24}
+  .ensina-cta{box-sizing:border-box;min-height:32px;padding:4px 7px;font-size:clamp(12px,1vw,14px)}
+  .ensina-cta:focus-visible{outline-offset:2px}
+  .ensina-arte-desktop{
+    --arte:url('/assets/img/logo/logo-gescomp-ensina.webp?rev=4');
+    position:absolute;inset:0;
+    display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)
+  }
+  .ensina-arte-desktop span{aspect-ratio:1040 / 578;background:var(--arte) center / contain no-repeat}
+  /* Estende apenas a primeira e a última linha de pixels do fundo. */
+  .ensina-arte-desktop::before,.ensina-arte-desktop::after{content:"";border-image-source:var(--arte)}
+  .ensina-arte-desktop::before{border-image-slice:1 0 0 0;border-image-width:100% 0 0 0}
+  .ensina-arte-desktop::after{border-image-slice:0 0 1 0;border-image-width:0 0 100% 0}
+}
+@media(max-width:899px){
+  /* No celular, a avaliação entra entre os botões e a lista de credenciais. */
+  .abertura-com-ensina .abertura-grade{grid-template-columns:minmax(0,1fr);gap:22px 0;padding-bottom:0}
+  .abertura-com-ensina .abertura-texto,.abertura-lateral{display:contents}
+  .abertura-com-ensina .abertura-grade:not(:has(.tem-retrato)) :is(.abertura-titulo,.abertura-acoes,.confianca){width:100%;max-width:760px}
+  .abertura-com-ensina .confianca{order:1}
+  .abertura-com-ensina .confianca-atendimento-online{display:none}
+  .abertura-lateral .abertura-prova{max-width:none}
+  .abertura-lateral .prova-citacao,.abertura-lateral .prova-autor{display:none}
+  .abertura-lateral .abertura-prova:not([hidden]){
+    display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;
+    min-height:50px;padding:3px 16px;border-radius:var(--raio-btn)
+  }
+  .abertura-lateral .prova-nota:not([hidden]){
+    display:grid;grid-template-columns:auto auto;align-items:baseline;gap:2px 7px
+  }
+  .abertura-lateral .prova-numero{grid-column:1/-1;font-size:20px;line-height:1}
+  .abertura-lateral .prova-estrelas{font-size:16px;line-height:1.15;letter-spacing:1px}
+  .abertura-lateral .prova-fonte{font-size:12px;line-height:1.2}
+  .abertura-lateral .prova-link:not([hidden]){
+    justify-self:end;align-self:center;display:inline-flex;align-items:center;min-height:44px;
+    font-size:13px;line-height:1.2;text-align:right;text-underline-offset:3px
+  }
+  .abertura-lateral .prova-link-desktop,.abertura-lateral .prova-fonte{display:none}
+  .abertura-lateral .prova-link-celular{display:inline}
+  .ensina-texto-celular{display:inline}
+  .ensina-texto-desktop,.ensina-selo{display:none}
+
+  /* Faixa de ponta a ponta: marca, descrição e chamada empilhadas à esquerda. */
+  .abertura-ensina{
+    display:block;order:2;margin-top:2px;margin-inline:calc((100% - 100vw) / 2);
+    padding:15px calc((100vw - 100%) / 2) 23px;
+    border-radius:0;color:#fff;background:#003f4a;box-shadow:none
+  }
+  .ensina-identidade{display:block;padding:0;background:none}
+  .ensina-marca{font-size:clamp(15px,4vw,19px);gap:5px}
+  .ensina-simbolo{width:2.05em;background-image:url('/assets/img/logo/logo-gescomp-negativa-compacta-480.webp')}
+  .ensina-nome{padding-inline-start:6px;border-color:#ff9324}
+  .ensina-nome strong{color:#ff9324}
+  .ensina-conteudo{gap:11px;padding:5px 0 0}
+  .ensina-conteudo p{font-size:clamp(13px,3.4vw,17px);line-height:1.4}
+  .ensina-cta{box-sizing:border-box;min-width:min(140px,100%);border-radius:10px;background:#fff;color:#003f4a;font-size:16px}
+  .ensina-cta:hover{background:#e3f4f2;color:#003f4a}
+  .ensina-cta:focus-visible{outline-color:#ffb547}
+  .abertura-com-ensina .onda{height:22px}
+  .abertura-com-ensina .onda path[stroke]{vector-effect:non-scaling-stroke;stroke-width:2px}
+}
+@media(max-width:599px){
+  .abertura-com-ensina{--largura-acao-abertura:336px}
+  .abertura-com-ensina .abertura-acoes .btn,
+  .abertura-com-ensina .abertura-prova{width:min(100%,var(--largura-acao-abertura));justify-self:start}
+}
