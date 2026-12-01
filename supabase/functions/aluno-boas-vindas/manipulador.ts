@@ -1,3 +1,4 @@
+import { lerCorpoLimitado } from '../_shared/corpo.ts'
 import { autenticar, exigirAdmin, type DependenciasAuth } from '../_shared/auth.ts'
 import { cabecalhosCors, origemDoSite, responderOpcoes, respostaJson } from '../_shared/cors.ts'
 import { dataCivil } from '../_shared/datas.ts'
@@ -36,8 +37,8 @@ export async function tratarBoasVindas(
     if (req.method !== 'POST') return erro(405)
     const auth = exigirAdmin(await autenticar(req, deps.auth))
     if (!auth.ok) return erro(auth.status)
-    const corpo = await req.text()
-    if (corpo.length > 2000) return erro(400)
+    const corpo = await lerCorpoLimitado(req, 2000)
+    if (corpo === null) return erro(400)
     let pedido: unknown
     try {
       pedido = JSON.parse(corpo)

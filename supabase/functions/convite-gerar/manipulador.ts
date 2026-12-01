@@ -11,6 +11,7 @@
  * Pagamento: só REGISTRADO (valor, forma e data informados pela Gabriela). Nada de checkout nem conferência.
  * O token só existe na resposta (dentro de `url`) e no e-mail E4 agendado; nunca em banco, log ou erro.
  */
+import { lerCorpoLimitado } from '../_shared/corpo.ts'
 import { autenticar, exigirAdmin } from '../_shared/auth.ts'
 import type { DependenciasAuth } from '../_shared/auth.ts'
 import { cabecalhosCors, origemDoSite, respostaJson, responderOpcoes } from '../_shared/cors.ts'
@@ -84,8 +85,8 @@ async function lerCorpo(req: Request): Promise<unknown> {
   if (!tipo.toLowerCase().includes('application/json')) {
     throw new ErroHttp(415, 'Formato de pedido não aceito.')
   }
-  const bruto = await req.text()
-  if (new TextEncoder().encode(bruto).length > LIMITES.corpoEmBytes) {
+  const bruto = await lerCorpoLimitado(req, LIMITES.corpoEmBytes)
+  if (bruto === null) {
     throw new ErroHttp(413, 'Pedido grande demais.')
   }
   try {

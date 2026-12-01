@@ -179,7 +179,7 @@ export function PainelDeMateriais({
             <input
               type="file"
               className="sr-only"
-              accept=".pdf,.docx,.xlsx,.pptx,.png,.jpg,.jpeg,.zip"
+              accept=".pdf,.docx,.xlsx,.pptx,.png,.jpg,.jpeg"
               onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
               aria-label="Escolher arquivo do material"
             />

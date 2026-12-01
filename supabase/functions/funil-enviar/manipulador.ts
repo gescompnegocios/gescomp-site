@@ -8,6 +8,7 @@
  * hora, o campo isca e o CORS restrito a `PUBLIC_SITE_URL`. O IP nunca é guardado: só o HMAC-SHA256
  * dele com `IP_HASH_SALT`.
  */
+import { lerCorpoLimitado } from '../_shared/corpo.ts'
 import { cabecalhosCors, origemDoSite, respostaJson, responderOpcoes } from '../_shared/cors.ts'
 import { dataHora } from '../_shared/datas.ts'
 import { emailNovoInteressado } from '../_shared/emails/index.ts'
@@ -109,8 +110,8 @@ async function lerCorpo(req: Request): Promise<unknown> {
   if (!tipo.toLowerCase().includes('application/json')) {
     throw new ErroHttp(415, 'Formato de pedido não aceito.')
   }
-  const bruto = await req.text()
-  if (new TextEncoder().encode(bruto).length > LIMITES.corpoEmBytes) {
+  const bruto = await lerCorpoLimitado(req, LIMITES.corpoEmBytes)
+  if (bruto === null) {
     throw new ErroHttp(413, 'Pedido grande demais.')
   }
   try {

@@ -11,6 +11,7 @@
  * O e-mail é um aviso: se o Resend falhar, a resposta é 200 com `ok: false` e o erro fica em
  * `emails_log`. A ação que disparou o aviso (agendar, remarcar, enviar material) não é desfeita.
  */
+import { lerCorpoLimitado } from '../_shared/corpo.ts'
 import { autenticar } from '../_shared/auth.ts'
 import type { DependenciasAuth } from '../_shared/auth.ts'
 import { carregarIdentidadeLegal } from '../_shared/identidade.ts'
@@ -80,8 +81,8 @@ function linkWhatsapp(digitos: string): string {
 }
 
 async function lerPedido(req: Request): Promise<{ tipo: TipoDeNotificacao; id: string }> {
-  const bruto = await req.text()
-  if (bruto.length > TAMANHO_MAXIMO_DO_PEDIDO) throw new ErroHttp(400, 'Pedido grande demais.')
+  const bruto = await lerCorpoLimitado(req, TAMANHO_MAXIMO_DO_PEDIDO)
+  if (bruto === null) throw new ErroHttp(400, 'Pedido grande demais.')
   let json: unknown
   try {
     json = JSON.parse(bruto)

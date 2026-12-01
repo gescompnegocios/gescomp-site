@@ -9,7 +9,6 @@ export const TIPOS_DE_MATERIAL = new Set([
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'image/png',
   'image/jpeg',
-  'application/zip',
 ])
 
 /** Extensões aceitas por tipo MIME: o `type` do navegador vem da extensão e pode ser forjado. */
@@ -20,10 +19,9 @@ const EXTENSOES_DO_MATERIAL: Record<string, readonly string[]> = {
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['pptx'],
   'image/png': ['png'],
   'image/jpeg': ['jpg', 'jpeg'],
-  'application/zip': ['zip'],
 }
 const ASSINATURA_PDF = [0x25, 0x50, 0x44, 0x46, 0x2d]
-const ASSINATURA_ZIP = [0x50, 0x4b, 0x03, 0x04] // DOCX, XLSX e PPTX também são ZIP
+const ASSINATURA_ZIP = [0x50, 0x4b, 0x03, 0x04] // DOCX, XLSX e PPTX são ZIP por dentro
 const ASSINATURAS_DO_MATERIAL: Record<string, readonly number[]> = {
   'application/pdf': ASSINATURA_PDF,
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ASSINATURA_ZIP,
@@ -31,7 +29,6 @@ const ASSINATURAS_DO_MATERIAL: Record<string, readonly number[]> = {
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': ASSINATURA_ZIP,
   'image/png': [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
   'image/jpeg': [0xff, 0xd8, 0xff],
-  'application/zip': ASSINATURA_ZIP,
 }
 
 export function validarMaterial(file: File, titulo: string): string | null {
@@ -40,10 +37,10 @@ export function validarMaterial(file: File, titulo: string): string | null {
   if (file.size === 0) return 'O arquivo está vazio.'
   if (file.size > TAMANHO_MAXIMO_MATERIAL) return 'O arquivo deve ter no máximo 20 MB.'
   if (!TIPOS_DE_MATERIAL.has(file.type))
-    return 'Tipo não permitido. Envie PDF, DOCX, XLSX, PPTX, PNG, JPG ou ZIP.'
+    return 'Tipo não permitido. Envie PDF, DOCX, XLSX, PPTX, PNG ou JPG.'
   const extensao = /\.([^.\\/]+)$/.exec(file.name)?.[1]?.toLowerCase() ?? ''
   if (!EXTENSOES_DO_MATERIAL[file.type]?.includes(extensao))
-    return 'A extensão do arquivo não corresponde ao tipo. Envie PDF, DOCX, XLSX, PPTX, PNG, JPG ou ZIP.'
+    return 'A extensão do arquivo não corresponde ao tipo. Envie PDF, DOCX, XLSX, PPTX, PNG ou JPG.'
   return null
 }
 
@@ -54,7 +51,57 @@ export async function conferirConteudoDoMaterial(
   const esperado = ASSINATURAS_DO_MATERIAL[file.type]
   if (!esperado) return false
   const inicio = new Uint8Array(await file.slice(0, esperado.length).arrayBuffer())
-  return esperado.every((byte, i) => inicio[i] === byte)
+  if (!esperado.every((byte, i) => inicio[i] === byte)) return false
+  return esperado !== ASSINATURA_ZIP || (await zipDoOfficeSeguro(file))
+}
+
+// Limites contra "bomba de compactação" nos arquivos do Office (ZIP por dentro).
+export const LIMITES_DO_ZIP = { descompactado: 100 * 1024 * 1024, entradas: 1000, taxa: 100 }
+
+/**
+ * Lê só o índice (diretório central) do ZIP, sem descompactar nada, e recusa arquivos que
+ * se expandiriam demais, com entradas demais, caminhos que saem da pasta ou formato ZIP64.
+ */
+export async function zipDoOfficeSeguro(file: Pick<File, 'size' | 'slice'>): Promise<boolean> {
+  const fimLido = Math.min(file.size, 22 + 0xffff)
+  const fim = new DataView(await file.slice(file.size - fimLido).arrayBuffer())
+  let eocd = -1
+  for (let i = fim.byteLength - 22; i >= 0; i--)
+    if (fim.getUint32(i, true) === 0x06054b50) {
+      eocd = i
+      break
+    }
+  if (eocd < 0) return false
+  const entradas = fim.getUint16(eocd + 10, true)
+  const tamanhoDoIndice = fim.getUint32(eocd + 12, true)
+  const inicioDoIndice = fim.getUint32(eocd + 16, true)
+  if (entradas === 0 || entradas > LIMITES_DO_ZIP.entradas) return false
+  if (inicioDoIndice === 0xffffffff || inicioDoIndice + tamanhoDoIndice > file.size) return false
+  const indice = new DataView(
+    await file.slice(inicioDoIndice, inicioDoIndice + tamanhoDoIndice).arrayBuffer(),
+  )
+  const nomes = new TextDecoder()
+  let pos = 0
+  let total = 0
+  let compactado = 0
+  let temTipos = false
+  for (let n = 0; n < entradas; n++) {
+    if (pos + 46 > indice.byteLength || indice.getUint32(pos, true) !== 0x02014b50) return false
+    const tamCompactado = indice.getUint32(pos + 20, true)
+    const tamReal = indice.getUint32(pos + 24, true)
+    const tamNome = indice.getUint16(pos + 28, true)
+    const tamExtra = indice.getUint16(pos + 30, true)
+    const tamComentario = indice.getUint16(pos + 32, true)
+    if (tamCompactado === 0xffffffff || tamReal === 0xffffffff) return false
+    const nome = nomes.decode(new Uint8Array(indice.buffer, pos + 46, tamNome))
+    if (nome.startsWith('/') || nome.includes('\\') || nome.split('/').includes('..')) return false
+    if (nome === '[Content_Types].xml') temTipos = true
+    total += tamReal
+    compactado += tamCompactado
+    if (total > LIMITES_DO_ZIP.descompactado) return false
+    pos += 46 + tamNome + tamExtra + tamComentario
+  }
+  return temTipos && total <= Math.max(compactado, 1) * LIMITES_DO_ZIP.taxa
 }
 
 function nomeSeguro(nome: string) {

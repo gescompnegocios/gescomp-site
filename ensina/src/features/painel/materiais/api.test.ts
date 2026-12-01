@@ -8,8 +8,10 @@ import {
   enviarMaterial,
   PRAZO_DO_LINK_S,
   TAMANHO_MAXIMO_MATERIAL,
+  LIMITES_DO_ZIP,
   TIPOS_DE_MATERIAL,
   validarMaterial,
+  zipDoOfficeSeguro,
 } from './api.ts'
 
 const arquivo = (size: number, type: string) => ({ size, type, name: 'roteiro.pdf' }) as File
@@ -23,7 +25,9 @@ test('valida título, arquivo vazio, limite de 20 MB e MIME permitido', () => {
   )
   assert.match(validarMaterial(arquivo(1, 'text/html'), 'Aula') ?? '', /Tipo não permitido/i)
   assert.equal(validarMaterial(arquivo(15 * 1024 * 1024, 'application/pdf'), 'Aula'), null)
-  assert.equal(TIPOS_DE_MATERIAL.size, 7)
+  assert.equal(TIPOS_DE_MATERIAL.size, 6)
+  // ZIP puro não é aceito (decisão de 01/12): só PDF, imagens e Office.
+  assert.match(validarMaterial(arquivo(10, 'application/zip'), 'Aula') ?? '', /Tipo não permitido/i)
 })
 
 test('a extensão precisa combinar com o tipo e o conteúdo precisa ter a assinatura do tipo', async () => {
@@ -35,7 +39,7 @@ test('a extensão precisa combinar com o tipo e o conteúdo precisa ter a assina
     ['aula.pdf.exe', 'application/pdf'],
     ['aula', 'application/pdf'],
     ['foto.png', 'image/jpeg'],
-    ['../aula.zip.js', 'application/zip'],
+    ['../aula.docx.js', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
   ] as const)
     assert.match(validarMaterial(comNome(nome, tipo), 'Aula') ?? '', /extensão/i, nome)
 
@@ -47,7 +51,7 @@ test('a extensão precisa combinar com o tipo e o conteúdo precisa ter a assina
   assert.equal(await conferirConteudoDoMaterial(arq([0xff, 0xd8, 0xff, 0xe0], 'image/jpeg')), true)
   assert.equal(
     await conferirConteudoDoMaterial(arq([0x50, 0x4b, 0x03, 0x04], 'application/zip')),
-    true,
+    false,
   )
   // HTML ou executável com nome e tipo de PDF, ou PNG renomeado para JPG
   assert.equal(
@@ -333,3 +337,59 @@ async function testarRegistroDeMaterial(
   }
   return resultado
 }
+
+// Monta um ZIP mínimo só com o que a inspeção lê: assinatura inicial, índice e fim do índice.
+function zipFalso(entradas: { nome: string; compactado: number; real: number }[], total = entradas.length) {
+  const nomes = entradas.map((e) => Buffer.from(e.nome))
+  const dados = 4 + entradas.reduce((s, e) => s + e.compactado, 0)
+  const indice = Buffer.concat(
+    entradas.map((e, i) => {
+      const h = Buffer.alloc(46)
+      h.writeUInt32LE(0x02014b50, 0)
+      h.writeUInt32LE(e.compactado, 20)
+      h.writeUInt32LE(e.real, 24)
+      h.writeUInt16LE(nomes[i].length, 28)
+      return Buffer.concat([h, nomes[i]])
+    }),
+  )
+  const fim = Buffer.alloc(22)
+  fim.writeUInt32LE(0x06054b50, 0)
+  fim.writeUInt16LE(total, 10)
+  fim.writeUInt32LE(indice.length, 12)
+  fim.writeUInt32LE(dados, 16)
+  const corpo = Buffer.alloc(dados)
+  corpo.writeUInt32LE(0x04034b50, 0)
+  return new File([Buffer.concat([corpo, indice, fim])], 'aula.docx', {
+    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  })
+}
+
+test('Office normal passa; bomba de compactação, caminho para fora e índice falso são recusados', async () => {
+  const tipos = { nome: '[Content_Types].xml', compactado: 300, real: 1200 }
+  const doc = { nome: 'word/document.xml', compactado: 2000, real: 9000 }
+  assert.equal(await conferirConteudoDoMaterial(zipFalso([tipos, doc])), true)
+
+  // 2 KB que viram 1 GB: taxa muito acima de 100:1
+  const bomba = { nome: 'word/document.xml', compactado: 2048, real: 1024 * 1024 * 1024 }
+  assert.equal(await conferirConteudoDoMaterial(zipFalso([tipos, bomba])), false)
+  // Abaixo da taxa, mas acima de 100 MB descompactados no total
+  const grande = { nome: 'a.xml', compactado: 1_100_000, real: 60 * 1024 * 1024 }
+  assert.equal(await zipDoOfficeSeguro(zipFalso([tipos, grande, { ...grande, nome: 'b.xml' }])), false)
+  // Entradas demais
+  const muitas = Array.from({ length: LIMITES_DO_ZIP.entradas }, (_, i) => ({
+    nome: `f${i}`,
+    compactado: 1,
+    real: 1,
+  }))
+  assert.equal(await zipDoOfficeSeguro(zipFalso([tipos, ...muitas])), false)
+  // Caminho que sai da pasta, absoluto ou com barra invertida
+  const barraInvertida = String.fromCharCode(92)
+  for (const nome of ['../../fora.xml', '/etc/x', ['word', '..', 'x'].join(barraInvertida)])
+    assert.equal(await zipDoOfficeSeguro(zipFalso([tipos, { nome, compactado: 10, real: 10 }])), false, nome)
+  // ZIP64 (tamanho escondido), sem [Content_Types].xml ou índice que diz ter mais entradas do que tem
+  assert.equal(await zipDoOfficeSeguro(zipFalso([tipos, { ...doc, real: 0xffffffff }])), false)
+  assert.equal(await zipDoOfficeSeguro(zipFalso([doc])), false)
+  assert.equal(await zipDoOfficeSeguro(zipFalso([tipos, doc], 5)), false)
+  // Sem fim de índice: não é um ZIP de verdade
+  assert.equal(await zipDoOfficeSeguro(new File([Buffer.from([0x50, 0x4b, 3, 4, 1, 2, 3])], 'x.docx')), false)
+})

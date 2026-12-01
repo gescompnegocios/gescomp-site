@@ -1,3 +1,4 @@
+import { lerCorpoLimitado } from '../_shared/corpo.ts'
 import { cabecalhosCors, origemDoSite, responderOpcoes, respostaJson } from '../_shared/cors.ts'
 import { validarDados, type DadosCadastro } from './validacao.ts'
 import type { Resultado } from './cadastro.ts'
@@ -21,8 +22,8 @@ export async function tratarCadastro(req: Request, deps: DependenciasHttp): Prom
   try {
     if (deps.permitir && !(await deps.permitir(req)))
       return respostaJson({ erro: 'Muitas tentativas. Tente novamente mais tarde.' }, 429, cors)
-    const texto = await req.text()
-    if (new TextEncoder().encode(texto).length > 10000)
+    const texto = await lerCorpoLimitado(req, 10000)
+    if (texto === null)
       return respostaJson({ erro: 'Pedido muito grande.' }, 413, cors)
     let corpo: unknown
     try {

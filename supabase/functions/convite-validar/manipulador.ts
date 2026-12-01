@@ -11,6 +11,7 @@
  *  - limite de 10 tentativas INVÁLIDAS por hash de IP por hora (429), contado antes da consulta;
  *  - CORS só para `PUBLIC_SITE_URL`; corpo pequeno, só JSON.
  */
+import { lerCorpoLimitado } from '../_shared/corpo.ts'
 import { cabecalhosCors, origemDoSite, respostaJson, responderOpcoes } from '../_shared/cors.ts'
 import {
   formatoDeTokenValido,
@@ -101,8 +102,8 @@ async function lerToken(req: Request): Promise<unknown> {
   if (!tipo.toLowerCase().includes('application/json')) {
     throw new ErroHttp(415, 'Formato de pedido não aceito.')
   }
-  const bruto = await req.text()
-  if (new TextEncoder().encode(bruto).length > TAMANHO_MAXIMO_DO_CORPO) {
+  const bruto = await lerCorpoLimitado(req, TAMANHO_MAXIMO_DO_CORPO)
+  if (bruto === null) {
     throw new ErroHttp(413, 'Pedido grande demais.')
   }
   let corpo: unknown

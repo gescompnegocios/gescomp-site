@@ -76,6 +76,11 @@ begin
   if exists (select 1 from storage.buckets where id = 'materiais' and public) then
     raise exception 'O bucket de materiais ficou público.';
   end if;
+  if exists (select 1 from storage.buckets where id = 'materiais'
+             and ('application/zip' = any(allowed_mime_types) or file_size_limit > 20971520
+                  or allowed_mime_types is null)) then
+    raise exception 'O bucket de materiais aceita ZIP, não tem lista de tipos ou passou de 20 MB.';
+  end if;
 end $$;
 
 -- ===== Dados fictícios =====
