@@ -25,6 +25,28 @@ export default defineConfig(({ mode }) => ({
         })
       },
     },
+    {
+      // Com a demonstração desligada, os import() dela somem do código, mas os arquivos ainda seriam
+      // gerados. Descarta todo pedaço que nenhum outro arquivo do pacote referencia.
+      name: 'ensina-descartar-codigo-orfao',
+      apply: 'build',
+      enforce: 'post',
+      generateBundle(_, pacote) {
+        for (let descartou = true; descartou;) {
+          descartou = false
+          const textos = Object.values(pacote).map((p) =>
+            p.type === 'chunk' ? p.code : String(p.source),
+          )
+          for (const [nome, pedaco] of Object.entries(pacote)) {
+            const arquivo = nome.split('/').pop() ?? nome
+            if (pedaco.type !== 'chunk' || pedaco.isEntry) continue
+            if (textos.some((t) => t !== pedaco.code && t.includes(arquivo))) continue
+            delete pacote[nome]
+            descartou = true
+          }
+        }
+      },
+    },
   ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

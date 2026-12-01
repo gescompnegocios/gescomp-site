@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
@@ -22,7 +22,10 @@ import { rotuloDaOpcao } from '../interessados/ficha'
 import { ALUNOS_SIMULADOS, obterApiAlunos } from './cliente'
 import type { Aluno } from './tipos'
 import { PainelDeMateriais } from '../materiais/PainelDeMateriais'
-import { ReembolsosDeTeste } from './ReembolsosDeTeste'
+// Só na demonstração: fora dela o código de teste nem entra no pacote publicado.
+const ReembolsosDeTeste = ALUNOS_SIMULADOS
+  ? lazy(() => import('./ReembolsosDeTeste').then((m) => ({ default: m.ReembolsosDeTeste })))
+  : null
 
 const rotulosDoFunil: Readonly<Record<string, string>> = {
   perfil: 'Perfil',
@@ -481,7 +484,11 @@ function Ficha({ id }: { id: string }) {
           aoAlterar={carregar}
         />
       </div>
-      {ALUNOS_SIMULADOS && <ReembolsosDeTeste alunoId={aluno.id} aoAlterar={carregar} />}
+      {ReembolsosDeTeste && (
+        <Suspense fallback={null}>
+          <ReembolsosDeTeste alunoId={aluno.id} aoAlterar={carregar} />
+        </Suspense>
+      )}
       <section className="mt-6 border-t border-linha pt-4">
         <h2 className="font-semibold text-erro">Área de exclusão</h2>
         <p className="mt-1 max-w-prose text-sm text-texto-2">

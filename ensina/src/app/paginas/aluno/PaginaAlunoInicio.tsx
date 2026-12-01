@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { situacao, zoomDisponivel } from './situacao'
 import { useLocation } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
@@ -28,7 +28,6 @@ import {
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
 import { useFormatosPublicos } from '@/features/catalogo/hooks'
 import { saldoDeEncontros } from '@/features/aluno/saldo'
-import { MinhasComprasDeTeste } from '@/features/aluno/MinhasComprasDeTeste'
 import { CHAVE_DOS_ALUNOS_SIMULADOS } from '@/features/painel/alunos/chave-simulada'
 
 type Contrato = {
@@ -120,6 +119,14 @@ const botaoNoCartao = classesDoBotao(
   'normal',
   'border-agua/65! px-4! text-sm! text-white! hover:bg-petroleo!',
 )
+// Só na demonstração: fora dela o código de teste nem entra no pacote publicado.
+const MinhasComprasDeTeste = AUTH_SIMULADA
+  ? lazy(() =>
+      import('@/features/aluno/MinhasComprasDeTeste').then((m) => ({
+        default: m.MinhasComprasDeTeste,
+      })),
+    )
+  : null
 const tempoDeEspera = new Intl.RelativeTimeFormat('pt-BR')
 function proximoEncontro(inicio: number, agora: number) {
   const minutos = Math.ceil((inicio - agora) / 60000)
@@ -530,11 +537,13 @@ export function PaginaAlunoInicio() {
           </section>
         </>
       )}
-      {AUTH_SIMULADA && usuario && dados && (
-        <MinhasComprasDeTeste
-          aluno={usuario.id}
-          compras={dados.contratos.filter((c) => c.forma_pagamento === 'teste').reverse()}
-        />
+      {MinhasComprasDeTeste && usuario && dados && (
+        <Suspense fallback={null}>
+          <MinhasComprasDeTeste
+            aluno={usuario.id}
+            compras={dados.contratos.filter((c) => c.forma_pagamento === 'teste').reverse()}
+          />
+        </Suspense>
       )}
       <section>
         <h2 className="text-h3">Como funciona</h2>
