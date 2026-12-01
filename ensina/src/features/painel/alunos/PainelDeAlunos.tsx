@@ -1,23 +1,25 @@
-import { Download, Search } from 'lucide-react'
+import { Download, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
+import { Badge } from '@/components/ui/Badge'
+import { Select } from '@/components/ui/Select'
+import { SkeletonTexto } from '@/components/ui/Skeleton'
+import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
+import { formatarData } from '@/lib/datas'
+import { TEMAS } from '@/config/funil'
+import { rotuloDaOpcao } from '../interessados/ficha'
 import { ALUNOS_SIMULADOS, obterApiAlunos } from './cliente'
 import { gerarCsv } from './csv'
 import { filtrarAlunos } from './operacoes'
 import type { Aluno } from './tipos'
 
-const data = (valor: string | null) =>
-  valor
-    ? new Intl.DateTimeFormat('pt-BR', {
-        dateStyle: 'short',
-        timeZone: 'America/Sao_Paulo',
-      }).format(new Date(valor))
-    : '—'
+const proximo = (valor: string | null) => (valor && formatarData(valor)) || '—'
 
 export function PainelDeAlunos() {
+  useTituloDaPagina('Alunos')
   const [alunos, setAlunos] = useState<Aluno[]>()
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState('')
@@ -53,19 +55,23 @@ export function PainelDeAlunos() {
     URL.revokeObjectURL(url)
   }
   return (
-    <main>
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-texto-2">Gestão de alunos</p>
+    <div className="min-w-0">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
           <h1 className="text-h2">Alunos</h1>
-          <p className="mt-1 text-sm text-texto-2">
+          <p aria-live="polite" className="mt-1 text-sm text-texto-2">
             {alunos
               ? `${filtrados.length} de ${alunos.length} alunos`
               : 'Cadastros e acompanhamentos'}
           </p>
         </div>
-        <Button variante="contorno" onClick={exportar} disabled={!filtrados.length}>
-          <Download className="size-4" aria-hidden="true" /> Exportar planilha
+        <Button
+          variante="contorno"
+          onClick={exportar}
+          disabled={!filtrados.length}
+          className="w-full sm:w-auto"
+        >
+          <Download className="size-5 shrink-0" aria-hidden="true" /> Exportar planilha
           {filtrados.length ? ` (${filtrados.length})` : ''}
         </Button>
       </header>
@@ -75,55 +81,45 @@ export function PainelDeAlunos() {
           no banco.
         </p>
       )}
-      <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto]">
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute left-3 top-3 size-4 text-texto-2"
-            aria-hidden="true"
-          />
-          <Input
-            rotulo="Buscar aluno"
-            placeholder="Nome, e-mail, WhatsApp ou tema"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="pl-9"
-          />
-        </div>
-        <label className="grid gap-1 text-sm font-medium text-texto">
-          Acesso
-          <select
-            className="min-h-11 rounded-md border border-borda-campo bg-campo px-3"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as typeof status)}
-          >
-            <option value="todos">Todos</option>
-            <option value="ativo">Ativo</option>
-            <option value="inativo">Desativado</option>
-          </select>
-        </label>
+      <div className="mt-6 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)]">
+        <Input
+          rotulo="Buscar aluno"
+          type="search"
+          placeholder="Nome, e-mail, WhatsApp ou tema"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+        />
+        <Select
+          rotulo="Acesso"
+          value={status}
+          onChange={(e) => setStatus(e.target.value as typeof status)}
+        >
+          <option value="todos">Todos</option>
+          <option value="ativo">Ativo</option>
+          <option value="inativo">Desativado</option>
+        </Select>
       </div>
-      <section aria-live="polite" className="mt-5">
+      <section aria-label="Resultados da busca" className="mt-6">
         {carregando ? (
-          <p role="status" className="py-8 text-texto-2">
-            Carregando alunos…
-          </p>
+          <SkeletonTexto linhas={5} />
         ) : erro ? (
-          <EmptyState
-            titulo="Não foi possível carregar os alunos"
-            descricao={erro}
-            acao={
-              <Button
-                variante="contorno"
-                onClick={() => {
-                  setCarregando(true)
-                  setErro('')
-                  void carregar()
-                }}
-              >
-                Tentar novamente
-              </Button>
-            }
-          />
+          <div className="rounded-botao border-l-4 border-erro bg-erro-fundo p-4 text-erro">
+            <p role="alert" className="font-semibold">
+              Não foi possível carregar os alunos.
+            </p>
+            <p className="mt-1 text-sm">{erro}</p>
+            <Button
+              variante="contorno"
+              className="mt-3"
+              onClick={() => {
+                setCarregando(true)
+                setErro('')
+                void carregar()
+              }}
+            >
+              Tentar novamente
+            </Button>
+          </div>
         ) : !alunos?.length ? (
           <EmptyState
             titulo="Ainda não há alunos"
@@ -133,59 +129,127 @@ export function PainelDeAlunos() {
           <EmptyState
             titulo="Nenhum aluno encontrado"
             descricao="Tente outro termo ou amplie o filtro de acesso."
+            acao={
+              <Button
+                variante="contorno"
+                onClick={() => {
+                  setBusca('')
+                  setStatus('todos')
+                }}
+              >
+                Limpar busca e filtro
+              </Button>
+            }
           />
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-linha">
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-nuvem text-texto-2">
-                <tr>
-                  {['Aluno', 'Tema e formato', 'Progresso', 'Próximo encontro', 'Acesso', ''].map(
-                    (t) => (
-                      <th key={t} className="px-4 py-3 font-medium">
-                        {t}
+          <>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:hidden">
+              {filtrados.map((a) => (
+                <li key={a.id} className="min-w-0">
+                  <Link
+                    to={`/painel/alunos/${encodeURIComponent(a.id)}`}
+                    aria-label={`Abrir ficha de ${a.nome}`}
+                    className="group block h-full rounded-card border border-linha bg-superficie p-4 no-underline hover:border-petroleo focus-visible:outline-petroleo"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold break-words text-petroleo-escuro">{a.nome}</p>
+                        <p className="mt-0.5 text-sm break-all text-texto-2">{a.email}</p>
+                      </div>
+                      <ChevronRight
+                        className="mt-0.5 size-5 shrink-0 text-petroleo"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <p className="mt-3 text-sm break-words">
+                      {rotuloDaOpcao(TEMAS, a.tema) ?? '—'}
+                      {a.formato && ` · ${a.formato}`}
+                    </p>
+                    <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-linha pt-3 text-sm">
+                      <div className="min-w-0">
+                        <dt className="text-texto-2">Progresso</dt>
+                        <dd className="font-semibold break-words">{a.progresso}</dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-texto-2">Próximo encontro</dt>
+                        <dd className="font-semibold tabular-nums">
+                          {proximo(a.proximo_encontro)}
+                        </dd>
+                      </div>
+                    </dl>
+                    <Badge tom={a.ativo ? 'sucesso' : 'neutro'} className="mt-3">
+                      {a.ativo ? 'Ativo' : 'Desativado'}
+                    </Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-hidden rounded-card border border-linha bg-superficie xl:block">
+              <table className="w-full table-fixed text-left text-sm">
+                <caption className="sr-only">Alunos e acompanhamento das mentorias</caption>
+                <thead className="border-b border-linha bg-campo text-texto-2">
+                  <tr>
+                    {[
+                      'Aluno',
+                      'Tema e formato',
+                      'Progresso',
+                      'Próximo encontro',
+                      'Acesso',
+                      'Ações',
+                    ].map((titulo, i) => (
+                      <th
+                        key={titulo}
+                        scope="col"
+                        className={`px-3 py-3 font-semibold ${['w-[24%]', 'w-[21%]', 'w-[14%]', 'w-[16%]', 'w-[13%]', 'w-[12%]'][i]}`}
+                      >
+                        <span className={titulo === 'Ações' ? 'sr-only' : undefined}>{titulo}</span>
                       </th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {filtrados.map((a) => (
-                  <tr key={a.id} className="border-t border-linha">
-                    <td className="px-4 py-4">
-                      <Link
-                        className="font-semibold text-petroleo underline-offset-4 hover:underline"
-                        to={`/painel/alunos/${encodeURIComponent(a.id)}`}
-                      >
-                        {a.nome}
-                      </Link>
-                      <div className="mt-1 text-xs text-texto-2">{a.email}</div>
-                    </td>
-                    <td className="px-4 py-4">
-                      <div>{a.tema}</div>
-                      <div className="mt-1 text-xs text-texto-2">{a.formato}</div>
-                    </td>
-                    <td className="px-4 py-4">{a.progresso}</td>
-                    <td className="px-4 py-4">{data(a.proximo_encontro)}</td>
-                    <td className="px-4 py-4">
-                      <span className={a.ativo ? 'text-sucesso' : 'text-texto-2'}>
-                        {a.ativo ? 'Ativo' : 'Desativado'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4">
-                      <Link
-                        className="font-medium text-petroleo hover:underline"
-                        to={`/painel/alunos/${encodeURIComponent(a.id)}`}
-                      >
-                        Abrir ficha
-                      </Link>
-                    </td>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filtrados.map((a) => (
+                    <tr
+                      key={a.id}
+                      className="border-b border-linha align-middle last:border-b-0 hover:bg-campo"
+                    >
+                      <td className="px-3 py-3">
+                        <Link
+                          to={`/painel/alunos/${encodeURIComponent(a.id)}`}
+                          className="block max-w-full rounded-sm font-semibold text-texto underline-offset-4 hover:text-petroleo hover:underline"
+                        >
+                          <span className="min-w-0 break-words">{a.nome}</span>
+                        </Link>
+                        <span className="mt-1 block text-sm break-all text-texto-2">{a.email}</span>
+                      </td>
+                      <td className="px-3 py-3 break-words">
+                        {rotuloDaOpcao(TEMAS, a.tema) ?? '—'}
+                        <span className="mt-1 block text-sm text-texto-2">{a.formato}</span>
+                      </td>
+                      <td className="px-3 py-3 break-words">{a.progresso}</td>
+                      <td className="px-3 py-3 tabular-nums">{proximo(a.proximo_encontro)}</td>
+                      <td className="px-3 py-3">
+                        <Badge tom={a.ativo ? 'sucesso' : 'neutro'}>
+                          {a.ativo ? 'Ativo' : 'Desativado'}
+                        </Badge>
+                      </td>
+                      <td className="px-2 py-1 text-right">
+                        <Link
+                          to={`/painel/alunos/${encodeURIComponent(a.id)}`}
+                          aria-label={`Abrir ficha de ${a.nome}`}
+                          className="inline-flex min-h-11 items-center rounded-botao px-1 font-semibold text-petroleo underline-offset-4 hover:underline"
+                        >
+                          Abrir ficha
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
-    </main>
+    </div>
   )
 }

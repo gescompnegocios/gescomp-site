@@ -8,6 +8,8 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { LinhaLog } from '../_shared/resend.ts'
 import * as front from '../../../ensina/src/config/funil.ts'
+import { MUNICIPIOS_IBGE as municipiosFront } from '../../../ensina/src/dados/municipios-ibge.ts'
+import { MUNICIPIOS_IBGE as municipiosServidor } from '../_shared/municipios-ibge.ts'
 import { tratarFunilEnviar, hashDoIp, ipDaRequisicao } from './manipulador.ts'
 import type { DependenciasFunil } from './manipulador.ts'
 import { criarRepositorioEmMemoria } from './memoria.ts'
@@ -551,6 +553,8 @@ describe('validação no servidor', () => {
     await recusado({ email: `${'a'.repeat(250)}@x.com` }, 'email')
     await recusado({ cidade: '<b>Aracaju</b>' }, 'cidade')
     await recusado({ cidade: '' }, 'cidade')
+    await recusado({ cidade: 'Aracaju', uf: 'RO' }, 'cidade')
+    await recusado({ cidade: 'Cidade Inventada', uf: 'SE' }, 'cidade')
     await recusado({ uf: 'XX' }, 'uf')
     await recusado({ uf: '' }, 'uf')
     await recusado({ aceite_privacidade: false }, 'aceite_privacidade')
@@ -603,6 +607,13 @@ describe('validação no servidor', () => {
     assert.ok(!html.includes('<script>'))
     assert.ok(!html.includes('<img src=x'))
     assert.ok(html.includes('&lt;script&gt;'))
+  })
+
+  it('normaliza a grafia da cidade a partir do cadastro oficial e usa a mesma lista do formulário', () => {
+    assert.deepEqual(municipiosServidor, municipiosFront)
+    const v = validarPedido({ ...BASE, uf: 'df', cidade: 'BRASILIA' })
+    assert.ok(v.ok)
+    if (v.ok) assert.equal(v.dados.cidade, 'Brasília')
   })
 
   it('caracteres de controle são removidos; campanha limpa e limitada', () => {

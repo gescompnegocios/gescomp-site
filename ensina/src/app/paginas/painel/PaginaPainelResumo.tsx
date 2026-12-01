@@ -1,14 +1,13 @@
+import { ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type Ref } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
+import { SkeletonTexto } from '@/components/ui/Skeleton'
+import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
+import { cn } from '@/lib/cn'
+import { formatarDataHora } from '@/lib/datas'
 import { AUTH_SIMULADA, carregarResumoSimulado } from '@/features/auth/cliente'
 import { filas, type Fila, type ItemResumo, type Resumo } from '@/features/painel/resumo/dados'
-
-const dataHora = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'America/Sao_Paulo',
-  dateStyle: 'short',
-  timeStyle: 'short',
-})
 
 async function carregar(): Promise<Resumo> {
   if (AUTH_SIMULADA) return carregarResumoSimulado()
@@ -25,6 +24,18 @@ function destino(fila: Fila, item: ItemResumo): string | null {
   return ['hoje', 'semana', 'proximos'].includes(fila) ? '/painel/agenda' : null
 }
 
+/** Tela completa de cada lista (só onde já existe); o Resumo mostra apenas os primeiros registros. */
+function telaCompleta(fila: Fila): { para: string; rotulo: string } | null {
+  if (fila === 'interessados')
+    return { para: '/painel/interessados?novos=1', rotulo: 'Ver em Interessados' }
+  if (fila === 'ultimos')
+    return { para: '/painel/interessados', rotulo: 'Ver todos os interessados' }
+  if (fila === 'aguardando') return { para: '/painel/alunos', rotulo: 'Ver em Alunos' }
+  if (['hoje', 'semana', 'proximos'].includes(fila))
+    return { para: '/painel/agenda', rotulo: 'Abrir a agenda' }
+  return null
+}
+
 function Lista({
   fila,
   titulo,
@@ -38,8 +49,9 @@ function Lista({
   total: number
   tituloRef?: Ref<HTMLHeadingElement>
 }) {
+  const tela = telaCompleta(fila)
   return (
-    <section className="rounded-card border border-linha bg-superficie p-4 sm:p-6">
+    <section className="min-w-0 rounded-card border border-linha bg-superficie p-4 sm:p-6">
       <h2 className="text-h3" ref={tituloRef} tabIndex={tituloRef ? -1 : undefined}>
         {titulo}
       </h2>
@@ -48,9 +60,12 @@ function Lista({
           {itens.map((item) => {
             const link = destino(fila, item)
             return (
-              <li key={item.id} className="py-3">
+              <li key={item.id} className="min-w-0 py-3 break-words">
                 {link ? (
-                  <Link to={link} className="font-semibold text-petroleo hover:underline">
+                  <Link
+                    to={link}
+                    className="-my-2.5 block w-fit py-2.5 font-semibold text-petroleo hover:underline"
+                  >
                     {item.titulo}
                   </Link>
                 ) : (
@@ -58,7 +73,7 @@ function Lista({
                 )}
                 <p className="break-words text-sm text-texto-2">{item.descricao}</p>
                 <div className="flex flex-wrap items-baseline gap-x-3 text-sm text-texto-2">
-                  <time dateTime={item.quando}>{dataHora.format(new Date(item.quando))}</time>
+                  <time dateTime={item.quando}>{formatarDataHora(item.quando)}</time>
                   {item.alerta && (
                     <span className="font-semibold text-erro">Aguardando há mais de 5 dias</span>
                   )}
@@ -75,11 +90,21 @@ function Lista({
           Mostrando {itens.length} de {total} registros.
         </p>
       )}
+      {tela && (
+        <Link
+          to={tela.para}
+          className="mt-1 -ml-2 inline-flex min-h-11 items-center gap-1 rounded-botao px-2 text-sm font-semibold text-petroleo hover:bg-agua"
+        >
+          {tela.rotulo}
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      )}
     </section>
   )
 }
 
 export function PaginaPainelResumo() {
+  useTituloDaPagina('Resumo')
   const [params] = useSearchParams()
   const tituloRef = useRef<HTMLHeadingElement>(null)
   const selecionada = filas.find(([chave]) => chave === params.get('fila'))
@@ -108,15 +133,16 @@ export function PaginaPainelResumo() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-h1">Resumo</h1>
-        <div aria-hidden="true" className="mt-3 h-1 w-12 rounded-full bg-laranja" />
-        {AUTH_SIMULADA && (
-          <p className="mt-1 text-sm text-texto-2">Simulação com dados fictícios.</p>
-        )}
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-h2">Resumo</h1>
+          <p className="mt-1 text-sm text-texto-2">
+            {AUTH_SIMULADA ? 'Simulação com dados fictícios.' : 'Encontros, alunos e interessados.'}
+          </p>
+        </div>
       </header>
       {falhou && (
-        <div className="rounded-card border border-linha bg-superficie p-4">
+        <div className="rounded-botao border-l-4 border-erro bg-erro-fundo p-4 text-erro">
           <p role="alert">Não foi possível carregar o resumo.</p>
           <Button
             variante="contorno"
@@ -130,7 +156,7 @@ export function PaginaPainelResumo() {
           </Button>
         </div>
       )}
-      {!dados && !falhou && <p role="status">Carregando resumo…</p>}
+      {!dados && !falhou && <SkeletonTexto linhas={5} />}
       {dados && (
         <>
           <nav
@@ -144,14 +170,27 @@ export function PaginaPainelResumo() {
                 aria-current={selecionada?.[0] === chave ? 'page' : undefined}
                 className="group flex min-h-[5.5rem] min-w-0 flex-col justify-start rounded-sm px-2 py-3 text-petroleo-escuro hover:bg-agua aria-[current=page]:bg-agua sm:px-3"
               >
-                <span className="text-3xl leading-none font-bold tabular-nums">
+                <span
+                  className={cn(
+                    'text-3xl leading-none font-bold tabular-nums',
+                    !dados[chave]?.total && 'text-texto-2',
+                  )}
+                >
                   {dados[chave]?.total ?? 0}
                 </span>
                 <span
                   aria-hidden="true"
                   className="my-2 block h-0.5 w-10 rounded-full bg-petroleo-vibrante group-odd:bg-laranja"
                 />
-                <span className="text-sm font-semibold">{titulo}</span>
+                <span className="text-sm font-semibold">
+                  {titulo}
+                  {/* Espaço sem quebra: a seta nunca fica sozinha na linha de baixo. */}
+                  {' '}
+                  <ChevronRight
+                    className="inline size-4 align-text-bottom text-petroleo"
+                    aria-hidden="true"
+                  />
+                </span>
                 {chave === 'aguardando' && dados.aguardando?.itens.some((item) => item.alerta) && (
                   <span className="text-sm text-erro">Há alunos aguardando há mais de 5 dias</span>
                 )}

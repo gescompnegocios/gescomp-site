@@ -1,22 +1,19 @@
 import { Link } from 'react-router-dom'
 import { ROTAS } from '@/config/rotas'
+import { cn } from '@/lib/cn'
 
-export function Marca({ para = ROTAS.inicio }: { para?: string }) {
+export function LogoEnsina({ className, sobreEscuro = false }: { className?: string; sobreEscuro?: boolean }) {
+  return <img src="/img/gescomp-ensina-transparente.webp" width={720} height={240} alt="" className={cn(className, sobreEscuro && "brightness-0 invert")} />
+}
+
+export function Marca({ para = ROTAS.inicio, sobreEscuro = false }: { para?: string; sobreEscuro?: boolean }) {
   return (
     <Link
       to={para}
       aria-label="GESCOMP Ensina, ir para o início"
       className="inline-flex min-h-12 shrink-0 items-center no-underline"
     >
-      <span className="relative block h-11 w-[7.25rem] overflow-hidden rounded-sm">
-        <img
-          src="/img/logo-gescomp-ensina.webp"
-          alt=""
-          width={464}
-          height={370}
-          className="absolute inset-x-0 top-0 h-auto w-full"
-        />
-      </span>
+      <LogoEnsina sobreEscuro={sobreEscuro} className="block h-auto w-[8.5rem] max-w-full" />
     </Link>
   )
 }

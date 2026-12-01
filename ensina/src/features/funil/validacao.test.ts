@@ -158,6 +158,14 @@ describe('e-mail, cidade, UF e aceite', () => {
     assert.ok(erros({ cidade: '<img src=x onerror=alert(1)>' }).cidade)
     assert.equal(erros({ cidade: 'São Cristóvão' }).cidade, undefined)
   })
+  it('aceita apenas cidades do estado informado', () => {
+    assert.ok(erros({ cidade: 'Aracaju', uf: 'SP' }).cidade)
+    assert.ok(erros({ cidade: 'São Paulo', uf: 'SE' }).cidade)
+    assert.ok(erros({ cidade: 'Cidade Imaginária', uf: 'SE' }).cidade)
+    assert.equal(erros({ cidade: 'sao cristovao', uf: 'SE' }).cidade, undefined)
+    assert.equal(erros({ cidade: 'Brasília', uf: 'DF' }).cidade, undefined)
+    assert.equal(erros({ cidade: 'Boa Esperança do Norte', uf: 'MT' }).cidade, undefined)
+  })
   it('UF só da lista', () => {
     assert.ok(erros({ uf: '' }).uf)
     assert.ok(erros({ uf: 'XX' }).uf)

@@ -48,7 +48,7 @@ export function PaginaEntrar() {
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-20">
       <div className="max-w-xl border-l-4 border-laranja pl-5 sm:pl-7 lg:self-start">
         <h1 className="text-h1">Entrar</h1>
-        <p className="mt-4 text-lg text-texto-2">
+        <p className="hidden sm:block mt-4 text-lg text-texto-2">
           Use o e-mail e a senha que você cadastrou para acessar a sua área na GESCOMP Ensina.
         </p>
         {state?.saiu ? (

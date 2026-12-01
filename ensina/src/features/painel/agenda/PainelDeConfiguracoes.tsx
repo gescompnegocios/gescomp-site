@@ -1,4 +1,6 @@
 import { Undo2 } from 'lucide-react'
+import { CatalogoDeTemasDaGabriela } from '@/features/catalogo/CatalogoDeTemasDaGabriela'
+import { PREVIA_LOCAL_DA_MENTORIA } from '@/config/ambiente'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -19,7 +21,8 @@ import { useConfiguracoes, useFormatos, useSalvarConfiguracoes } from './hooks'
 import { cnpjValido, mudancasDaEmpresa, type CamposDaEmpresa } from './empresa-config'
 import type { Configuracoes } from './tipos'
 import { ValoresDosFormatos } from './ValoresDosFormatos'
-import { mudancasDeVideos, validarVideo, type CamposDeVideos } from './video-config'
+import { validarVideo } from './video-config'
+import { VideoDaVsl } from './VideoDaVsl'
 
 function Secao({
   id,
@@ -182,56 +185,57 @@ function Formulario({ config }: { config: Configuracoes }) {
   )
 }
 
-function Videos({ config }: { config: Configuracoes }) {
-  const salvar = useSalvarConfiguracoes('Vídeos salvos')
-  const salvos = {
-    apresentacao: config.video_apresentacao_url ?? '',
-    convencimento: config.video_convencimento_url ?? '',
-  }
-  const [edicao, setEdicao] = useState<CamposDeVideos | null>(null)
+function VideoDoQuestionario({ config }: { config: Configuracoes }) {
+  const salvar = useSalvarConfiguracoes('Vídeo do questionário salvo')
+  const salvo = config.video_convencimento_url ?? ''
+  const [edicao, setEdicao] = useState<string | null>(null)
   const [tentou, setTentou] = useState(false)
-  const campos = edicao ?? salvos
-  const origem = window.location.origin
-  const alterado = !camposIguais(campos, salvos)
-  const mensagem = 'Use um arquivo MP4 ou WebM em HTTPS neste mesmo domínio.'
+  const campo = edicao ?? salvo
+  const alterado = campo.trim() !== salvo
+  const valido = validarVideo(campo, window.location.origin)
+
   function enviar(ev: React.FormEvent) {
     ev.preventDefault()
     setTentou(true)
-    const mudancas = mudancasDeVideos(campos, origem)
-    if (!mudancas) return
-    salvar.mutate(mudancas, {
-      onSuccess: () => {
-        setEdicao(null)
-        setTentou(false)
+    if (!valido || !alterado) return
+    salvar.mutate(
+      { video_convencimento_url: campo.trim() || null },
+      {
+        onSuccess: () => {
+          setEdicao(null)
+          setTentou(false)
+        },
       },
-    })
+    )
   }
+
   return (
     <form onSubmit={enviar} noValidate>
       <Secao
         id="secao-videos"
-        titulo="Vídeos"
-        descricao={`Opcionais. Use arquivos MP4 ou WebM em HTTPS no domínio ${origem}. Para remover, deixe o campo vazio.`}
+        titulo="Vídeo geral do questionário"
+        descricao="Aparece durante o questionário quando o tema não tem vídeo próprio. Não substitui o vídeo inicial da página de vendas."
       >
         <Input
           type="url"
-          rotulo="Vídeo de apresentação"
-          value={campos.apresentacao}
-          erro={tentou && !validarVideo(campos.apresentacao, origem) ? mensagem : undefined}
-          onChange={(ev) => setEdicao({ ...campos, apresentacao: ev.target.value })}
-        />
-        <Input
-          type="url"
-          rotulo="Vídeo geral do questionário"
-          value={campos.convencimento}
-          erro={tentou && !validarVideo(campos.convencimento, origem) ? mensagem : undefined}
-          onChange={(ev) => setEdicao({ ...campos, convencimento: ev.target.value })}
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          rotulo="Link do vídeo do questionário"
+          ajuda="Use um MP4 ou WebM em HTTPS neste mesmo site. Deixe vazio para remover."
+          value={campo}
+          erro={
+            tentou && !valido
+              ? 'Use um link direto para um arquivo MP4 ou WebM em HTTPS neste mesmo site.'
+              : undefined
+          }
+          onChange={(ev) => setEdicao(ev.target.value)}
         />
         <div className="flex flex-wrap gap-3">
           <Button type="submit" carregando={salvar.isPending} disabled={!alterado}>
-            Salvar vídeos
+            Salvar vídeo do questionário
           </Button>
-          {alterado ? (
+          {alterado && (
             <Button
               type="button"
               variante="texto"
@@ -243,7 +247,7 @@ function Videos({ config }: { config: Configuracoes }) {
             >
               Desfazer
             </Button>
-          ) : null}
+          )}
         </div>
       </Secao>
     </form>
@@ -365,8 +369,8 @@ export function PainelDeConfiguracoes() {
       <header>
         <h1 className="text-h2">Configurações</h1>
         <p className="mt-1 max-w-prose text-sm text-texto-2">
-          WhatsApp, link do Zoom, avisos por e-mail e valores dos formatos. Os horários de
-          atendimento ficam em Disponibilidade.
+          Vídeo da VSL, contato, avisos por e-mail e preços da mentoria. Os horários de atendimento
+          ficam em Disponibilidade.
         </p>
       </header>
       <AvisoDeDemonstracao />
@@ -392,8 +396,10 @@ export function PainelDeConfiguracoes() {
         </div>
       ) : consulta.data ? (
         <div className="mt-8 flex flex-col gap-10">
+          <VideoDaVsl config={consulta.data} />
+          {PREVIA_LOCAL_DA_MENTORIA && <CatalogoDeTemasDaGabriela />}
           <Formulario config={consulta.data} />
-          <Videos config={consulta.data} />
+          <VideoDoQuestionario config={consulta.data} />
           <Empresa config={consulta.data} />
           <Secao
             id="secao-videos-por-tema"

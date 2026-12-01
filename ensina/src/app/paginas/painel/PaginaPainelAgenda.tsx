@@ -1,14 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { CalendarClock, ChevronRight, Clock3, Plus } from 'lucide-react'
+import { Badge } from '@/components/ui/Badge'
+import { Button, BotaoLink } from '@/components/ui/Button'
+import { Checkbox } from '@/components/ui/Checkbox'
+import { Input } from '@/components/ui/Input'
+import { Sheet } from '@/components/ui/Modal'
+import { Select } from '@/components/ui/Select'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { useAvisos } from '@/components/ui/toast-contexto'
+import { AvisoDeDemonstracao } from '@/features/painel/agenda/AvisoDeDemonstracao'
+import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
+import { FUSO_HORARIO, formatarDataHora, formatarHora } from '@/lib/datas'
+import { seloDoEncontro } from '@/lib/rotulos'
 import FullCalendar from '@fullcalendar/react'
+import type { EventApi } from '@fullcalendar/core'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import listPlugin from '@fullcalendar/list'
 import interactionPlugin, { Draggable } from '@fullcalendar/interaction'
 import luxonPlugin from '@fullcalendar/luxon3'
 import ptBr from '@fullcalendar/core/locales/pt-br'
-import { Link } from 'react-router-dom'
 import './agenda.css'
-import type { obterAgendaSimulada } from '@/features/auth/cliente'
+import { obterEstadoDoAlunoSimulado, type obterAgendaSimulada } from '@/features/auth/cliente'
+import { TEMAS } from '@/config/funil'
 import { obterApiAlunos } from '@/features/painel/alunos/cliente'
 import { obterApiAgenda } from '@/features/painel/agenda/cliente'
 import {
@@ -22,9 +36,34 @@ import type { FaixaDeDisponibilidade } from '@/features/painel/agenda/tipos'
 import { obterSupabase } from '@/lib/supabase'
 import type { EncontroSimulado } from '@/features/painel/agenda/encontros-simulados'
 
-const campo = 'w-full rounded-lg border border-linha bg-white px-3 py-2 text-sm'
-const botao =
-  'rounded-lg bg-petroleo px-4 py-2 text-sm font-semibold text-white disabled:opacity-50'
+const STATUS = ['agendado', 'realizado', 'falta', 'cancelado'] as const
+const CONSULTA_CELULAR = '(max-width: 639.98px)'
+const CONSULTA_LATERAL = '(min-width: 1280px)'
+const celularAgora = () => window.matchMedia(CONSULTA_CELULAR).matches
+const lateralAgora = () => window.matchMedia(CONSULTA_LATERAL).matches
+function observarLargura(avisar: () => void) {
+  const consultas = [CONSULTA_CELULAR, CONSULTA_LATERAL].map((q) => window.matchMedia(q))
+  consultas.forEach((q) => q.addEventListener('change', avisar))
+  return () => consultas.forEach((q) => q.removeEventListener('change', avisar))
+}
+const hora24 = { hour: '2-digit', minute: '2-digit', hour12: false } as const
+const CORES = {
+  agendado: 'var(--color-petroleo)',
+  realizado: 'var(--color-sucesso)',
+  falta: 'var(--color-erro)',
+  cancelado: 'var(--color-texto-2)',
+} as const
+function atualizarRotuloDoEvento(el: HTMLElement, evento: EventApi) {
+  const resumo = [
+    evento.title,
+    seloDoEncontro(evento.extendedProps.status).rotulo,
+    evento.start ? formatarDataHora(evento.start) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  el.title = resumo
+  el.setAttribute('aria-label', resumo)
+}
 const local = (s: string) =>
   new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'America/Sao_Paulo',
@@ -41,9 +80,66 @@ const iso = (s: string) => new Date(`${s}:00-03:00`).toISOString()
 const dataDoCalendario = (valor: string, diaInteiro: boolean) =>
   diaInteiro ? `${valor.slice(0, 10)}T19:00` : local(valor)
 
+const DURACAO_PADRAO_MS = 5400000
+const cruza = (inicio: number, fim: number, b: { inicio: string; fim: string }) =>
+  inicio < Date.parse(b.fim) && fim > Date.parse(b.inicio)
+
+/** Primeiro horário de atendimento livre nos próximos 14 dias, para sugerir no formulário. */
+function proximoHorarioLivre(
+  faixas: FaixaDeDisponibilidade[],
+  bloqueios: { inicio: string; fim: string }[],
+  encontros: EncontroAgenda[],
+) {
+  for (let i = 1; i <= 14; i++) {
+    const dia = local(new Date(Date.now() + i * 86400000).toISOString()).slice(0, 10)
+    const semana = new Date(`${dia}T12:00:00Z`).getUTCDay()
+    const doDia = faixas
+      .filter((f) => f.dia_semana === semana)
+      .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio))
+    for (const f of doDia) {
+      const inicio = `${dia}T${f.hora_inicio.slice(0, 5)}`
+      const ms = Date.parse(iso(inicio))
+      const ocupado =
+        bloqueios.some((b) => cruza(ms, ms + DURACAO_PADRAO_MS, b)) ||
+        encontros.some((e) => e.status === 'agendado' && cruza(ms, ms + DURACAO_PADRAO_MS, e))
+      if (!ocupado) return inicio
+    }
+  }
+  return null
+}
+
+/** Rolagem inicial da grade: uma hora antes da primeira faixa, para a disponibilidade já aparecer. */
+function inicioDaRolagem(faixas: FaixaDeDisponibilidade[]) {
+  const primeira = faixas.map((f) => f.hora_inicio).sort()[0]
+  if (!primeira) return '08:00:00'
+  return `${String(Math.max(7, Number(primeira.slice(0, 2)) - 1)).padStart(2, '0')}:00:00`
+}
+
+/** Troca o código do tema (ex.: "icms-st") pelo nome que a Gabriela reconhece. */
+const temaLegivel = (tema: string, aluno?: { tema: string }) =>
+  TEMAS.find((t) => t.id === tema)?.rotulo ??
+  (/^[a-z0-9-]+$/.test(tema) ? aluno?.tema || tema : tema)
+const comTemaLegivel = (lista: EncontroAgenda[], alunos: Pick<Aluno, 'id' | 'tema'>[]) =>
+  lista.map((e) => ({
+    ...e,
+    tema: temaLegivel(
+      e.tema,
+      alunos.find((a) => a.id === e.alunoId),
+    ),
+  }))
+
 type AgendaSimulada = Awaited<ReturnType<typeof obterAgendaSimulada>>
 
 export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }) {
+  useTituloDaPagina('Agenda')
+  const { mostrar } = useAvisos()
+  const celular = useSyncExternalStore(observarLargura, celularAgora, () => false)
+  const colunaLateral = useSyncExternalStore(observarLargura, lateralAgora, () => true)
+  const calendario = useRef<FullCalendar>(null)
+  const larguraDaVisao = useRef(celular)
+  const [cancelamento, setCancelamento] = useState<string | null>(null)
+  const [falhaDeLeitura, setFalhaDeLeitura] = useState('')
+  const [tentativa, setTentativa] = useState(0)
   const [encontros, setEncontros] = useState<EncontroAgenda[]>(
     () => simulacao?.lerEncontros() ?? [],
   )
@@ -55,11 +151,22 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
   const [salvando, setSalvando] = useState(false)
   const [agora] = useState(() => Date.now())
   const [erro, setErro] = useState('')
-  const [aviso, setAviso] = useState('')
+  const [visaoEmGrade, setVisaoEmGrade] = useState(!celular)
+  const origemDoFoco = useRef<HTMLElement | null>(null)
+  /** Leva o calendário ao período do horário recém criado ou remarcado. */
+  const irPara = (instante: string) => calendario.current?.getApi().gotoDate(instante)
+  function avisar(mensagem: string) {
+    mostrar({ titulo: mensagem, tipo: mensagem.includes('Não foi possível') ? 'info' : 'sucesso' })
+  }
   const [alunos, setAlunos] = useState<Aluno[]>([])
   const [faixas, setFaixas] = useState<FaixaDeDisponibilidade[]>(
     () => simulacao?.gerarDadosSimulados(new Date()).faixas ?? [],
   )
+  const rolagem = inicioDaRolagem(faixas)
+  useEffect(() => {
+    // Ao entrar na grade a altura passa a ser fixa depois da primeira pintura: refaz a rolagem inicial.
+    if (visaoEmGrade) calendario.current?.getApi().scrollToTime(rolagem)
+  }, [visaoEmGrade, rolagem])
   const [bloqueios, setBloqueios] = useState(() => simulacao?.lerBloqueios() ?? [])
   const [carregando, setCarregando] = useState(!simulacao)
   async function carregarReal() {
@@ -70,20 +177,59 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
       apiAgenda.listarBloqueios(),
     ])
     setAlunos(lista)
-    setEncontros(encontrosDaAgenda(lista))
+    setEncontros(comTemaLegivel(encontrosDaAgenda(lista), lista))
     setFaixas(disponibilidade)
     setBloqueios(bloqueiosReais)
   }
   useEffect(() => {
-    if (!simulacao) {
-      void Promise.resolve()
-        .then(carregarReal)
-        .catch((e: unknown) =>
-          setErro(e instanceof Error ? e.message : 'Não foi possível carregar a agenda.'),
-        )
-        .finally(() => setCarregando(false))
+    if (!simulacao) return
+    const { lerEncontros, CHAVE_DOS_ENCONTROS_SIMULADOS } = simulacao
+    let ativo = true
+    function sincronizar() {
+      // A área do aluno e a agenda compartilham os encontros neste navegador.
+      void obterEstadoDoAlunoSimulado()
+        .then(({ obterAlunosSimulados }) => {
+          if (!ativo) return
+          const lista = obterAlunosSimulados()
+          const jaSalvos = lerEncontros()
+          const ids = new Set(jaSalvos.map((e) => e.id))
+          const dasFichas = comTemaLegivel(encontrosDaAgenda(lista), lista)
+            .filter((e) => !ids.has(e.id))
+            .map((e) =>
+              Date.parse(e.fim) > Date.parse(e.inicio)
+                ? e
+                : { ...e, fim: new Date(Date.parse(e.inicio) + DURACAO_PADRAO_MS).toISOString() },
+            )
+          setEncontros([...jaSalvos, ...dasFichas])
+        })
+        .catch(() => undefined)
+    }
+    function conferirOutraAba(evento: StorageEvent) {
+      if (evento.key === CHAVE_DOS_ENCONTROS_SIMULADOS) sincronizar()
+    }
+    sincronizar()
+    window.addEventListener('storage', conferirOutraAba)
+    return () => {
+      ativo = false
+      window.removeEventListener('storage', conferirOutraAba)
     }
   }, [simulacao])
+  useEffect(() => {
+    if (simulacao) return
+    let ativo = true
+    void Promise.resolve()
+      .then(carregarReal)
+      .catch((e: unknown) => {
+        if (ativo)
+          setFalhaDeLeitura(e instanceof Error ? e.message : 'Não foi possível carregar a agenda.')
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false)
+      })
+    return () => {
+      ativo = false
+    }
+  }, [simulacao, tentativa])
   const arrastavel = useRef<HTMLDivElement>(null)
   const [pendente, setPendente] = useState<{ id: string; inicio: string; fim?: string } | null>(
     null,
@@ -95,7 +241,7 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
       eventData: { create: false },
     })
     return () => d.destroy()
-  }, [carregando])
+  }, [carregando, falhaDeLeitura])
   const [diasEspera] = useState(() => {
     if (!simulacao) return 0
     const chave = 'gescomp-ensina-cadastro-simulado-v1'
@@ -113,7 +259,7 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
     simulacao?.salvarEncontros(lista)
     setEncontros(lista)
     setErro('')
-    setAviso(mensagem)
+    avisar(mensagem)
   }
   function checarBloqueios(inicio: string, fim: string) {
     if (
@@ -139,7 +285,7 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
         // A reserva já foi gravada. Uma falha do aviso não deve repetir a mutação.
       }
     }
-    setAviso(
+    avisar(
       enviarAviso && !enviado
         ? 'Alteração salva. Não foi possível confirmar o envio do aviso.'
         : 'Alteração salva.',
@@ -153,7 +299,6 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
   async function criar() {
     if (salvando) return
     setErro('')
-    setAviso('')
     setSalvando(true)
     try {
       if (!simulacao) {
@@ -166,7 +311,7 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
             motivo: null,
           })
           setBloqueios((lista) => [...lista, salvo])
-          setAviso('Bloqueio criado.')
+          avisar('Bloqueio criado.')
         } else {
           if (!contrato) throw new Error('Selecione a contratação.')
           const { data: id, error } = await obterSupabase().rpc('agendar_encontro_admin', {
@@ -176,6 +321,7 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
           if (error || !id) throw new Error(error?.message ?? 'Não foi possível agendar.')
           await concluirAlteracao(id, 'encontro_confirmado', true)
         }
+        irPara(data)
         setNovo(false)
         return
       }
@@ -200,13 +346,15 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
         const novosBloqueios = [...bloqueios, bloqueio]
         simulacao.salvarBloqueios(novosBloqueios)
         setBloqueios(novosBloqueios)
+        irPara(data)
         setNovo(false)
-        setAviso('Bloqueio fictício salvo neste navegador.')
+        avisar('Bloqueio fictício salvo neste navegador.')
         return
       }
       const e = simulacao.criarEncontro(encontros, contrato, iso(inicio))
       checarBloqueios(e.inicio, e.fim)
       guardar([...encontros, e], 'Encontro fictício agendado.')
+      irPara(e.inicio)
       setNovo(false)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Confira o horário.')
@@ -217,7 +365,6 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
   async function remarcar(id: string, data: string, fim?: string) {
     if (salvando) return
     setErro('')
-    setAviso('')
     setSalvando(true)
     try {
       if (!simulacao) {
@@ -228,6 +375,7 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
         })
         if (error || !idSalvo) throw new Error(error?.message ?? 'Não foi possível remarcar.')
         setPendente(null)
+        irPara(data)
         await concluirAlteracao(idSalvo, 'encontro_remarcado', notificar)
         return
       }
@@ -244,6 +392,7 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
         simulacao.moverEncontro(encontros, id, data, fim),
         'Encontro fictício remarcado. Nenhum e-mail foi enviado.',
       )
+      irPara(data)
       setPendente(null)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Confira o horário.')
@@ -268,7 +417,7 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
           )
         await carregarReal()
         setErro('')
-        setAviso('Alteração salva.')
+        avisar('Alteração salva.')
       } catch (e) {
         setErro(e instanceof Error ? e.message : 'Não foi possível salvar a alteração.')
       }
@@ -286,8 +435,17 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
     ? aguardando
       ? [{ id: 'simulado', aluno: 'Aluno de exemplo', tema: 'Mentoria de exemplo', criadoEm: '' }]
       : []
-    : contratosDaAgenda(alunos)
+    : contratosDaAgenda(alunos).map((c) => ({ ...c, tema: temaLegivel(c.tema) }))
+  const sugestao = () =>
+    proximoHorarioLivre(faixas, bloqueios, encontros) ??
+    local(new Date(Date.now() + 86400000).toISOString())
+  function lembrarFoco() {
+    const atual = document.activeElement
+    origemDoFoco.current = atual instanceof HTMLElement && atual !== document.body ? atual : null
+  }
   function abrirHorario(horario: string, id = contratos[0]?.id ?? '') {
+    lembrarFoco()
+    setCancelamento(null)
     setContrato(id)
     setInicio(horario)
     setTipoNovo(id ? 'encontro' : 'bloqueio')
@@ -296,346 +454,630 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
     setPendente(null)
     setErro('')
   }
-  return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-h1">Agenda</h1>
-        <p className="mt-1 text-sm text-texto-2">
-          Organize os encontros e acompanhe quem precisa agendar.
-        </p>
-      </div>
-      <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-        Modo de demonstração: dados fictícios neste navegador. Nenhum e-mail é enviado.
-      </p>
-      {erro && (
-        <p role="alert" className="rounded-lg bg-erro-fundo p-3 text-sm text-erro">
-          {erro}
-        </p>
-      )}
-      {aviso && (
-        <p role="status" className="text-sm text-petroleo">
-          {aviso}
-        </p>
-      )}
-      {carregando ? (
-        <p role="status" className="text-sm text-texto-2">
-          Carregando agenda...
-        </p>
-      ) : (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
-          <section
-            className="min-w-0 rounded-xl border border-linha bg-white p-3 sm:p-5"
-            aria-label="Calendário de encontros"
+  function fecharEditor() {
+    setNovo(false)
+    setSelecionado(null)
+    setPendente(null)
+    setCancelamento(null)
+    setErro('')
+    // Painel lateral: devolve o foco a quem o abriu (o Sheet do celular já faz isso sozinho).
+    if (colunaLateral && origemDoFoco.current?.isConnected) origemDoFoco.current.focus()
+  }
+
+  function abrirEncontro(item: EncontroAgenda) {
+    lembrarFoco()
+    setInicio(local(item.inicio))
+    setLink(item.link)
+    setSelecionado(item.id)
+    setPendente(null)
+    setNovo(false)
+    setCancelamento(null)
+    setErro('')
+  }
+
+  function confirmarMovimento(id: string, novaData: string, fim?: string) {
+    setPendente({ id, inicio: novaData, fim })
+    setNotificar(true)
+    setSelecionado(null)
+    setNovo(false)
+    setCancelamento(null)
+    setErro('')
+  }
+
+  function ajustarVisao() {
+    const mobile = celularAgora()
+    if (larguraDaVisao.current === mobile) return
+    larguraDaVisao.current = mobile
+    calendario.current?.getApi().changeView(mobile ? 'listWeek' : 'timeGridWeek')
+  }
+  const proximo = encontros
+    .filter((e) => e.status === 'agendado' && Date.parse(e.fim) >= agora)
+    .sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio))[0]
+  const tituloEditor = pendente
+    ? 'Confirmar remarcação'
+    : novo
+      ? 'Novo horário'
+      : encontro
+        ? 'Detalhes do encontro'
+        : ''
+  const focoDoEditor = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (tituloEditor && colunaLateral) focoDoEditor.current?.focus({ preventScroll: false })
+  }, [tituloEditor, colunaLateral, selecionado])
+  const erroDaAcao = erro && (
+    <p role="alert" className="border-l-4 border-erro bg-erro-fundo px-3 py-2 text-sm text-erro">
+      {erro}
+    </p>
+  )
+  const acoes = 'flex flex-wrap items-center gap-2'
+  const conteudoEditor = (
+    <div className="min-w-0 space-y-4">
+      {erroDaAcao}
+      {pendente ? (
+        <>
+          <div className="rounded-botao bg-campo p-3">
+            <p className="text-sm text-texto-2">Novo horário</p>
+            <p className="mt-1 font-semibold text-petroleo-escuro">
+              {formatarDataHora(pendente.inicio)}
+            </p>
+          </div>
+          <Checkbox
+            rotulo="Avisar o aluno por e-mail"
+            checked={notificar}
+            onChange={(e) => setNotificar(e.target.checked)}
+          />
+          {simulacao && (
+            <p className="text-sm text-texto-2">Na simulação nenhum e-mail será enviado.</p>
+          )}
+          <div className={acoes}>
+            <Button
+              carregando={salvando}
+              onClick={() => void remarcar(pendente.id, pendente.inicio, pendente.fim)}
+            >
+              Confirmar
+            </Button>
+            <Button variante="texto" onClick={fecharEditor} disabled={salvando}>
+              Cancelar
+            </Button>
+          </div>
+        </>
+      ) : novo ? (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void criar()
+          }}
+        >
+          <Select
+            rotulo="Tipo"
+            value={tipoNovo}
+            onChange={(e) => setTipoNovo(e.target.value as 'encontro' | 'bloqueio')}
           >
-            <FullCalendar
-              plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, luxonPlugin]}
-              locale={ptBr}
-              timeZone="America/Sao_Paulo"
-              initialView={
-                window.matchMedia('(max-width: 640px)').matches ? 'listWeek' : 'timeGridWeek'
-              }
-              buttonIcons={false}
-              headerToolbar={{
-                left: 'prev,next today',
-                center: 'title',
-                right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek',
-              }}
-              buttonText={{
-                today: 'Hoje',
-                month: 'Mês',
-                week: 'Semana',
-                day: 'Dia',
-                list: 'Lista',
-              }}
-              height="auto"
-              selectable={!salvando}
-              editable={!salvando}
-              events={[
-                ...faixas.map((f) => ({
-                  daysOfWeek: [f.dia_semana],
-                  startTime: f.hora_inicio,
-                  endTime: f.hora_fim,
-                  display: 'background',
-                  backgroundColor: 'var(--color-agua)',
-                })),
-                ...bloqueios.map((b) => ({
-                  id: b.id,
-                  start: b.inicio,
-                  end: b.fim,
-                  display: 'background',
-                  classNames: ['agenda-bloqueio'],
-                })),
-                ...encontros.map((e) => ({
-                  id: e.id,
-                  title: `${e.aluno} · ${e.tema}`,
-                  start: e.inicio,
-                  end: e.fim,
-                  backgroundColor:
-                    e.status === 'agendado'
-                      ? 'var(--color-petroleo)'
-                      : e.status === 'realizado'
-                        ? 'var(--color-sucesso)'
-                        : e.status === 'falta'
-                          ? 'var(--color-ambar)'
-                          : 'var(--color-texto-2)',
-                  textColor:
-                    e.status === 'falta'
-                      ? 'var(--color-petroleo-escuro)'
-                      : 'var(--color-superficie)',
-                  editable: !salvando && e.status === 'agendado',
-                })),
-              ]}
-              eventClick={(info) => {
-                const escolhido = encontros.find((item) => item.id === info.event.id)
-                if (!escolhido) return
-                setInicio(local(escolhido.inicio))
-                setLink(escolhido.link)
-                setSelecionado(escolhido.id)
-                setNovo(false)
-                setErro('')
-              }}
-              select={(info) => abrirHorario(dataDoCalendario(info.startStr, info.allDay))}
-              droppable={!salvando}
-              drop={(info) => {
-                const id = info.draggedEl.dataset.contrato
-                if (id) abrirHorario(dataDoCalendario(info.dateStr, info.allDay), id)
-              }}
-              eventDrop={(info) => {
-                const data = info.event.start?.toISOString()
-                const fim = info.event.end?.toISOString()
-                info.revert()
-                if (data) {
-                  setPendente({ id: info.event.id, inicio: data, fim })
-                  setNotificar(true)
-                  setSelecionado(null)
-                  setNovo(false)
-                }
-              }}
-              eventResize={(info) => {
-                const data = info.event.start?.toISOString()
-                const fim = info.event.end?.toISOString()
-                info.revert()
-                if (data && fim) {
-                  setPendente({ id: info.event.id, inicio: data, fim })
-                  setNotificar(true)
-                  setSelecionado(null)
-                  setNovo(false)
-                }
-              }}
-            />
-          </section>
-          <aside className="space-y-4">
-            <section className="rounded-card border border-linha bg-agua p-4">
-              <h2 className="font-semibold">Aguardando agendamento</h2>
-              <div ref={arrastavel} className="mt-2 space-y-2">
-                {contratos.length === 0 && (
-                  <p className="text-sm text-texto-2">Nenhuma contratação aguardando.</p>
-                )}
-                {contratos.map((c) => {
-                  const dias = simulacao
-                    ? diasEspera
-                    : Math.max(0, Math.floor((agora - Date.parse(c.criadoEm)) / 86400000))
-                  return (
-                    <p
-                      key={c.id}
-                      data-contrato={c.id}
-                      className="cursor-grab rounded-botao border border-linha bg-superficie p-3 text-sm"
-                    >
-                      {c.aluno} · {c.tema}
-                      <span className="mt-1 block text-xs text-texto-2">
-                        {dias} {dias === 1 ? 'dia' : 'dias'} de espera
-                        {dias > 5 && <strong className="text-erro"> · Atenção</strong>}
-                      </span>
-                    </p>
-                  )
-                })}
-              </div>
-              <button
-                className={`${botao} mt-4`}
-                disabled={salvando}
-                onClick={() => abrirHorario(local(new Date(Date.now() + 86400000).toISOString()))}
-              >
-                Novo horário
-              </button>
+            <option value="encontro">Encontro</option>
+            <option value="bloqueio">Bloquear horário</option>
+          </Select>
+          {tipoNovo === 'encontro' && (
+            <Select
+              rotulo="Aluno"
+              value={contrato}
+              onChange={(e) => setContrato(e.target.value)}
+              required
+            >
+              <option value="" disabled>
+                Selecione uma contratação
+              </option>
+              {contratos.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.aluno} · {c.tema}
+                </option>
+              ))}
+            </Select>
+          )}
+          <Input
+            type="datetime-local"
+            rotulo="Data e horário"
+            ajuda="Horário de Brasília."
+            value={inicio}
+            onChange={(e) => setInicio(e.target.value)}
+            required
+          />
+          <div className={acoes}>
+            <Button
+              type="submit"
+              carregando={salvando}
+              disabled={!inicio || (tipoNovo === 'encontro' && !contrato)}
+            >
+              {tipoNovo === 'bloqueio' ? 'Salvar bloqueio' : 'Agendar'}
+            </Button>
+            <Button variante="texto" onClick={fecharEditor} disabled={salvando}>
+              Fechar
+            </Button>
+          </div>
+        </form>
+      ) : encontro ? (
+        <>
+          <div className="min-w-0 border-b border-linha pb-4">
+            <p className="break-words text-lg font-semibold text-petroleo-escuro">
+              {encontro.aluno}
+            </p>
+            <p className="mt-1 break-words text-sm text-texto-2">{encontro.tema}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Badge tom={seloDoEncontro(encontro.status).tom}>
+                {seloDoEncontro(encontro.status).rotulo}
+              </Badge>
+              <span className="text-sm tabular-nums">
+                {formatarDataHora(encontro.inicio)} – {formatarHora(encontro.fim)}
+              </span>
+            </div>
+          </div>
+          {typeof encontro.duvida === 'string' && encontro.duvida.trim() && (
+            <section aria-label="Dúvida enviada pelo aluno" className="rounded-botao bg-campo p-3">
+              <h3 className="text-sm font-semibold text-petroleo-escuro">
+                Dúvida enviada pelo aluno
+              </h3>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-texto">
+                {encontro.duvida}
+              </p>
             </section>
-            {pendente && (
-              <section
-                className="space-y-3 rounded-xl border border-linha bg-white p-4"
-                aria-label="Confirmar remarcação"
+          )}
+          <div
+            className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2"
+            role="group"
+            aria-label="Situação do encontro"
+          >
+            {encontro.status !== 'realizado' && (
+              <Button
+                variante="contorno"
+                aria-label="Marcar como realizado"
+                onClick={() => void atualizar({ status: 'realizado' })}
               >
-                <h2 className="font-semibold">Confirmar alteração</h2>
-                <p className="text-sm">Novo horário: {local(pendente.inicio).replace('T', ' ')}</p>
-                <label className="flex gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={notificar}
-                    onChange={(e) => setNotificar(e.target.checked)}
-                  />{' '}
-                  Avisar o aluno por e-mail
-                </label>
-                {simulacao && (
-                  <p className="text-xs text-texto-2">Na simulação nenhum e-mail será enviado.</p>
-                )}
-                <div className="flex gap-3">
-                  <button
-                    className={botao}
-                    disabled={salvando}
-                    onClick={() => void remarcar(pendente.id, pendente.inicio, pendente.fim)}
-                  >
-                    Confirmar
-                  </button>
-                  <button onClick={() => setPendente(null)}>Cancelar</button>
-                </div>
-              </section>
+                Realizado
+              </Button>
             )}
-            {novo && (
-              <section className="space-y-3 rounded-xl border border-linha bg-white p-4">
-                <h2 className="font-semibold">Novo horário</h2>
-                <label className="block text-sm">
-                  Tipo
-                  <select
-                    className={campo}
-                    value={tipoNovo}
-                    onChange={(e) => setTipoNovo(e.target.value as 'encontro' | 'bloqueio')}
-                  >
-                    <option value="encontro">Encontro</option>
-                    <option value="bloqueio">Bloquear horário</option>
-                  </select>
-                </label>
-                {tipoNovo === 'encontro' && (
-                  <label className="block text-sm">
-                    Aluno
-                    <select
-                      className={campo}
-                      value={contrato}
-                      onChange={(e) => setContrato(e.target.value)}
-                    >
-                      <option value="" disabled>
-                        Selecione uma contratação
-                      </option>
-                      {contratos.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.aluno} · {c.tema}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <label className="block text-sm">
-                  Data e horário
-                  <input
-                    className={campo}
-                    type="datetime-local"
-                    value={inicio}
-                    onChange={(e) => setInicio(e.target.value)}
-                  />
-                </label>
-                <div className="flex gap-2">
-                  <button
-                    className={botao}
-                    disabled={salvando || (tipoNovo === 'encontro' && !contrato)}
-                    onClick={() => void criar()}
-                  >
-                    {tipoNovo === 'bloqueio' ? 'Salvar bloqueio' : 'Agendar'}
-                  </button>
-                  <button onClick={() => setNovo(false)}>Fechar</button>
-                </div>
-              </section>
+            {encontro.status !== 'falta' && (
+              <Button
+                variante="contorno"
+                aria-label="Marcar que o aluno faltou"
+                onClick={() => void atualizar({ status: 'falta' })}
+              >
+                Faltou
+              </Button>
             )}
-            {encontro && (
-              <section className="space-y-3 rounded-xl border border-linha bg-white p-4">
-                <h2 className="font-semibold">{encontro.aluno}</h2>
-                <p className="text-sm">
-                  {encontro.tema} · {encontro.status}
-                </p>
-                {simulacao ? (
-                  <p className="text-sm">Materiais: nenhum material entregue neste exemplo.</p>
-                ) : (
-                  alunoSelecionado && (
-                    <PainelDeMateriais
-                      key={encontro.id}
-                      encontroInicialId={encontro.id}
-                      alunoId={alunoSelecionado.id}
-                      materiais={alunoSelecionado.materiais.filter(
-                        (m) => m.contratacao_id === encontro.contratacao,
-                      )}
-                      contratacoes={alunoSelecionado.contratacoes.filter(
-                        (c) => c.id === encontro.contratacao,
-                      )}
-                      encontros={alunoSelecionado.encontros.filter(
-                        (e) => e.contratacao_id === encontro.contratacao,
-                      )}
-                      aoAlterar={carregarReal}
-                    />
-                  )
+          </div>
+          {simulacao ? (
+            <p className="text-sm text-texto-2">
+              Materiais: nenhum material entregue neste exemplo.
+            </p>
+          ) : (
+            alunoSelecionado && (
+              <PainelDeMateriais
+                key={encontro.id}
+                encontroInicialId={encontro.id}
+                alunoId={alunoSelecionado.id}
+                materiais={alunoSelecionado.materiais.filter(
+                  (m) => m.contratacao_id === encontro.contratacao,
                 )}
-                {encontro.status === 'agendado' && (
-                  <>
-                    <label className="block text-sm">
-                      Remarcar para
-                      <input
-                        className={campo}
-                        type="datetime-local"
-                        value={inicio}
-                        onChange={(e) => setInicio(e.target.value)}
-                      />
-                    </label>
-                    <button
-                      className={botao}
-                      onClick={() => {
-                        try {
-                          setPendente({ id: encontro.id, inicio: iso(inicio) })
-                          setNotificar(true)
-                          setSelecionado(null)
-                        } catch {
-                          setErro('Informe uma data válida.')
-                        }
-                      }}
-                    >
-                      Confirmar remarcação
-                    </button>
-                  </>
+                contratacoes={alunoSelecionado.contratacoes.filter(
+                  (c) => c.id === encontro.contratacao,
                 )}
-                <label className="block text-sm">
-                  Link da reunião
-                  <input
-                    className={campo}
-                    type="url"
-                    value={link}
-                    onChange={(e) => setLink(e.target.value)}
-                  />
-                </label>
-                <button
-                  className="text-sm text-petroleo underline"
-                  onClick={() => atualizar({ link })}
+                encontros={alunoSelecionado.encontros.filter(
+                  (e) => e.contratacao_id === encontro.contratacao,
+                )}
+                aoAlterar={carregarReal}
+              />
+            )
+          )}
+          {encontro.status === 'agendado' && (
+            <form
+              className="space-y-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                try {
+                  confirmarMovimento(encontro.id, iso(inicio))
+                } catch {
+                  setErro('Informe uma data válida.')
+                }
+              }}
+            >
+              <Input
+                type="datetime-local"
+                rotulo="Remarcar para"
+                value={inicio}
+                onChange={(e) => setInicio(e.target.value)}
+                required
+              />
+              <Button variante="contorno" type="submit">
+                Confirmar remarcação
+              </Button>
+            </form>
+          )}
+          <form
+            className="space-y-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void atualizar({ link })
+            }}
+          >
+            <Input
+              type="url"
+              rotulo="Link da reunião"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+            />
+            <Button variante="contorno" type="submit">
+              Salvar link
+            </Button>
+          </form>
+          {cancelamento === encontro.id ? (
+            <div
+              className="space-y-2 border-l-4 border-erro bg-erro-fundo p-3"
+              role="group"
+              aria-label="Confirmar cancelamento"
+            >
+              <p className="text-sm font-semibold">
+                Cancelar este encontro de {formatarDataHora(encontro.inicio)}?
+              </p>
+              <div className={acoes}>
+                <Button
+                  variante="perigo"
+                  onClick={() => {
+                    setCancelamento(null)
+                    void atualizar({ status: 'cancelado' })
+                  }}
                 >
-                  Salvar link
-                </button>
-                <div className="flex flex-wrap gap-2">
-                  {(['realizado', 'falta', 'cancelado'] as const).map((status) => (
-                    <button
-                      key={status}
-                      className="rounded-lg border border-linha px-3 py-2 text-sm"
-                      onClick={() => atualizar({ status })}
-                    >
-                      {status === 'realizado'
-                        ? 'Realizado'
-                        : status === 'falta'
-                          ? 'Faltou'
-                          : 'Cancelar encontro'}
-                    </button>
-                  ))}
-                </div>
-                <Link className="block text-sm text-petroleo underline" to="/painel/alunos">
-                  Ver alunos
-                </Link>
-                <button className="text-sm underline" onClick={() => setSelecionado(null)}>
-                  Fechar
-                </button>
-              </section>
-            )}
-          </aside>
+                  Sim, cancelar
+                </Button>
+                <Button variante="texto" onClick={() => setCancelamento(null)}>
+                  Manter encontro
+                </Button>
+              </div>
+            </div>
+          ) : (
+            encontro.status !== 'cancelado' && (
+              <Button variante="perigo" onClick={() => setCancelamento(encontro.id)}>
+                Cancelar encontro
+              </Button>
+            )
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-linha pt-2">
+            <BotaoLink
+              variante="texto"
+              to={encontro.alunoId ? `/painel/alunos/${encontro.alunoId}` : '/painel/alunos'}
+            >
+              {encontro.alunoId ? 'Ver ficha do aluno' : 'Ver alunos'}
+            </BotaoLink>
+            <Button variante="texto" onClick={fecharEditor}>
+              Fechar
+            </Button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  )
+
+  return (
+    <div className="min-w-0">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:flex sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+        <div className="contents min-w-0 sm:block">
+          <h1 className="col-start-1 row-start-1 text-h2">Agenda</h1>
+          <p className="col-span-2 row-start-2 mt-1 text-sm text-texto-2">
+            Organize os encontros e acompanhe quem precisa agendar.
+          </p>
         </div>
+        <Button
+          className="col-start-2 row-start-1 px-4 sm:px-6"
+          disabled={carregando || !!falhaDeLeitura || salvando}
+          onClick={() => abrirHorario(sugestao())}
+        >
+          <Plus aria-hidden="true" className="size-5" /> Novo horário
+        </Button>
+      </header>
+      {simulacao && <AvisoDeDemonstracao />}
+      {carregando ? (
+        <div role="status" className="mt-6 space-y-4">
+          <span className="sr-only">Carregando agenda...</span>
+          <Skeleton className="h-12 w-2/3" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      ) : falhaDeLeitura ? (
+        <div role="alert" className="mt-6 border-l-4 border-erro bg-erro-fundo p-4 text-erro">
+          <h2 className="font-semibold">Não foi possível carregar a agenda</h2>
+          <p className="mt-1 text-sm">{falhaDeLeitura}</p>
+          <Button
+            variante="contorno"
+            className="mt-3"
+            onClick={() => {
+              setCarregando(true)
+              setFalhaDeLeitura('')
+              setTentativa((n) => n + 1)
+            }}
+          >
+            Tentar novamente
+          </Button>
+        </div>
+      ) : (
+        <>
+          {!tituloEditor && erroDaAcao}
+          <div className="mt-6 grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(16rem,19rem)]">
+            <section
+              className="agenda-calendario min-w-0 rounded-card border border-linha bg-superficie"
+              aria-label="Calendário de encontros"
+            >
+              <FullCalendar
+                ref={calendario}
+                plugins={[
+                  dayGridPlugin,
+                  timeGridPlugin,
+                  listPlugin,
+                  interactionPlugin,
+                  luxonPlugin,
+                ]}
+                locale={ptBr}
+                timeZone={FUSO_HORARIO}
+                initialView={celular ? 'listWeek' : 'timeGridWeek'}
+                windowResize={ajustarVisao}
+                headerToolbar={{
+                  left: 'prev,next today',
+                  center: 'title',
+                  right: celular
+                    ? 'listWeek,listMonth,timeGridDay'
+                    : 'dayGridMonth,timeGridWeek,timeGridDay,listWeek',
+                }}
+                datesSet={(info) => setVisaoEmGrade(info.view.type.startsWith('timeGrid'))}
+                buttonText={{
+                  today: 'Hoje',
+                  month: 'Mês',
+                  week: 'Semana',
+                  day: 'Dia',
+                  // No celular a lista é a visão principal, então segue os mesmos nomes do desktop.
+                  listWeek: celular ? 'Semana' : 'Lista',
+                  listMonth: 'Mês',
+                }}
+                buttonHints={{
+                  today: 'Ir para hoje',
+                  prev: 'Período anterior',
+                  next: 'Próximo período',
+                  month: 'Ver o mês',
+                  week: 'Ver a semana',
+                  day: 'Ver o dia',
+                  listWeek: celular ? 'Ver a semana' : 'Ver em lista',
+                  listMonth: 'Ver o mês',
+                }}
+                noEventsContent={() => (
+                  <div className="agenda-vazio">
+                    <p>Nenhum encontro neste período.</p>
+                    {proximo && (
+                      <Button
+                        variante="contorno"
+                        className="flex-col gap-0.5 py-2"
+                        onClick={() => irPara(proximo.inicio)}
+                      >
+                        Ir para o próximo encontro
+                        <span className="font-normal tabular-nums">
+                          {formatarDataHora(proximo.inicio)}
+                        </span>
+                      </Button>
+                    )}
+                  </div>
+                )}
+                slotMinTime="07:00:00"
+                slotMaxTime="22:00:00"
+                scrollTime={rolagem}
+                allDaySlot={false}
+                nowIndicator
+                navLinks
+                listDayFormat={{ weekday: 'long' }}
+                listDaySideFormat={{ day: 'numeric', month: 'short' }}
+                slotLabelFormat={hora24}
+                eventTimeFormat={hora24}
+                dayMaxEvents={3}
+                height={visaoEmGrade ? 'clamp(28rem, calc(100dvh - 15rem), 52rem)' : 'auto'}
+                selectable={!salvando}
+                editable={!salvando}
+                events={[
+                  ...faixas.map((f) => ({
+                    daysOfWeek: [f.dia_semana],
+                    startTime: f.hora_inicio,
+                    endTime: f.hora_fim,
+                    display: 'background',
+                    classNames: ['agenda-disponivel'],
+                    interactive: false,
+                  })),
+                  ...bloqueios.map((b) => ({
+                    id: b.id,
+                    start: b.inicio,
+                    end: b.fim,
+                    display: 'background',
+                    classNames: ['agenda-bloqueio'],
+                    interactive: false,
+                  })),
+                  ...encontros.map((e) => ({
+                    id: e.id,
+                    title: e.aluno + ' · ' + e.tema,
+                    start: e.inicio,
+                    end: e.fim,
+                    backgroundColor: CORES[e.status],
+                    borderColor: CORES[e.status],
+                    textColor: 'var(--color-superficie)',
+                    extendedProps: { aluno: e.aluno, status: e.status },
+                    editable: !salvando && e.status === 'agendado',
+                  })),
+                ]}
+                eventContent={(info) => {
+                  const { aluno, status } = info.event.extendedProps
+                  if (!aluno || !status) return null
+                  const emLista = info.view.type.startsWith('list')
+                  const ref = (no: HTMLElement | null) => {
+                    // O FullCalendar reutiliza o elemento ao mudar apenas o status.
+                    const el = no?.closest<HTMLElement>('.fc-event')
+                    if (!el) return
+                    atualizarRotuloDoEvento(el, info.event)
+                    if (emLista) no?.setAttribute('aria-label', el.getAttribute('aria-label') ?? '')
+                  }
+                  const conteudo = (
+                    <>
+                      {info.timeText && !emLista && (
+                        <span className="agenda-evento__hora">{info.timeText}</span>
+                      )}
+                      <span className="agenda-evento__nome">{aluno}</span>
+                      <span className="agenda-evento__situacao">
+                        {seloDoEncontro(status).rotulo}
+                      </span>
+                    </>
+                  )
+                  // Na lista a linha não recebe foco sozinha: o botão deixa o teclado abrir o encontro.
+                  return emLista ? (
+                    <button type="button" className="agenda-evento agenda-evento--botao" ref={ref}>
+                      {conteudo}
+                    </button>
+                  ) : (
+                    <span className="agenda-evento" ref={ref}>
+                      {conteudo}
+                    </span>
+                  )
+                }}
+                eventDidMount={(info) => {
+                  if (info.event.display === 'background') {
+                    info.el.title = info.event.classNames.includes('agenda-bloqueio')
+                      ? 'Bloqueado'
+                      : 'Faixa disponível'
+                    return
+                  }
+                  atualizarRotuloDoEvento(info.el, info.event)
+                }}
+                eventClick={(info) => {
+                  const item = encontros.find((e) => e.id === info.event.id)
+                  if (item) abrirEncontro(item)
+                }}
+                select={(info) => {
+                  abrirHorario(dataDoCalendario(info.startStr, info.allDay))
+                  info.view.calendar.unselect()
+                }}
+                droppable={!salvando}
+                drop={(info) => {
+                  const id = info.draggedEl.dataset.contrato
+                  if (id) abrirHorario(dataDoCalendario(info.dateStr, info.allDay), id)
+                }}
+                eventDrop={(info) => {
+                  const data = info.event.start?.toISOString(),
+                    fim = info.event.end?.toISOString()
+                  info.revert()
+                  if (data) confirmarMovimento(info.event.id, data, fim)
+                }}
+                eventResize={(info) => {
+                  const data = info.event.start?.toISOString(),
+                    fim = info.event.end?.toISOString()
+                  info.revert()
+                  if (data && fim) confirmarMovimento(info.event.id, data, fim)
+                }}
+              />
+              <div className="agenda-legenda">
+                <ul aria-label="Legenda do calendário">
+                  {STATUS.map((s) => (
+                    <li key={s}>
+                      <i aria-hidden="true" style={{ background: CORES[s] }} />
+                      {seloDoEncontro(s).rotulo}
+                    </li>
+                  ))}
+                  <li>
+                    <i aria-hidden="true" className="agenda-disponivel" />
+                    Disponível
+                  </li>
+                  <li>
+                    <i aria-hidden="true" className="agenda-bloqueio" />
+                    Bloqueado
+                  </li>
+                </ul>
+                <p>
+                  <Clock3 className="size-4" aria-hidden="true" /> Horário de Brasília
+                </p>
+              </div>
+            </section>
+            <aside className="min-w-0 space-y-4">
+              {tituloEditor && colunaLateral && (
+                <section
+                  aria-label={tituloEditor}
+                  className="min-w-0 rounded-card border border-linha bg-superficie p-4"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape' && !e.defaultPrevented) fecharEditor()
+                  }}
+                >
+                  <h2 ref={focoDoEditor} tabIndex={-1} className="mb-4 text-h3">
+                    {tituloEditor}
+                  </h2>
+                  {conteudoEditor}
+                </section>
+              )}
+              <section className="min-w-0 rounded-card border border-linha bg-superficie p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="min-w-0 text-h3">Aguardando agendamento</h2>
+                  <Badge
+                    className="shrink-0 tabular-nums"
+                    aria-label={contratos.length + ' na fila'}
+                  >
+                    {contratos.length}
+                  </Badge>
+                </div>
+                <div ref={arrastavel} className="mt-3 space-y-2">
+                  {!contratos.length && (
+                    <p className="text-sm text-texto-2">Nenhuma contratação aguardando.</p>
+                  )}
+                  {contratos.map((c) => {
+                    const dias = simulacao
+                      ? diasEspera
+                      : Math.max(0, Math.floor((agora - Date.parse(c.criadoEm)) / 86400000))
+                    return (
+                      <button
+                        type="button"
+                        key={c.id}
+                        data-contrato={c.id}
+                        disabled={salvando}
+                        className="group flex w-full cursor-grab items-center gap-3 rounded-botao border border-linha bg-campo p-3 text-left hover:border-petroleo active:cursor-grabbing"
+                        onClick={() => abrirHorario(sugestao(), c.id)}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <strong className="block break-words text-sm text-petroleo-escuro">
+                            {c.aluno}
+                          </strong>
+                          <span className="mt-0.5 block break-words text-sm text-texto-2">
+                            {c.tema}
+                          </span>
+                          <span className="mt-1.5 block text-xs text-texto-2">
+                            {dias} {dias === 1 ? 'dia' : 'dias'} de espera
+                            {dias > 5 && <strong className="text-erro"> · Atenção</strong>}
+                          </span>
+                        </span>
+                        <ChevronRight
+                          className="size-4 shrink-0 text-petroleo"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    )
+                  })}
+                </div>
+                {!!contratos.length && (
+                  <p className="mt-3 text-xs leading-relaxed text-texto-2">
+                    Selecione uma contratação para escolher o horário
+                    <span className="hidden sm:inline"> ou arraste para o calendário</span>.
+                  </p>
+                )}
+              </section>
+              <BotaoLink
+                variante="texto"
+                to="/painel/disponibilidade"
+                className="gap-2 px-1 text-sm"
+              >
+                <CalendarClock className="size-4" aria-hidden="true" /> Ajustar disponibilidade
+              </BotaoLink>
+            </aside>
+          </div>
+        </>
+      )}
+      {!colunaLateral && !!tituloEditor && (
+        <Sheet aberto onFechar={fecharEditor} titulo={tituloEditor}>
+          {conteudoEditor}
+        </Sheet>
       )}
     </div>
   )

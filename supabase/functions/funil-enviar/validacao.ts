@@ -4,6 +4,7 @@
  * formulário já tenha validado. Mensagens em português, pensadas para serem mostradas à pessoa.
  */
 import { emailValido, limparBloco, limparLinha } from '../_shared/texto.ts'
+import { MENSAGEM_CIDADE_UF, municipioOficial } from '../_shared/municipios.ts'
 import {
   CRC_SITUACOES,
   DIFICULDADE_MAXIMA,
@@ -207,12 +208,17 @@ export function validarPedido(bruto: unknown): ResultadoValidacao {
     cidade = limparLinha(bc).normalize('NFC')
     if (Array.from(cidade).length < 2 || Array.from(cidade).length > LIMITES.cidade) {
       erros['cidade'] = `A cidade deve ter de 2 a ${LIMITES.cidade} caracteres.`
-    } else if (!REGEX_NOME.test(cidade)) erros['cidade'] = 'Use apenas letras no nome da cidade.'
+    }
   }
 
   const bu = textoDe(corpo, 'uf')
   const uf = bu === null ? '' : bu.trim().toUpperCase()
   if (!(UFS as readonly string[]).includes(uf)) erros['uf'] = 'Escolha o seu estado (UF).'
+  if (!erros['cidade'] && !erros['uf']) {
+    const oficial = municipioOficial(uf, cidade)
+    if (!oficial) erros['cidade'] = MENSAGEM_CIDADE_UF
+    else cidade = oficial
+  }
 
   if (corpo['aceite_privacidade'] !== true) {
     erros['aceite_privacidade'] = 'Para enviar, é preciso aceitar a política de privacidade.'

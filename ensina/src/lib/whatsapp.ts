@@ -15,3 +15,15 @@ export function montarLinkWhatsApp(numero: string, texto?: string): string | nul
   const base = `https://wa.me/${normalizado}`
   return texto && texto.trim() ? `${base}?text=${encodeURIComponent(texto.trim())}` : base
 }
+
+/** Máscara de digitação: (79) 90000-0000 (ou (79) 0000-0000 com 10 dígitos). */
+export function formatarWhatsApp(valor: string): string {
+  let d = valor.replace(/\D/g, '')
+  if (d.length > 11 && d.startsWith('55')) d = d.slice(2)
+  d = d.slice(0, 11)
+  if (d.length === 0) return ''
+  if (d.length <= 2) return `(${d}`
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
+}

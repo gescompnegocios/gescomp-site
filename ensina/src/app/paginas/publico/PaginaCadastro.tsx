@@ -4,6 +4,8 @@ import { AvisoLegal } from '@/components/AvisoLegal'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import { SkeletonTexto } from '@/components/ui/Skeleton'
 import { Textarea } from '@/components/ui/Textarea'
 import { CampoDeSenha } from '@/features/auth/CampoDeSenha'
 import { useSessao } from '@/features/auth/sessao-contexto'
@@ -11,6 +13,7 @@ import { BotaoWhatsAppDaGabriela } from '@/features/contato/BotaoWhatsAppDaGabri
 import { criarApiCadastro, type Convite } from '@/features/cadastro/api'
 import { validarCadastro } from '@/features/cadastro/validacao'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
+import { formatarWhatsApp } from '@/lib/whatsapp'
 
 const api = criarApiCadastro(async (nome, corpo) => {
   const { obterSupabase } = await import('@/lib/supabase')
@@ -47,6 +50,9 @@ function CadastroComToken({ token }: { token: string }) {
   const [dados, setDados] = useState(vazio)
   const [erros, setErros] = useState<Record<string, string>>({})
   const [erroGeral, setErroGeral] = useState('')
+  const [emailExistente, setEmailExistente] = useState(false)
+  const [cadastroCriado, setCadastroCriado] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
   const [enviando, setEnviando] = useState(false)
   useEffect(() => {
     let ativo = true
@@ -59,7 +65,7 @@ function CadastroComToken({ token }: { token: string }) {
           setDados({
             ...vazio,
             nome: r.dados.nome,
-            whatsapp: r.dados.whatsapp,
+            whatsapp: formatarWhatsApp(r.dados.whatsapp),
             email: r.dados.email ?? '',
           })
       })
@@ -69,7 +75,7 @@ function CadastroComToken({ token }: { token: string }) {
     return () => {
       ativo = false
     }
-  }, [token])
+  }, [token, tentativa])
   const alterar = (campo: keyof typeof vazio, valor: string | boolean) =>
     setDados((d) => ({ ...d, [campo]: valor }))
   async function enviar(e: FormEvent) {
@@ -78,6 +84,7 @@ function CadastroComToken({ token }: { token: string }) {
     const problemas = validarCadastro(dados)
     setErros(problemas)
     setErroGeral('')
+    setEmailExistente(false)
     if (Object.keys(problemas).length) return
     setEnviando(true)
     try {
@@ -101,15 +108,13 @@ function CadastroComToken({ token }: { token: string }) {
         const resultado = await entrar(dados.email.trim().toLowerCase(), dados.senha)
         if (resultado.ok)
           navegar('/aluno', { replace: true, state: { cadastroConcluido: true, emailEnviado } })
-        else
-          setErroGeral(
-            'Cadastro concluído. Entre com seu e-mail e senha para acessar a área do aluno.',
-          )
-      } else if (estado === 'email_existente')
+        else setCadastroCriado(true)
+      } else if (estado === 'email_existente') {
+        setEmailExistente(true)
         setErroGeral(
           'Este e-mail já tem cadastro. Entre com sua senha. Se esqueceu, use “Esqueci a senha”.',
         )
-      else if (estado === 'usado')
+      } else if (estado === 'usado')
         setConvite({
           estado: 'usado',
           mensagem: 'Este link já foi usado. Entre com seu e-mail e senha.',
@@ -133,12 +138,45 @@ function CadastroComToken({ token }: { token: string }) {
   }
   if (!convite)
     return (
-      <div>
+      <div className="max-w-xl">
         <h1 className="text-h1">Cadastro do aluno</h1>
-        <p role="status" className="mt-4">
-          {erroGeral || 'Conferindo seu link...'}
+        {erroGeral ? (
+          <>
+            <div
+              role="alert"
+              className="mt-4 border-l-4 border-erro bg-erro-fundo px-4 py-3 font-semibold text-erro"
+            >
+              <p>{erroGeral}</p>
+              <Button
+                variante="texto"
+                onClick={() => {
+                  setErroGeral('')
+                  setTentativa((n) => n + 1)
+                }}
+              >
+                Tentar novamente
+              </Button>
+            </div>
+            <BotaoWhatsAppDaGabriela className="mt-4" />
+          </>
+        ) : (
+          <div className="mt-4">
+            <SkeletonTexto linhas={2} />
+          </div>
+        )}
+      </div>
+    )
+  if (cadastroCriado)
+    return (
+      <div className="max-w-xl">
+        <h1 className="text-h1">Cadastro concluído</h1>
+        <p
+          role="status"
+          className="my-6 border-l-4 border-sucesso bg-sucesso-fundo px-4 py-3 text-sucesso"
+        >
+          Entre com seu e-mail e senha para acessar a área do aluno.
         </p>
-        {erroGeral && <BotaoWhatsAppDaGabriela />}
+        <Link to="/entrar">Acessar a área do aluno</Link>
       </div>
     )
   if (convite.estado !== 'valido')
@@ -154,13 +192,13 @@ function CadastroComToken({ token }: { token: string }) {
       </div>
     )
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-20">
+    <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-20">
       <div>
-        <h1 className="text-h1">
+        <h1 className="break-words text-h1">
           Bem-vindo(a) à GESCOMP Ensina, {convite.dados.nome.split(' ')[0]}!
         </h1>
         <p className="mt-4 text-lg text-texto-2">Complete seus dados para acessar sua mentoria.</p>
-        <p className="mt-6">
+        <p className="mt-6 break-words">
           <strong>Tema:</strong> {convite.dados.tema}
           <br />
           <strong>Formato:</strong> {convite.dados.encontros}{' '}
@@ -170,7 +208,7 @@ function CadastroComToken({ token }: { token: string }) {
       <form
         onSubmit={enviar}
         noValidate
-        className="flex flex-col gap-5"
+        className="flex min-w-0 flex-col gap-5"
         aria-label="Cadastro do aluno"
       >
         <Input
@@ -185,16 +223,24 @@ function CadastroComToken({ token }: { token: string }) {
           rotulo="WhatsApp"
           required
           value={dados.whatsapp}
-          onChange={(e) => alterar('whatsapp', e.target.value)}
+          type="tel"
+          placeholder="(00) 00000-0000"
+          onChange={(e) => alterar('whatsapp', formatarWhatsApp(e.target.value))}
           erro={erros.whatsapp}
-          autoComplete="tel"
+          autoComplete="tel-national"
         />
         <Input
           rotulo="E-mail"
           type="email"
           required
           value={dados.email}
-          onChange={(e) => alterar('email', e.target.value)}
+          onChange={(e) => {
+            if (emailExistente) {
+              setEmailExistente(false)
+              setErroGeral('')
+            }
+            alterar('email', e.target.value)
+          }}
           erro={erros.email}
           autoComplete="email"
         />
@@ -210,20 +256,17 @@ function CadastroComToken({ token }: { token: string }) {
           value={dados.data_nascimento}
           onChange={(e) => alterar('data_nascimento', e.target.value)}
         />
-        <label className="flex flex-col gap-2">
-          Formação e situação
-          <select
-            value={dados.situacao}
-            onChange={(e) => alterar('situacao', e.target.value)}
-            className="min-h-12 border border-petroleo px-3"
-          >
-            <option value="">Selecione</option>
-            <option value="estudante">Estudante</option>
-            <option value="recem_formado">Recém-formado(a)</option>
-            <option value="atuando">Atuando na área</option>
-            <option value="outro">Outro</option>
-          </select>
-        </label>
+        <Select
+          rotulo="Formação e situação"
+          value={dados.situacao}
+          onChange={(e) => alterar('situacao', e.target.value)}
+        >
+          <option value="">Selecione</option>
+          <option value="estudante">Estudante</option>
+          <option value="recem_formado">Recém-formado(a)</option>
+          <option value="atuando">Atuando na área</option>
+          <option value="outro">Outro</option>
+        </Select>
         <Input
           rotulo="Instituição de ensino (opcional)"
           value={dados.instituicao}
@@ -285,11 +328,19 @@ function CadastroComToken({ token }: { token: string }) {
         />
         <AvisoLegal contexto="cadastro" />
         {erroGeral && (
-          <p role="alert" className="border-l-4 border-erro px-4 py-3">
-            {erroGeral} <Link to="/entrar">Entrar</Link>
+          <p
+            role="alert"
+            className="border-l-4 border-erro bg-erro-fundo px-4 py-3 font-semibold text-erro"
+          >
+            {erroGeral}{' '}
+            {emailExistente && (
+              <Link to="/entrar" className="underline">
+                Entrar
+              </Link>
+            )}
           </p>
         )}
-        <Button type="submit" tamanho="grande" carregando={enviando}>
+        <Button type="submit" tamanho="grande" carregando={enviando} className="w-full">
           {enviando ? 'Concluindo...' : 'Concluir cadastro'}
         </Button>
       </form>

@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
-import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { AvisoDeDemonstracao } from './AvisoDeDemonstracao'
 import { BloqueiosDaAgenda } from './BloqueiosDaAgenda'
@@ -141,7 +140,7 @@ function TelaDeDisponibilidade({
   const janela = regrasDoRascunho?.janela_dias ?? config.janela_dias
 
   return (
-    <div className="mt-8 grid gap-10 xl:grid-cols-[minmax(0,1fr)_25rem] xl:items-start xl:gap-14">
+    <div className="mt-6 grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1fr)_25rem] xl:items-start xl:gap-14">
       <div className="flex min-w-0 flex-col gap-10">
         <Secao
           id="secao-semana"
@@ -197,7 +196,7 @@ function TelaDeDisponibilidade({
 
       <aside
         aria-labelledby="secao-previa"
-        className="border-t border-linha pt-8 xl:sticky xl:top-8"
+        className="min-w-0 self-start rounded-card border border-linha bg-superficie p-4 sm:p-5 xl:sticky xl:top-6"
       >
         <h2 id="secao-previa" className="text-h3">
           Próximos horários livres
@@ -229,33 +228,32 @@ export function PainelDeDisponibilidade() {
 
   return (
     <div>
-      <header>
-        <h1 className="text-h2">Disponibilidade</h1>
-        <p className="mt-1 max-w-prose text-sm text-texto-2">
-          Seus horários de atendimento, as regras dos encontros e os bloqueios de agenda.
-        </p>
+      <header className="flex min-w-0 flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-h2">Disponibilidade</h1>
+          <p className="mt-1 max-w-prose text-sm text-texto-2">
+            Seus horários de atendimento, as regras dos encontros e os bloqueios de agenda.
+          </p>
+        </div>
       </header>
       <AvisoDeDemonstracao />
 
       {!erro && (config.isPending || faixas.isPending) ? <Esqueleto /> : null}
 
       {erro ? (
-        <div className="mt-8">
-          <EmptyState
-            titulo="Não foi possível carregar a disponibilidade"
-            descricao={erro.message}
-            acao={
-              <Button
-                variante="contorno"
-                onClick={() => {
-                  void config.refetch()
-                  void faixas.refetch()
-                }}
-              >
-                Tentar de novo
-              </Button>
-            }
-          />
+        <div role="alert" className="mt-6 border-l-4 border-erro bg-erro-fundo p-4 text-erro">
+          <h2 className="font-semibold">Não foi possível carregar a disponibilidade</h2>
+          <p className="mt-1 text-sm">{erro.message}</p>
+          <Button
+            variante="contorno"
+            className="mt-3"
+            onClick={() => {
+              void config.refetch()
+              void faixas.refetch()
+            }}
+          >
+            Tentar novamente
+          </Button>
         </div>
       ) : config.data && faixas.data ? (
         <TelaDeDisponibilidade config={config.data} faixasSalvas={faixas.data} />
