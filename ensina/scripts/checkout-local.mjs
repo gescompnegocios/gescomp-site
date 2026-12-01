@@ -1,10 +1,11 @@
+import { MOMENTOS_MENTORIA, TEMAS_ABERTOS_MENTORIA } from '../src/config/mentoria-quiz.ts'
 import { gerarToken } from '../../supabase/functions/_shared/token-convite.ts'
-import { MODULOS, TEMAS_COMPLEMENTARES } from '../src/config/modulos.ts'
+import { MODULOS } from '../src/config/modulos.ts'
 import { criarAcessoLocal } from './acesso-aditivo-local.mjs'
 import { createHash, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 
-const temas = new Set([...MODULOS,...TEMAS_COMPLEMENTARES].map(tema => tema.titulo))
+const temas = new Set([...MODULOS.map(tema => tema.titulo), ...TEMAS_ABERTOS_MENTORIA])
 const loja = 'gescomp-ensina-simulacao'
 const utms = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']
 const estados = new Set(['pendente', 'confirmado', 'falhou'])
@@ -96,7 +97,7 @@ export function criarCheckoutLocal(arquivo = ':memory:') {
       const tema = formulario.get('tema')
       const whatsapp = formulario.get('whatsapp')
       if (!formato || !emailFicticio(email) || !textoSeguro(nome) || !temas.has(tema) ||
-          !['Estou estudando','Estou começando a atender','Já trabalho na área','Outro momento'].includes(momento) ||
+          !MOMENTOS_MENTORIA.includes(momento) ||
           whatsapp !== '11900000000') return null
       const id = randomUUID()
       db.exec('BEGIN IMMEDIATE')

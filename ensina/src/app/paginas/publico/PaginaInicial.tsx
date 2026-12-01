@@ -27,7 +27,7 @@ export function PaginaInicial() {
   const { modulos, temasComplementares } = useTemasPublicos()
 
   if (MentoriaPreview) {
-    return <Suspense fallback={null}><MentoriaPreview formatos={formatos} temas={[...modulos, ...temasComplementares].map(tema => tema.titulo)} /></Suspense>
+    return <Suspense fallback={null}><MentoriaPreview formatos={formatos} temas={modulos.map(tema => tema.titulo)} /></Suspense>
   }
   return (
     <>

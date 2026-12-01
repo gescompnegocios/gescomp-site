@@ -5,7 +5,7 @@ const {DatabaseSync}=require('node:sqlite');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const repo=path.resolve(__dirname,'../..'), root=path.resolve(repo,'../..');
-const captures=path.resolve(root,'Projetos/gescomp-ensina/docs/capturas/2026-12-01-mentoria-vsl');
+const captures=path.resolve(root,'Projetos/gescomp-ensina/docs/capturas/2026-12-01-quiz-restaurado');
 const {chromium}=require(path.resolve(root,'../04-Conteudo/08-Motor/node_modules/playwright'));
 const app='http://127.0.0.1:4288', institutional='http://127.0.0.1:4289', prov='http://localhost:4288';
 (async()=>{
@@ -37,34 +37,47 @@ const app='http://127.0.0.1:4288', institutional='http://127.0.0.1:4289', prov='
    await c.route('**/*',r=>[app,institutional,prov].includes(new URL(r.request().url()).origin)?r.continue():r.abort());
    return c;
   }
-  async function quiz(p,{tema,formato=1}={}){
-   const botao=tema?p.getByRole('button',{name:tema,exact:true}):p.getByRole('button',{name:'Quero minha mentoria',exact:true}).first();
+  async function quiz(p,{tema,formato=1,preFormato=false}={}){
+   const botao=tema?p.getByRole('button',{name:tema,exact:true}):preFormato?p.locator('#formatos').getByRole('button',{name:/Treinamento específico/}):p.getByRole('button',{name:'Quero minha mentoria',exact:true}).first();
    await botao.press('Enter');
    const dlg=p.getByRole('dialog');
-   await dlg.getByRole('heading',{name:/momento profissional/}).waitFor();
-   await dlg.getByRole('button',{name:'Continuar'}).click();
-   assert.equal(await dlg.getByRole('radio').first().evaluate(e=>e.validity.valueMissing),true);
-   await dlg.getByRole('radio',{name:'Estou estudando'}).check();
-   await dlg.getByRole('button',{name:'Continuar'}).press('Enter');
-   if(tema)assert.equal(await dlg.getByRole('radio',{name:tema,exact:true}).isChecked(),true);
-   await dlg.getByRole('radio',{name:'MEI na prática',exact:true}).check();
-   await dlg.getByRole('button',{name:'Continuar'}).click();
-   await dlg.locator('input[type=radio][value="'+formato+'"]').check();
-   await dlg.getByRole('button',{name:'Continuar'}).click();
+   await dlg.getByRole('heading',{name:'Qual é o seu momento hoje?'}).waitFor();
+   assert.equal(await dlg.getByRole('button',{name:'Continuar',exact:true}).count(),0);
+   await dlg.getByRole('button',{name:'Estudante de Ciências Contábeis'}).press('Enter');
+   if(!tema){
+    await dlg.getByRole('heading',{name:'Qual tema você quer trabalhar?'}).waitFor();
+    await dlg.getByRole('button',{name:/Módulo 02: MEI na prática/}).click();
+   }
+   if(!preFormato){
+    await dlg.getByRole('heading',{name:'Quantos encontros você quer?'}).waitFor();
+    await dlg.getByRole('button',{name:new RegExp('^'+formato+' encontros?,')}).click();
+   }
+   await dlg.getByRole('heading',{name:'Para onde enviamos seu acesso?'}).waitFor();
    await dlg.getByRole('button',{name:'Voltar',exact:true}).click();
-   assert.equal(await dlg.locator('input[type=radio][value="'+formato+'"]').isChecked(),true);
-   await dlg.getByRole('button',{name:'Continuar'}).click();
+   assert.equal(await dlg.getByRole('button',{name:new RegExp('^'+formato+' encontros?,')}).getAttribute('aria-pressed'),'true');
+   if(tema){
+    await dlg.getByRole('button',{name:'Voltar',exact:true}).click();
+    assert.equal(await dlg.getByRole('button',{name:/Módulo 02: MEI na prática/}).getAttribute('aria-pressed'),'true');
+   }
+   await dlg.getByRole('button',{name:'Continuar',exact:true}).click();
+   await dlg.getByRole('heading',{name:'Para onde enviamos seu acesso?'}).waitFor();
    return dlg;
+  }
+  async function revisar(dlg,email){
+   await dlg.getByLabel('Nome completo',{exact:true}).fill('Pessoa Teste');
+   await dlg.getByLabel('E-mail',{exact:true}).fill(email);
+   await dlg.getByLabel('WhatsApp',{exact:true}).fill('(11) 90000-0000');
+   await dlg.getByRole('button',{name:'Revisar pedido'}).click();
+   await dlg.getByRole('heading',{name:'Confira seu pedido, Pessoa.'}).waitFor();
   }
   async function iniciar(p,email){
    const dlg=await quiz(p);
-   await dlg.getByLabel('Nome',{exact:true}).fill('Pessoa Teste');
-   await dlg.getByLabel(/E-mail fictício/).fill(email);
-   await dlg.getByLabel(/WhatsApp fictício/).fill('11900000000');
-   await dlg.getByRole('button',{name:'Ir para o checkout'}).click();
+   await revisar(dlg,email);
+   await dlg.getByRole('button',{name:'Ir para o pagamento'}).click();
    await p.waitForURL(url=>url.origin===prov&&url.pathname.startsWith('/simulador-infinitepay/'),{timeout:10000});
    return new URL(p.url()).pathname.split('/').at(-1);
   }
+
   const senhaAluno=randomBytes(16).toString('hex');
   const p=await browser.newPage();
   await p.route('**/*',r=>[app,institutional,prov].includes(new URL(r.request().url()).origin)?r.continue():r.abort());
@@ -102,22 +115,47 @@ const app='http://127.0.0.1:4288', institutional='http://127.0.0.1:4289', prov='
     await p.evaluate(()=>window.scrollTo(0,0));
     await p.screenshot({path:path.join(captures,'vsl-'+width+'.png')});
     await p.getByRole('button',{name:'Quero minha mentoria',exact:true}).first().press('Enter');
-    await p.getByRole('dialog').waitFor();
-    await p.screenshot({path:path.join(captures,'quiz-'+width+'.png')});
+    const dialog=p.getByRole('dialog');
+    await dialog.waitFor();
+    const caixa=await dialog.boundingBox();
+    if(width===390){assert.equal(caixa.width,width);assert.ok(caixa.y+caixa.height>=899)}
+    else assert.ok(Math.abs(caixa.x+caixa.width/2-width/2)<2);
+    await p.screenshot({path:path.join(captures,'quiz-passo1-'+width+'.png')});
     await p.keyboard.press('Escape');
-    await p.getByRole('dialog').waitFor({state:'hidden'});
+    await dialog.waitFor({state:'hidden'});
     const dlg=await quiz(p,{tema:'MEI na prática'});
-    assert.equal(await dlg.getByRole('button',{name:'Ir para o checkout'}).isVisible(),true);
-    await p.keyboard.press('Escape');
-    await p.locator('#formatos').getByRole('button',{name:/Treinamento específico/}).click();
-    await dlg.getByRole('radio',{name:'Estou estudando'}).check();
-    await dlg.getByRole('button',{name:'Continuar'}).click();
-    await dlg.getByRole('radio',{name:'MEI na prática'}).check();
-    await dlg.getByRole('button',{name:'Continuar'}).click();
-    assert.equal(await dlg.getByRole('radio',{name:'Treinamento específico'}).isChecked(),true);
+    await dlg.getByRole('button',{name:'Revisar pedido'}).click();
+    assert.equal(await dlg.getByRole('alert').count(),3);
+    assert.equal(await dlg.getByLabel('Nome completo').evaluate(e=>document.activeElement===e),true);
+    await revisar(dlg,'aluno@example.test');
+    await p.screenshot({path:path.join(captures,'quiz-resumo-'+width+'.png')});
+    await dlg.getByRole('button',{name:'Voltar',exact:true}).click();
+    assert.equal(await dlg.getByLabel('E-mail',{exact:true}).inputValue(),'aluno@example.test');
+    await dlg.getByRole('button',{name:'Fechar questionário'}).click();
+    await dialog.waitFor({state:'hidden'});
+    await quiz(p,{formato:2,preFormato:true});
     widths.push(width);
    }finally{await c.close()}
   }
+  const telefoneCurto=await browser.newContext({viewport:{width:390,height:540}});
+  try{
+   await telefoneCurto.route('**/*',r=>new URL(r.request().url()).origin===app?r.continue():r.abort());
+   const paginaCurta=await telefoneCurto.newPage();
+   await paginaCurta.goto(app+'/');
+   await paginaCurta.getByRole('button',{name:'Quero minha mentoria',exact:true}).first().click();
+   const folha=paginaCurta.getByRole('dialog');
+   const selecao=await folha.getByRole('button',{name:'Estudante de Ciências Contábeis'}).evaluate(e=>{
+    e.click();
+    return [e.getAttribute('aria-pressed'),document.querySelector('.q-row span').textContent];
+   });
+   assert.deepEqual(selecao,['false','Pergunta 1 de 3']);
+   await folha.getByRole('heading',{name:'Qual tema você quer trabalhar?'}).waitFor();
+   const ultimo=folha.getByRole('button',{name:'Ainda não sei, quero ajuda para escolher'});
+   await ultimo.scrollIntoViewIfNeeded();
+   assert.ok(await folha.locator('.q-body').evaluate(el=>el.scrollTop>0));
+   await paginaCurta.keyboard.press('Escape');
+   await folha.waitFor({state:'hidden'});
+  }finally{await telefoneCurto.close()}
   const consulta=(t,id)=>db.prepare('SELECT COUNT(*) AS n FROM '+t+' WHERE pedido=?').get(id).n;
   const convite=id=>db.prepare('SELECT caminho FROM emails_de_acesso_teste WHERE pedido=?').get(id)?.caminho;
   const compra=(id)=>db.prepare('SELECT * FROM pedidos WHERE id=?').get(id);
