@@ -1,14 +1,15 @@
+import { jornadaLocal } from './jornada-aditivo-local.mjs'
 import { createServer } from 'vite'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { capturaOrigem, criarCheckoutLocal } from './checkout-local.mjs'
+import { criarCheckoutLocal } from './checkout-local.mjs'
 
 const app = 'http://127.0.0.1:4288'
 const provedor = 'http://localhost:4288'
 for (const chave of Object.keys(process.env)) {
   if (chave.startsWith('VITE_')) delete process.env[chave]
 }
-const checkout = criarCheckoutLocal(process.env.GESCOMP_CHECKOUT_DB, '5500000000000')
+const checkout = criarCheckoutLocal(process.env.GESCOMP_CHECKOUT_DB)
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const html = (titulo, corpo) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow"><title>${titulo} · GESCOMP Ensina</title><style>body{margin:0;background:#003f4a;color:#003f4a;font:1rem/1.5 system-ui}main{max-width:34rem;margin:8vh auto;background:#fff6e8;padding:clamp(1rem,4vw,2rem);border-radius:14px}button,a{display:inline-block;margin:.35rem;padding:.65rem 1rem;border:0;border-radius:8px;background:#004950;color:#fff;font:inherit}button{cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid #bd5100;outline-offset:2px}</style><main><p>GESCOMP Ensina · Ambiente de teste</p><h1>${titulo}</h1>${corpo}</main></html>`
 const retorno = (id) => `${app}/compra/retorno/${id}`
@@ -22,8 +23,6 @@ const cookie = (req, nome) => (req.headers.cookie ?? '').split(';').map(v=>v.tri
 const setCookie = (nome, valor, path, maxAge) => `${nome}=${valor}; HttpOnly; SameSite=Lax; Path=${path}; Max-Age=${maxAge}`
 const esc = (value) => String(value).replace(/[&<>"']/g,s=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[s])
 const money = (centavos) => moeda.format(centavos / 100)
-const campo = (nome, label) => `<label>${label}<textarea name="${nome}" maxlength="300"></textarea></label>`
-const contato = (pedido) => `<a data-whatsapp-teste href="${esc(checkout.whatsapp(pedido))}">Agendar pelo WhatsApp</a>`
 const resumo = (pedido) => `<p>${esc(pedido.nome)} · ${money(pedido.centavos)}</p><p>Referência ${pedido.id.slice(0,8)}</p>`
 const limiteVideo = 12 * 1024 * 1024
 
@@ -139,6 +138,7 @@ async function formulario(req) {
   return new URLSearchParams(body)
 }
 
+const atenderJornada = jornadaLocal(checkout,{ html, resposta, formulario, esc, resumo, cookie, setCookie })
 async function atender(req, res, pathname) {
   const inicio = pathname === '/compra/iniciar'
   const simular = pathname.startsWith('/simulador-infinitepay/')
@@ -157,19 +157,21 @@ async function atender(req, res, pathname) {
   if (pathname === '/compra/midia' && req.method === 'GET') {
     const video = checkout.midia()
     if (!video) return resposta(res,404,'')
-    res.writeHead(200,{'content-type':video.tipo,'x-content-type-options':'nosniff','cache-control':'no-store'})
-    return res.end(video.bytes)
-  }
-  if (pathname === '/compra/dados' && req.method === 'POST') {
-    const form = await formulario(req)
-    const codigo = form?.get('formato')
-    const formato = checkout.precificar(codigo)
-    if (!formato) return resposta(res,400,html('Formato indisponível',''))
-    const utms = Object.entries(capturaOrigem(form)).map(([chave,valor])=>`<input type="hidden" name="${chave}" value="${esc(valor)}">`).join('')
-    return resposta(res,200,html('Seu pedido de teste',`<p>${esc(formato.nome)} · ${money(formato.centavos)}</p><form method="post" action="/compra/iniciar">
-      <input type="hidden" name="formato" value="${codigo}"><input type="hidden" name="visto" value="${formato.centavos}">${utms}
-      <label>E-mail fictício (.test) <input type="email" name="email" autocomplete="email" maxlength="160" required></label><button>Ir para o checkout</button>
-      </form>`))
+    const bytes = video.bytes
+    const headers = { 'content-type':video.tipo, 'x-content-type-options':'nosniff', 'cache-control':'no-store', 'accept-ranges':'bytes' }
+    const intervalo = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/)
+    if (req.headers.range) {
+      const inicio = intervalo?.[1] ? Number(intervalo[1]) : Math.max(0,bytes.length - Number(intervalo?.[2]))
+      const fim = intervalo?.[1] && intervalo[2] ? Math.min(Number(intervalo[2]),bytes.length-1) : bytes.length-1
+      if (!intervalo || !Number.isSafeInteger(inicio) || inicio > fim || inicio < 0) {
+        res.writeHead(416,{ 'content-range':`bytes */${bytes.length}` })
+        return res.end()
+      }
+      res.writeHead(206,{ ...headers,'content-length':fim-inicio+1,'content-range':`bytes ${inicio}-${fim}/${bytes.length}` })
+      return res.end(bytes.subarray(inicio,fim+1))
+    }
+    res.writeHead(200,{ ...headers,'content-length':bytes.length })
+    return res.end(bytes)
   }
   if (inicio && req.method === 'POST') {
     const form = await formulario(req)
@@ -177,26 +179,12 @@ async function atender(req, res, pathname) {
       return resposta(res,409,html('Revise o preço atual','<a href="/#formatos">Voltar aos formatos</a>'))
     }
     const pedido = form && checkout.iniciar(form)
-    if (pedido) return resposta(res,303,'',`${provedor}/simulador-infinitepay/${pedido.id}`,
-      setCookie('pedido_teste',pedido.id,'/compra',172800))
-    return resposta(res,400,html('Informe um e-mail fictício .test','<a href="/#formatos">Voltar aos formatos</a>'))
+    if (pedido) return resposta(res,303,'',`${provedor}/simulador-infinitepay/${pedido.id}`)
+    return resposta(res,400,html('Revise o tema, o formato e os dados fictícios','<a href="/#formatos">Voltar aos formatos</a>'))
   }
   const id = pathname.split('/').at(-1)
-  if (pathname.startsWith('/compra/recibo/')) {
-    const pedido = /^[a-f0-9]{64}$/.test(id) && checkout.recibo(id)
-    if (!pedido || pedido.estado !== 'confirmado') return resposta(res,404,html('Link indisponível ou expirado',''))
-    if (req.method === 'POST') {
-      const form = await formulario(req)
-      if (!form) return resposta(res,400,'')
-      checkout.salvarPerguntas(pedido,form)
-      return resposta(res,303,'',pathname)
-    }
-    if (req.method !== 'GET') return resposta(res,405,'')
-    return resposta(res,200,html('Pagamento confirmado no teste',`${resumo(pedido)}${contato(pedido)}
-      <p>O horário será confirmado pela equipe.</p><h2>Conte um pouco sobre você, se quiser</h2>
-      <form method="post">${campo('objetivo','Objetivo ou dúvida')}${campo('momento','Momento profissional')}${campo('horario','Preferência de horário')}
-      <button>Salvar respostas opcionais</button></form>`))
-  }
+  const jornada = await atenderJornada(req,res,pathname)
+  if (jornada !== false) return jornada
   if (!(simular || pathname.startsWith('/compra/retorno/')) ||
       !idValido.test(id) || !checkout.buscar(id)) {
     return resposta(res, 404, html('Pedido não encontrado', ''))
@@ -210,20 +198,18 @@ async function atender(req, res, pathname) {
     return resposta(res, 303, '', retorno(id))
   }
   if (req.method !== 'GET') return resposta(res, 405, '')
-  const pedido = simular ? checkout.buscar(id) : checkout.confirmar(id)
+  const pedido = checkout.buscar(id)
   if (simular) {
     const controles = [['confirmado','Aprovar teste'],['pendente','Manter pendente'],['falhou','Simular falha']]
       .map(([estado, rotulo]) => `<button name="estado" value="${estado}">${rotulo}</button>`).join('')
     return resposta(res, 200, html('Checkout simulado', `<p>${moeda.format(pedido.centavos / 100)}</p><p>Use um resultado de teste. Nenhuma cobrança será criada.</p><form method="post">${controles}</form>`))
   }
   if (pedido.estado === 'confirmado') {
-    const caminho = cookie(req,'pedido_teste') === pedido.id && checkout.caminhoRecibo(pedido.id)
-    if (caminho && checkout.recibo(caminho.split('/').at(-1))) return resposta(res,303,'',caminho)
-    return resposta(res,200,html('Pagamento confirmado no teste','<p>Consulte o link de acesso na caixa de e-mail simulada.</p>'))
+    return resposta(res,200,html('Pagamento confirmado. Confira seu e-mail para criar sua conta','<p>O convite é entregue pela caixa de e-mail simulada.</p><ol><li>Pagamento confirmado.</li><li>Crie sua conta ou entre usando o convite.</li><li>Com acesso válido, combine o horário com a Gabriela.</li></ol>'))
   }
   const falhou = pedido.estado === 'falhou'
-  return resposta(res, 200, html(falhou ? 'Pagamento não concluído' : 'Pagamento pendente',
-    `<p>${falhou ? 'A simulação retornou uma falha.' : 'Volte a esta página para consultar a confirmação.'}</p><a href="/#formatos">Voltar aos formatos</a>`))
+  return resposta(res, 200, html(falhou ? 'Pagamento não concluído' : 'Aguardando confirmação do pagamento',
+    `<p>${falhou ? 'A simulação retornou uma falha.' : 'Depois de confirmado, enviaremos o link de acesso por e-mail.'}</p><a href="/#formatos">Voltar aos formatos</a>`))
 }
 
 const vite = await createServer({

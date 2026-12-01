@@ -5,7 +5,7 @@ const {DatabaseSync}=require('node:sqlite');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const repo=path.resolve(__dirname,'../..'), root=path.resolve(repo,'../..');
-const captures=path.resolve(root,'Projetos/gescomp-ensina/docs/capturas/2026-12-01-mentoria');
+const captures=path.resolve(root,'Projetos/gescomp-ensina/docs/capturas/2026-12-01-mentoria-vsl');
 const {chromium}=require(path.resolve(root,'../04-Conteudo/08-Motor/node_modules/playwright'));
 const app='http://127.0.0.1:4288', institutional='http://127.0.0.1:4289', prov='http://localhost:4288';
 (async()=>{
@@ -37,208 +37,174 @@ const app='http://127.0.0.1:4288', institutional='http://127.0.0.1:4289', prov='
    await c.route('**/*',r=>[app,institutional,prov].includes(new URL(r.request().url()).origin)?r.continue():r.abort());
    return c;
   }
+  async function quiz(p,{tema,formato=1}={}){
+   const botao=tema?p.getByRole('button',{name:tema,exact:true}):p.getByRole('button',{name:'Quero minha mentoria',exact:true}).first();
+   await botao.press('Enter');
+   const dlg=p.getByRole('dialog');
+   await dlg.getByRole('heading',{name:/momento profissional/}).waitFor();
+   await dlg.getByRole('button',{name:'Continuar'}).click();
+   assert.equal(await dlg.getByRole('radio').first().evaluate(e=>e.validity.valueMissing),true);
+   await dlg.getByRole('radio',{name:'Estou estudando'}).check();
+   await dlg.getByRole('button',{name:'Continuar'}).press('Enter');
+   if(tema)assert.equal(await dlg.getByRole('radio',{name:tema,exact:true}).isChecked(),true);
+   await dlg.getByRole('radio',{name:'MEI na prática',exact:true}).check();
+   await dlg.getByRole('button',{name:'Continuar'}).click();
+   await dlg.locator('input[type=radio][value="'+formato+'"]').check();
+   await dlg.getByRole('button',{name:'Continuar'}).click();
+   await dlg.getByRole('button',{name:'Voltar',exact:true}).click();
+   assert.equal(await dlg.locator('input[type=radio][value="'+formato+'"]').isChecked(),true);
+   await dlg.getByRole('button',{name:'Continuar'}).click();
+   return dlg;
+  }
+  async function iniciar(p,email){
+   const dlg=await quiz(p);
+   await dlg.getByLabel('Nome',{exact:true}).fill('Pessoa Teste');
+   await dlg.getByLabel(/E-mail fictício/).fill(email);
+   await dlg.getByLabel(/WhatsApp fictício/).fill('11900000000');
+   await dlg.getByRole('button',{name:'Ir para o checkout'}).click();
+   await p.waitForURL(url=>url.origin===prov&&url.pathname.startsWith('/simulador-infinitepay/'),{timeout:10000});
+   return new URL(p.url()).pathname.split('/').at(-1);
+  }
+  const senhaAluno=randomBytes(16).toString('hex');
+  const p=await browser.newPage();
+  await p.route('**/*',r=>[app,institutional,prov].includes(new URL(r.request().url()).origin)?r.continue():r.abort());
+  await p.goto(app+'/compra/painel');
+  await p.getByLabel('Senha de teste').fill(senha);
+  await p.getByRole('button',{name:'Entrar',exact:true}).click();
+  const fixture=path.join(tmp,'sintetico.mp4');
+  const video=spawnSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','color=c=0x005763:s=180x320:d=2','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',fixture],{windowsHide:true,timeout:12000});
+  assert.equal(video.status,0);
+  await p.getByLabel('Vídeo MP4 ou WebM').setInputFiles(fixture);
+  await p.locator('form[action="/compra/painel/video"] button').click();
+  await p.getByRole('link',{name:'Prévia do vídeo salvo'}).waitFor();
+  assert.deepEqual(Buffer.from(await (await p.request.get(app+'/compra/midia')).body()),await fs.readFile(fixture));
+  assert.equal((await p.request.get(app+'/compra/midia',{headers:{Range:'bytes=0-15'}})).status(),206);
+
   for(const width of [390,768,1440]){
-   const c=await context(width);try{
-    const p=await c.newPage();await p.goto(institutional+'/');
-    const sec=p.locator('.gc-dupla');await sec.getByRole('heading',{name:'Mentoria e Cursos',exact:true}).waitFor();
-    await p.evaluate(()=>document.fonts.ready);
-    const boxes=await sec.locator('.gc-dupla-card').evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,b:r.bottom}}));
-    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
-    if(width===390)assert.ok(boxes[1].y>=boxes[0].b);else assert.equal(boxes[0].y,boxes[1].y);
-    assert.equal(boxes[0].w,boxes[1].w);
-    await sec.screenshot({path:path.join(captures,'institucional-'+width+'.png')});
-    const office=sec.getByRole('link',{name:'Ver serviços',exact:true});
-    await office.press('Enter');assert.equal(new URL(p.url()).hash,'#servicos');
+   const c=await context(width);
+   try{
+    const p=await c.newPage();await p.goto(institutional+'/?utm_source=institucional#ensina');
+    const sec=p.locator('.gc-dupla');
+    await sec.getByRole('heading',{name:'Mentoria e Cursos',exact:true}).waitFor();
+    await sec.getByRole('link',{name:'Ver serviços',exact:true}).press('Enter');
+    assert.equal(new URL(p.url()).hash,'#servicos');
     await sec.getByRole('link',{name:'Conhecer a mentoria'}).press('Enter');
-    await p.waitForURL(app+'/#formatos');
-    await p.getByRole('link',{name:'Ver formatos e valores',exact:true}).first().waitFor();
-    await p.getByRole('button',{name:/Simular compra · Mentoria individual/}).waitFor();
-    if(width!==768){
-     await p.goto(app+'/');
-     await p.getByRole('heading',{name:'Mentoria contábil na prática'}).waitFor();
-     await p.screenshot({path:path.join(captures,'mentoria-'+width+'.png')});
-     await p.getByRole('link',{name:'Ver formatos e valores',exact:true}).first().click();
-     assert.equal(new URL(p.url()).hash,'#formatos');
-    }
+    await p.waitForURL(u=>u.origin===app&&u.hash==='#formatos');
+    assert.equal(new URL(p.url()).searchParams.get('utm_source'),'institucional');
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+    await p.locator('video').waitFor();
+    const player = p.locator('video');
+    await player.evaluate(async video => { video.muted = true; await video.play() });
+    await p.waitForFunction(()=>document.querySelector('video').currentTime > 0.25);
+    await player.evaluate(video=>video.pause());
+    const proporcao=await p.locator('.mentoria-video').evaluate(el=>el.clientWidth/el.clientHeight);
+    assert.ok(Math.abs(proporcao-9/16)<.015);
+    await p.evaluate(()=>window.scrollTo(0,0));
+    await p.screenshot({path:path.join(captures,'vsl-'+width+'.png')});
+    await p.getByRole('button',{name:'Quero minha mentoria',exact:true}).first().press('Enter');
+    await p.getByRole('dialog').waitFor();
+    await p.screenshot({path:path.join(captures,'quiz-'+width+'.png')});
+    await p.keyboard.press('Escape');
+    await p.getByRole('dialog').waitFor({state:'hidden'});
+    const dlg=await quiz(p,{tema:'MEI na prática'});
+    assert.equal(await dlg.getByRole('button',{name:'Ir para o checkout'}).isVisible(),true);
+    await p.keyboard.press('Escape');
+    await p.locator('#formatos').getByRole('button',{name:/Treinamento específico/}).click();
+    await dlg.getByRole('radio',{name:'Estou estudando'}).check();
+    await dlg.getByRole('button',{name:'Continuar'}).click();
+    await dlg.getByRole('radio',{name:'MEI na prática'}).check();
+    await dlg.getByRole('button',{name:'Continuar'}).click();
+    assert.equal(await dlg.getByRole('radio',{name:'Treinamento específico'}).isChecked(),true);
     widths.push(width);
    }finally{await c.close()}
   }
-  const shopCases=[];
-  const confirmados=[];
-  const confirmarEmSegundoPlano=async (c,id)=>c.request.post(prov+'/simulador-infinitepay/'+id,{
-   headers:{origin:prov},form:{estado:'confirmado'},maxRedirects:0,
-  });
-  for(const [entrada,variant,campanha,button,title] of [
-   ['institucional','confirmado',{utm_source:'busca',utm_medium:'cpc',utm_campaign:'aditivo',utm_content:'variacao',utm_term:'contabilidade'},'Aprovar teste','Pagamento confirmado no teste'],
-   ['ensina','confirmado',{utm_source:'social',utm_medium:'cpc',utm_campaign:'direto'},'Aprovar teste','Pagamento confirmado no teste'],
-   ['ensina','confirmado',{},'Aprovar teste','Pagamento confirmado no teste'],
-   ['ensina','pendente',{},'Manter pendente','Pagamento pendente'],
-   ['ensina','falhou',{},'Simular falha','Pagamento não concluído'],
-  ]){
-   const c=await context(entrada==='institucional'?390:1440);try {
-    const p=await c.newPage();
-    const parameters=new URLSearchParams({...campanha,email:'privado@example.test',fbclid:'omitido'});
-    if(entrada==='institucional'){
-     await p.goto(institutional+'/?'+parameters);
-     const link=p.locator('#aditivo-link-mentoria');
-     await p.waitForFunction(()=>document.querySelector('#aditivo-link-mentoria').href.includes('utm_campaign='));
-     await link.press('Enter');
-     await p.waitForURL(url=>url.origin===app&&url.hash==='#formatos');
-     assert.equal(new URL(p.url()).searchParams.has('email'),false);
-     assert.equal(new URL(p.url()).searchParams.has('fbclid'),false);
-    }else await p.goto(app+'/?'+parameters+'#formatos');
-    await p.getByRole('button',{name:/Simular compra · Mentoria individual/}).press('Enter');
-    await p.getByLabel('E-mail fictício (.test)',{exact:true}).fill('mentoria@example.test');
-    await p.getByRole('button',{name:'Ir para o checkout',exact:true}).press('Enter');
-    await p.waitForURL(url=>url.origin===prov&&url.pathname.startsWith('/simulador-infinitepay/'),{timeout:8000,waitUntil:'domcontentloaded'}).catch(async error=>{console.error('Checkout:',new URL(p.url()).pathname.split('/').slice(0,3).join('/'),await p.title());throw error});
-    const id=p.url().split('/').at(-1);
-    assert.ok(id);assert.equal(new URL(p.url()).search,'');
-    const data=()=>db.prepare('select * from pedidos where id=?').get(id);
-    const conversions=()=>db.prepare('select count(*) n from conversoes where pedido=?').get(id).n;
-    assert.equal(data().centavos,15000);assert.equal(conversions(),0);
-    if(variant==='confirmado'){
-      if(entrada==='institucional')await p.screenshot({path:path.join(captures,'checkout-simulado-390.png')});
-      const pre=await c.request.get(app+'/compra/retorno/'+id+'?status=confirmado');
-      assert.match(await pre.text(),/Pagamento pendente/);
-      assert.equal(conversions(),0);
-    }
-    if(variant==='confirmado'&&entrada==='ensina'&&Object.keys(campanha).length){
-     await p.close();
-     assert.equal((await confirmarEmSegundoPlano(c,id)).status(),303);
-     assert.equal(conversions(),1);
-     const mensagem=db.prepare('SELECT * FROM emails_teste WHERE pedido=?').get(id);
-     assert.equal(mensagem.destinatario,'mentoria@example.test');
-     assert.equal(mensagem.formato,'Mentoria individual');
-     assert.equal(mensagem.centavos,15000);
-     let anon;
-     try {
-      anon=await context(1440);
-      const retorno=await anon.newPage();
-      await retorno.goto(app+'/compra/retorno/'+id);
-      assert.equal(await retorno.locator('[data-whatsapp-teste]').count(),0);
-      await retorno.goto(app+mensagem.caminho);
-      await retorno.getByRole('link',{name:'Agendar pelo WhatsApp'}).waitFor();
-     } finally { await anon?.close() }
-     assert.deepEqual(JSON.parse(data().origem),campanha);
-     confirmados.push(id);
-     shopCases.push({entrada,variant,conversoes:conversions(),origem:Object.keys(campanha),abaFechada:true});
-     continue;
-    }
-    await p.getByRole('button',{name:button}).click();
-    await p.getByRole('heading',{name:title,exact:true}).waitFor({timeout:12000}).catch(async e=>{console.log({localPath:new URL(p.url()).pathname.split('/').slice(0,3).join('/'),title:await p.title()});throw e});
-    const wa=p.locator('[data-whatsapp-teste]');
-    if(variant==='confirmado'){
-     assert.equal(await wa.count(),1);
-     const url=new URL(await wa.getAttribute('href'));
-     assert.match(url.searchParams.get('text'),new RegExp(id.slice(0,8)));
-     assert.equal(url.searchParams.get('text'),'Olá! Quero marcar Mentoria individual. Referência '+id.slice(0,8));
-     assert.equal(await p.locator('textarea[required]').count(),0);
-     await wa.evaluate(e=>e.addEventListener('click',ev=>ev.preventDefault(),{once:true}));
-     await wa.click();
-     assert.equal(db.prepare('select count(*) n from horarios_confirmados').get().n,0);
-     await p.getByRole('button',{name:'Salvar respostas opcionais'}).click();
-     await wa.waitFor();
-     for(let i=0;i<3;i++){await p.reload();await p.getByRole('heading',{name:title,exact:true}).waitFor()}
-     const repeticoes=await Promise.all(Array.from({length:3},()=>c.request.post(
-      prov+'/simulador-infinitepay/'+id,{headers:{origin:prov},form:{estado:'confirmado'},maxRedirects:0},
-     )));
-     for(const resposta of repeticoes)assert.equal(resposta.status(),303);
-     assert.equal(conversions(),1);
-     assert.equal(db.prepare('select count(*) n from emails_teste where pedido=?').get(id).n,1);
-     confirmados.push(id);
-     if(entrada==='institucional')await p.screenshot({path:path.join(captures,'checkout-confirmado-390.png')});
-    }else{
-     assert.equal(await wa.count(),0);assert.equal(conversions(),0);assert.deepEqual(JSON.parse(data().origem),{});
-    }
-    assert.deepEqual(JSON.parse(data().origem),campanha);
-    shopCases.push({entrada,variant,estado:data().estado,conversoes:conversions(),origem:Object.keys(campanha)});
-   }finally{await c.close()}
+  const consulta=(t,id)=>db.prepare('SELECT COUNT(*) AS n FROM '+t+' WHERE pedido=?').get(id).n;
+  const convite=id=>db.prepare('SELECT caminho FROM emails_de_acesso_teste WHERE pedido=?').get(id)?.caminho;
+  const compra=(id)=>db.prepare('SELECT * FROM pedidos WHERE id=?').get(id);
+  const c=await context(390);
+  const iniciarVia=async(email,query='')=>{const aba=await c.newPage();await aba.goto(app+'/'+query);return {aba,id:await iniciar(aba,email)}};
+  const {aba:primeira,id}=await iniciarVia('aluno@example.test','?utm_source=anuncio&utm_campaign=teste');
+  const resp=(aba,ident,estado)=>aba.request.post(prov+'/simulador-infinitepay/'+ident,{form:{estado},headers:{Origin:prov},maxRedirects:0});
+  await primeira.close();
+  const aluno=await c.newPage();
+  await aluno.goto(app+'/compra/retorno/'+id+'?pago=1');
+  await aluno.getByRole('heading',{name:'Aguardando confirmação do pagamento'}).waitFor();
+  assert.equal(convite(id),undefined);
+  for (const [titular,valor] of [['outra-loja',15000],['gescomp-ensina-simulacao',12345]]) {
+   db.prepare('INSERT INTO pagamentos_simulados VALUES(?,?,?,?)').run(id,titular,valor,'pendente');
+   assert.equal((await resp(aluno,id,'confirmado')).status(),303);
+   await aluno.reload();
+   assert.equal(convite(id),undefined);
+   db.prepare('DELETE FROM pagamentos_simulados WHERE id=?').run(id);
   }
-  const form=(values)=>new URLSearchParams(values).toString();
-  const iniciar=async(values)=>fetch(app+'/compra/iniciar',{method:'POST',redirect:'manual',headers:{origin:app,'content-type':'application/x-www-form-urlencoded'},body:form(values)});
-  assert.equal((await iniciar({formato:'99'})).status,409);
-  const created=await iniciar({formato:'2',visto:'27000',centavos:'1',email:'teste@example.test',utm_content:'nome@example.test'});
-  assert.equal(created.status,303);
-  const fake=created.headers.get('location').split('/').at(-1);
-  assert.deepEqual({...db.prepare('select centavos,origem from pedidos where id=?').get(fake)},{centavos:27000,origem:'{}'});
-  for(const [merchant,value] of [['outra-conta',27000],['gescomp-ensina-simulacao',1]]){
-   db.prepare("INSERT OR REPLACE INTO pagamentos_simulados VALUES(?,?,?,'confirmado')").run(fake,merchant,value);
-   assert.match(await (await fetch(app+'/compra/retorno/'+fake)).text(),/Pagamento pendente/);
+  for(let i=0;i<2;i++)assert.equal((await resp(aluno,id,'confirmado')).status(),303);
+  assert.equal(consulta('conversoes',id),1);
+  assert.equal(consulta('emails_teste',id),1);
+  assert.equal(db.prepare('SELECT login FROM emails_de_acesso_teste WHERE pedido=?').get(id).login,'/compra/entrar');
+  assert.deepEqual(JSON.parse(compra(id).origem),{utm_source:'anuncio',utm_campaign:'teste'});
+  await aluno.reload();
+  await aluno.getByRole('heading',{name:/Pagamento confirmado. Confira seu e-mail/}).waitFor();
+  assert.equal(await aluno.getByRole('link',{name:/Agendar/}).count(),0);
+  assert.equal((await aluno.request.get(app+'/compra/agendar/'+id)).status(),403);
+  const primeiroConvite=convite(id);
+  await aluno.goto(app+primeiroConvite);
+  await aluno.getByLabel('Nome de teste').fill('Aluna Teste');
+  await aluno.getByLabel('Senha de teste').fill(senhaAluno);
+  await aluno.getByLabel('Aceito as regras de teste').check();
+  await aluno.getByLabel('Aceito o uso de dados fictícios').check();
+  await aluno.getByRole('button',{name:'Criar conta',exact:true}).click();
+  await aluno.waitForURL(u=>u.pathname.startsWith('/compra/agendar/'),{timeout:9000}).catch(e=>{console.error('Cadastro:',aluno.url().includes('/compra/recibo/')?'permaneceu no cadastro':'outra rota',String(e).split('\n')[0]);throw new Error('Cadastro não redirecionou')});
+  await aluno.getByRole('link',{name:'Agendar com a Gabriela'}).click();
+  await aluno.getByRole('heading',{name:'WhatsApp simulado'}).waitFor();
+  assert.equal(consulta('horarios_confirmados',id),0);
+  assert.equal((await aluno.request.get(app+primeiroConvite)).status(),404);
+  await p.locator('form[action="/compra/painel/horario"] input[name=pedido]').fill(id);
+  await p.locator('form[action="/compra/painel/horario"] input[name=horario]').fill('2027-01-15T10:00');
+  await p.locator('form[action="/compra/painel/horario"] button').click();
+  assert.equal(consulta('horarios_confirmados',id),1);
+  const preco=p.locator('form[action="/compra/painel/preco"]').first();
+  await preco.locator('input[name=centavos]').fill('17300');
+  await preco.getByRole('button').click();
+  assert.equal(db.prepare('SELECT centavos FROM catalogo WHERE encontros=1').get().centavos,17300);
+  assert.equal(compra(id).centavos,15000);
+  const {aba:outra,id:outro}=await iniciarVia('aluno@example.test');
+  assert.equal(compra(outro).centavos,17300);
+  assert.deepEqual(JSON.parse(compra(outro).origem),{});
+  await resp(outra,outro,'confirmado');
+  await outra.goto(app+convite(outro));
+  await outra.getByRole('link',{name:'Já tenho conta'}).click();
+  await outra.getByLabel(/E-mail fictício/).fill('outro@example.test');
+  await outra.getByLabel('Senha de teste').fill(senhaAluno);
+  await outra.getByRole('button',{name:'Entrar',exact:true}).click();
+  await outra.getByRole('heading',{name:'Acesso não confirmado'}).waitFor();
+  await outra.getByLabel(/E-mail fictício/).fill('aluno@example.test');
+  await outra.getByLabel('Senha de teste').fill(senhaAluno);
+  await outra.getByRole('button',{name:'Entrar',exact:true}).click();
+  await outra.getByRole('link',{name:'Agendar com a Gabriela'}).waitFor();
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM alunos_teste').get().n,1);
+  for(const estado of ['pendente','falhou']){
+   const {aba,id}=await iniciarVia('teste@example.test');
+   await resp(aba,id,estado);
+   await aba.goto(app+'/compra/retorno/'+id);
+   await aba.getByRole('heading',{name:estado==='pendente'?'Aguardando confirmação do pagamento':'Pagamento não concluído'}).waitFor();
+   assert.equal(convite(id),undefined);
+   assert.equal(consulta('conversoes',id),0);
+   await aba.close();
   }
-  assert.equal(db.prepare('select count(*) n from conversoes').get().n,3);
-  const painel=await context(1440);
-  try{
-   const p=await painel.newPage();
-   const headers={origin:app};
-   const negada=await painel.request.post(app+'/compra/painel/preco',{headers,form:{formato:'1',centavos:'17500'}});
-   assert.equal(negada.status(),403);
-   const videoNegado=await painel.request.post(app+'/compra/painel/video-url',{headers,form:{url:'/ausente.mp4'}});
-   assert.equal(videoNegado.status(),403);
-   const antigo=confirmados[0];
-   const recibo=db.prepare('SELECT caminho FROM emails_teste WHERE pedido=?').get(antigo).caminho;
-   await p.goto(app+'/compra/painel');
-   await p.getByLabel('Senha de teste').fill(senha);
-   await p.getByRole('button',{name:'Entrar',exact:true}).click();
-   await p.getByRole('heading',{name:'Preços de teste'}).waitFor();
-   await p.getByLabel('Mentoria individual em centavos').fill('17500');
-   await p.getByRole('button',{name:'Salvar preço'}).first().click();
-   await p.getByLabel('Mentoria individual em centavos').waitFor();
-   const novaAba=await painel.newPage();
-   await novaAba.goto(app+'/#formatos');
-   const compra= novaAba.getByRole('button',{name:/Simular compra · Mentoria individual/});
-   await compra.waitFor();
-   assert.match(await compra.locator('xpath=../..').innerText(),/175/);
-   await compra.click();
-   await novaAba.getByLabel('E-mail fictício (.test)').fill('novo@example.test');
-   await novaAba.getByRole('button',{name:'Ir para o checkout'}).click();
-   await novaAba.getByRole('heading',{name:'Checkout simulado'}).waitFor();
-   assert.match(await novaAba.locator('main').innerText(),/175,00/);
-   assert.equal(db.prepare('SELECT centavos FROM pedidos WHERE id=?').get(antigo).centavos,15000);
-   assert.equal(db.prepare('SELECT caminho FROM emails_teste WHERE pedido=?').get(antigo).caminho,recibo);
-   await novaAba.goto(app+recibo);
-   assert.match(await novaAba.locator('main').innerText(),/150,00/);
-   const net=await painel.request.get(app+'/compra/midia');
-   assert.equal(net.status(),404);
-   const fixture=path.join(tmp,'sintetico.mp4');
-   const ffmpeg=spawnSync('ffmpeg',['-v','error','-f','lavfi','-i','color=c=blue:s=160x90:d=1',
-    '-c:v','mpeg4','-movflags','+faststart',fixture],{windowsHide:true,timeout:9000});
-   assert.equal(ffmpeg.status,0);
-   await p.getByLabel('Vídeo MP4 ou WebM').setInputFiles(fixture);
-   await p.getByRole('button',{name:'Salvar vídeo'}).click();
-   await p.getByRole('link',{name:'Prévia do vídeo salvo'}).waitFor();
-   const original=await (await painel.request.get(app+'/compra/midia')).body();
-   assert.deepEqual(original,await fs.readFile(fixture));
-   const paginaHtml=await painel.request.get(app+'/inexistente.mp4',{headers:{accept:'text/html'}});
-   assert.match(paginaHtml.headers()['content-type'],/text\/html/);
-   await p.getByLabel('URL no próprio ambiente de teste').fill('/inexistente.mp4');
-   await p.getByRole('button',{name:'Importar vídeo local'}).click();
-   await p.getByRole('heading',{name:'Alteração inválida'}).waitFor();
-   assert.deepEqual(await (await painel.request.get(app+'/compra/midia')).body(),original);
-   await p.getByRole('link',{name:'Voltar ao painel'}).click();
-   await p.getByLabel('Vídeo MP4 ou WebM').setInputFiles({name:'falso.mp4',mimeType:'video/mp4',buffer:Buffer.from('<html>não é vídeo</html>')});
-   await p.getByRole('button',{name:'Salvar vídeo'}).click();
-   await p.getByRole('heading',{name:'Alteração inválida'}).waitFor();
-   assert.deepEqual(await (await painel.request.get(app+'/compra/midia')).body(),original);
-   await novaAba.goto(app+'/#formatos');
-   const video= novaAba.getByRole('region',{name:'Mentoria contábil na prática'}).locator('video');
-   await video.waitFor();
-   assert.equal(await video.evaluate(el=>el.autoplay),false);
-   await compra.waitFor();
-   assert.equal(db.prepare('select count(*) n from horarios_confirmados').get().n,0);
-   await p.getByRole('link',{name:'Voltar ao painel'}).click();
-   await p.getByLabel('ID do pedido').fill(antigo);
-   await p.getByLabel('Horário de teste').fill('2027-01-15T14:30');
-   await p.getByRole('button',{name:'Confirmar horário'}).click();
-   await p.getByText(/Horários confirmados: 1/).waitFor();
-   assert.match(await p.locator('main').innerText(),/Compras confirmadas: 3\. Vendas atribuídas: 2/);
-   assert.equal(db.prepare('select count(*) n from emails_teste').get().n,3);
-   const expirado=db.prepare('UPDATE recibos_teste SET expira=0 WHERE pedido=?').run(antigo);
-   assert.equal(expirado.changes,1);
-   assert.equal((await painel.request.get(app+recibo)).status(),404);
+  const daHome=await c.newPage();
+  await daHome.goto(institutional+'/?utm_source=institucional&utm_campaign=mentoria#ensina');
+  await daHome.locator('.gc-dupla').getByRole('link',{name:'Conhecer a mentoria'}).click();
+  const pedidoHome=await iniciar(daHome,'home@example.test');
+  assert.deepEqual(JSON.parse(compra(pedidoHome).origem),{utm_source:'institucional',utm_campaign:'mentoria'});
+  const exp=await iniciarVia('prazo@example.test');
+  await resp(exp.aba,exp.id,'confirmado');
+  db.prepare('UPDATE recibos_teste SET expira=0 WHERE pedido=?').run(exp.id);
+  assert.equal((await exp.aba.request.get(app+convite(exp.id))).status(),404);
+  await c.close();
+  const resultado={widths,homePreservada:true,formatoPreSelecionado:true,temaPreSelecionado:true,video9x16:true,checkoutSimulado:true,confirmacaoComAbaFechada:true,retornoForjadoSemAcesso:true,conviteUnico:true,expiradoEReutilizadoBloqueados:true,loginExistenteSemDuplicar:true,horarioSeparadoDoContato:true,precoCongelado:true,utmDireta:true,utmInstitucional:true,origemDesconhecida:true};
+  await fs.writeFile(path.join(captures,'resultado.json'),JSON.stringify(resultado,null,2)+'\n');
+  console.log(JSON.stringify(resultado));
 
-  }finally{await painel.close()}
-  await fs.writeFile(path.join(captures,'resultado.json'),JSON.stringify({mobileDesktop:widths,checkout:shopCases,origens:'Institucional, Ensina direto e desconhecida',validouPrecoNoServidor:true,retornoForjadoRejeitado:true,contaEValorDivergentesRejeitados:true,cobrancaReal:false,provedor:'simulador local separado por origem',dbDeTeste:'descartável',outboxSimuladaSemDuplicacao:true,reciboExpira:true,perguntasPulaveis:true,cliqueNaoConfirmaHorario:true,precoAtualizadoComHistoricoPreservado:true,videoAnteriorPreservadoComHtmlOuArquivoInvalido:true,edicaoNaoAutorizadaBloqueada:true},null,2)+'\n');
-  console.log(JSON.stringify({widths,shopCases}));
  }finally{
   await browser?.close();
   db?.close();

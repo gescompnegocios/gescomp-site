@@ -1,6 +1,10 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { gerarToken } from '../../supabase/functions/_shared/token-convite.ts'
+import { MODULOS, TEMAS_COMPLEMENTARES } from '../src/config/modulos.ts'
+import { criarAcessoLocal } from './acesso-aditivo-local.mjs'
+import { createHash, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 
+const temas = new Set([...MODULOS,...TEMAS_COMPLEMENTARES].map(tema => tema.titulo))
 const loja = 'gescomp-ensina-simulacao'
 const utms = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']
 const estados = new Set(['pendente', 'confirmado', 'falhou'])
@@ -21,10 +25,7 @@ export function capturaOrigem(formulario) {
   return origem
 }
 
-export function criarCheckoutLocal(arquivo = ':memory:', whatsappDeTeste = '') {
-  if (whatsappDeTeste && !/^5500\d{9}$/.test(whatsappDeTeste)) {
-    throw new Error('Use somente o destino fictício com DDD 00 na simulação.')
-  }
+export function criarCheckoutLocal(arquivo = ':memory:') {
   const db = new DatabaseSync(arquivo)
   db.exec(`
     PRAGMA foreign_keys=ON;
@@ -56,8 +57,10 @@ export function criarCheckoutLocal(arquivo = ':memory:', whatsappDeTeste = '') {
       pedido TEXT PRIMARY KEY REFERENCES pedidos(id), destinatario TEXT NOT NULL, formato TEXT NOT NULL,
       centavos INTEGER NOT NULL, caminho TEXT NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS perguntas_teste (
-      pedido TEXT PRIMARY KEY REFERENCES pedidos(id), objetivo TEXT, momento TEXT, horario TEXT
+    CREATE VIEW IF NOT EXISTS emails_de_acesso_teste AS
+      SELECT *, '/compra/entrar' AS login FROM emails_teste;
+    CREATE TABLE IF NOT EXISTS quiz_compra_teste (
+      pedido TEXT PRIMARY KEY REFERENCES pedidos(id), nome TEXT NOT NULL, whatsapp TEXT NOT NULL, momento TEXT NOT NULL, tema TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS horarios_confirmados (
       pedido TEXT PRIMARY KEY REFERENCES conversoes(pedido), horario TEXT NOT NULL
@@ -68,11 +71,10 @@ export function criarCheckoutLocal(arquivo = ':memory:', whatsappDeTeste = '') {
   const conferir = db.prepare('SELECT * FROM pagamentos_simulados WHERE id=?')
   const atualizar = db.prepare('UPDATE pedidos SET estado=? WHERE id=?')
   const conversao = db.prepare('INSERT OR IGNORE INTO conversoes(pedido) VALUES(?)')
-  const obterRecibo = db.prepare('SELECT pedido FROM recibos_teste WHERE hash=? AND expira>?')
   function criarRecibo(pedido) {
     const comprador = db.prepare('SELECT email FROM compradores_teste WHERE pedido=?').get(pedido.id)
     if (!comprador) return
-    const token = randomBytes(32).toString('hex')
+    const token = gerarToken()
     db.prepare('INSERT INTO recibos_teste VALUES(?,?,?)').run(pedido.id, hash(token), Date.now() + expiraEm)
     db.prepare('INSERT INTO emails_teste VALUES(?,?,?,?,?)')
       .run(pedido.id, comprador.email, pedido.nome, pedido.centavos, '/compra/recibo/' + token)
@@ -83,18 +85,26 @@ export function criarCheckoutLocal(arquivo = ':memory:', whatsappDeTeste = '') {
 
   return {
     catalogo: () => db.prepare('SELECT encontros,nome,centavos FROM catalogo WHERE ativo=1 ORDER BY encontros').all(),
+    acesso: criarAcessoLocal(db),
     precificar,
     iniciar(formulario) {
       const codigo = formulario.get('formato')
       const formato = precificar(codigo)
-      const email = formulario.get('email')?.trim()
-      if (!formato || !emailFicticio(email)) return null
+      const email = formulario.get('email')?.trim().toLowerCase()
+      const nome = formulario.get('nome')?.trim()
+      const momento = formulario.get('momento')
+      const tema = formulario.get('tema')
+      const whatsapp = formulario.get('whatsapp')
+      if (!formato || !emailFicticio(email) || !textoSeguro(nome) || !temas.has(tema) ||
+          !['Estou estudando','Estou começando a atender','Já trabalho na área','Outro momento'].includes(momento) ||
+          whatsapp !== '11900000000') return null
       const id = randomUUID()
       db.exec('BEGIN IMMEDIATE')
       try {
         db.prepare('INSERT INTO pedidos(id,nome,centavos,titular,origem) VALUES(?,?,?,?,?)')
           .run(id, formato.nome, formato.centavos, loja, JSON.stringify(capturaOrigem(formulario)))
         db.prepare('INSERT INTO compradores_teste VALUES(?,?)').run(id, email)
+        db.prepare('INSERT INTO quiz_compra_teste VALUES(?,?,?,?,?)').run(id,nome,whatsapp,momento,tema)
         db.exec('COMMIT')
       } catch (erro) {
         db.exec('ROLLBACK')
@@ -132,21 +142,6 @@ export function criarCheckoutLocal(arquivo = ':memory:', whatsappDeTeste = '') {
         db.exec('ROLLBACK')
         throw erro
       }
-    },
-    whatsapp(pedido) {
-      if (!whatsappDeTeste || pedido.estado !== 'confirmado') return null
-      const mensagem = 'Olá! Quero marcar ' + pedido.nome + '. Referência ' + pedido.id.slice(0, 8)
-      return `https://wa.me/${whatsappDeTeste}?text=${encodeURIComponent(mensagem)}`
-    },
-    recibo(token) {
-      const registro = obterRecibo.get(hash(token), Date.now())
-      return registro && buscar.get(registro.pedido)
-    },
-    caminhoRecibo: (pedido) => db.prepare('SELECT caminho FROM emails_teste WHERE pedido=?').get(pedido)?.caminho,
-    salvarPerguntas(pedido, formulario) {
-      const respostas = ['objetivo','momento','horario'].map(campo => formulario.get(campo)?.trim().slice(0, 300) || null)
-      db.prepare(`INSERT INTO perguntas_teste VALUES(?,?,?,?) ON CONFLICT(pedido) DO UPDATE
-        SET objetivo=excluded.objetivo,momento=excluded.momento,horario=excluded.horario`).run(pedido.id, ...respostas)
     },
     editarPreco(codigo, centavos) {
       return /^[1-9]\d?$/.test(codigo ?? '') && /^\d{1,8}$/.test(centavos ?? '') && Number(centavos)>0 &&
