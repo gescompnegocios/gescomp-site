@@ -1,9 +1,13 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 
 const loja = 'gescomp-ensina-simulacao'
 const utms = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']
 const estados = new Set(['pendente', 'confirmado', 'falhou'])
+const hash = (value) => createHash('sha256').update(value).digest('hex')
+const expiraEm = 48 * 60 * 60 * 1000
+export const emailFicticio = (value) => typeof value === 'string' &&
+  /^[a-z0-9._+-]{1,64}@[a-z0-9.-]+\.test$/i.test(value) && value.length <= 160
 const textoSeguro = (value) => typeof value === 'string' &&
   /^[\p{L}\p{N} ._~+:-]{1,120}$/u.test(value) &&
   !/\d(?:[ .-]*\d){7}/.test(value)
@@ -42,23 +46,60 @@ export function criarCheckoutLocal(arquivo = ':memory:', whatsappDeTeste = '') {
     CREATE TABLE IF NOT EXISTS conversoes (
       pedido TEXT PRIMARY KEY REFERENCES pedidos(id), ocorrido_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS compradores_teste (
+      pedido TEXT PRIMARY KEY REFERENCES pedidos(id), email TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS recibos_teste (
+      pedido TEXT PRIMARY KEY REFERENCES pedidos(id), hash TEXT UNIQUE NOT NULL, expira INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS emails_teste (
+      pedido TEXT PRIMARY KEY REFERENCES pedidos(id), destinatario TEXT NOT NULL, formato TEXT NOT NULL,
+      centavos INTEGER NOT NULL, caminho TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS perguntas_teste (
+      pedido TEXT PRIMARY KEY REFERENCES pedidos(id), objetivo TEXT, momento TEXT, horario TEXT
+    );
+    CREATE TABLE IF NOT EXISTS horarios_confirmados (
+      pedido TEXT PRIMARY KEY REFERENCES conversoes(pedido), horario TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS midia_teste (id INTEGER PRIMARY KEY CHECK(id=1), tipo TEXT NOT NULL, bytes BLOB NOT NULL);
   `)
   const buscar = db.prepare('SELECT * FROM pedidos WHERE id=?')
   const conferir = db.prepare('SELECT * FROM pagamentos_simulados WHERE id=?')
   const atualizar = db.prepare('UPDATE pedidos SET estado=? WHERE id=?')
   const conversao = db.prepare('INSERT OR IGNORE INTO conversoes(pedido) VALUES(?)')
+  const obterRecibo = db.prepare('SELECT pedido FROM recibos_teste WHERE hash=? AND expira>?')
+  function criarRecibo(pedido) {
+    const comprador = db.prepare('SELECT email FROM compradores_teste WHERE pedido=?').get(pedido.id)
+    if (!comprador) return
+    const token = randomBytes(32).toString('hex')
+    db.prepare('INSERT INTO recibos_teste VALUES(?,?,?)').run(pedido.id, hash(token), Date.now() + expiraEm)
+    db.prepare('INSERT INTO emails_teste VALUES(?,?,?,?,?)')
+      .run(pedido.id, comprador.email, pedido.nome, pedido.centavos, '/compra/recibo/' + token)
+  }
+  const precificar = (codigo) => /^[1-9]\d?$/.test(codigo ?? '') && db.prepare(
+    'SELECT nome,centavos FROM catalogo WHERE ativo=1 AND centavos>0 AND encontros=?',
+  ).get(Number(codigo))
 
   return {
     catalogo: () => db.prepare('SELECT encontros,nome,centavos FROM catalogo WHERE ativo=1 ORDER BY encontros').all(),
+    precificar,
     iniciar(formulario) {
       const codigo = formulario.get('formato')
-      const formato = /^[1-9]\d?$/.test(codigo ?? '') && db.prepare(
-        'SELECT nome,centavos FROM catalogo WHERE ativo=1 AND centavos>0 AND encontros=?',
-      ).get(Number(codigo))
-      if (!formato) return null
+      const formato = precificar(codigo)
+      const email = formulario.get('email')?.trim()
+      if (!formato || !emailFicticio(email)) return null
       const id = randomUUID()
-      db.prepare('INSERT INTO pedidos(id,nome,centavos,titular,origem) VALUES(?,?,?,?,?)')
-        .run(id, formato.nome, formato.centavos, loja, JSON.stringify(capturaOrigem(formulario)))
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        db.prepare('INSERT INTO pedidos(id,nome,centavos,titular,origem) VALUES(?,?,?,?,?)')
+          .run(id, formato.nome, formato.centavos, loja, JSON.stringify(capturaOrigem(formulario)))
+        db.prepare('INSERT INTO compradores_teste VALUES(?,?)').run(id, email)
+        db.exec('COMMIT')
+      } catch (erro) {
+        db.exec('ROLLBACK')
+        throw erro
+      }
       return buscar.get(id)
     },
     buscar: (id) => buscar.get(id),
@@ -80,7 +121,10 @@ export function criarCheckoutLocal(arquivo = ':memory:', whatsappDeTeste = '') {
           pagamento.id === pedido.id && pagamento.titular === pedido.titular &&
           pagamento.centavos === pedido.centavos && estados.has(pagamento.estado)) {
           atualizar.run(pagamento.estado, id)
-          if (pagamento.estado === 'confirmado') conversao.run(id)
+          if (pagamento.estado === 'confirmado') {
+            conversao.run(id)
+            criarRecibo(pedido)
+          }
         }
         db.exec('COMMIT')
         return buscar.get(id)
@@ -91,8 +135,41 @@ export function criarCheckoutLocal(arquivo = ':memory:', whatsappDeTeste = '') {
     },
     whatsapp(pedido) {
       if (!whatsappDeTeste || pedido.estado !== 'confirmado') return null
-      const mensagem = 'Olá! Quero marcar minha mentoria. Referência ' + pedido.id.slice(0, 8)
+      const mensagem = 'Olá! Quero marcar ' + pedido.nome + '. Referência ' + pedido.id.slice(0, 8)
       return `https://wa.me/${whatsappDeTeste}?text=${encodeURIComponent(mensagem)}`
+    },
+    recibo(token) {
+      const registro = obterRecibo.get(hash(token), Date.now())
+      return registro && buscar.get(registro.pedido)
+    },
+    caminhoRecibo: (pedido) => db.prepare('SELECT caminho FROM emails_teste WHERE pedido=?').get(pedido)?.caminho,
+    salvarPerguntas(pedido, formulario) {
+      const respostas = ['objetivo','momento','horario'].map(campo => formulario.get(campo)?.trim().slice(0, 300) || null)
+      db.prepare(`INSERT INTO perguntas_teste VALUES(?,?,?,?) ON CONFLICT(pedido) DO UPDATE
+        SET objetivo=excluded.objetivo,momento=excluded.momento,horario=excluded.horario`).run(pedido.id, ...respostas)
+    },
+    editarPreco(codigo, centavos) {
+      return /^[1-9]\d?$/.test(codigo ?? '') && /^\d{1,8}$/.test(centavos ?? '') && Number(centavos)>0 &&
+        Boolean(db.prepare('UPDATE catalogo SET centavos=? WHERE encontros=?').run(Number(centavos),Number(codigo)).changes)
+    },
+    registrarHorario(id, horario) {
+      if (buscar.get(id)?.estado !== 'confirmado' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(horario ?? '') ||
+          !Number.isFinite(Date.parse(horario))) return false
+      db.prepare('INSERT OR IGNORE INTO horarios_confirmados VALUES(?,?)').run(id,horario)
+      return true
+    },
+    video: () => db.prepare('SELECT 1 FROM midia_teste WHERE id=1').get() ? '/compra/midia' : null,
+    salvarMidia(tipo, bytes) {
+      db.prepare('INSERT OR REPLACE INTO midia_teste VALUES(1,?,?)').run(tipo,bytes)
+    },
+    midia: () => db.prepare('SELECT tipo,bytes FROM midia_teste WHERE id=1').get(),
+    relatorio(gasto = null) {
+      const vendas = db.prepare('SELECT id,origem FROM pedidos JOIN conversoes ON conversoes.pedido=pedidos.id').all()
+      const atribuidas = vendas.filter(({ origem }) => Object.keys(JSON.parse(origem)).length).length
+      const horarios = db.prepare('SELECT count(*) AS n FROM horarios_confirmados').get().n
+      return {pagos:vendas.length, atribuidos:atribuidas, horarios,
+        custoPorVendaAtribuida: atribuidas && gasto !== null ? gasto / atribuidas : null,
+        percentualComHorario: vendas.length ? 100 * horarios / vendas.length : null}
     },
     fechar: () => db.close(),
   }

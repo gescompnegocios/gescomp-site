@@ -59,7 +59,7 @@ export function Formatos({ formatos }: { formatos: readonly FormatoDeMentoria[] 
                 {moeda.format(formato.valor)}
               </p>
               {checkoutLocal && formato.valor > 0 && (
-                <form action="/compra/iniciar" method="post" className="sm:col-span-12 sm:text-right">
+                <form action="/compra/dados" method="post" className="sm:col-span-12 sm:text-right">
                   <input type="hidden" name="formato" value={formato.encontros} />
                   {Object.entries(origem)
                     .filter(([chave]) => chave.startsWith('utm_'))
