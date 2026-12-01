@@ -124,6 +124,7 @@ export function criarRepositorioEmMemoria(opcoes: OpcoesDaMemoria): RepositorioE
             status: l.status,
             utm: { ...l.utm },
             observacoes: l.observacoes,
+            email: l.email,
           }
         : null
     },

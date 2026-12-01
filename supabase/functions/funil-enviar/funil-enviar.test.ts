@@ -349,6 +349,28 @@ describe('deduplicação por WhatsApp (30 dias)', () => {
     assert.equal((t.repositorio.leads[0]?.observacoes ?? '').split('\n').length, 2)
   })
 
+  it('reenvio com o mesmo WhatsApp e outro e-mail NÃO troca o e-mail da ficha (só avisa em observacoes)', async () => {
+    for (const status of ['novo', 'em_conversa', 'convite_enviado'] as const) {
+      const t = montar()
+      await t.enviar(pedido())
+      const lead = t.repositorio.leads[0]
+      if (lead) lead.status = status
+      const r = await t.enviar(pedido({ email: 'intruso@example.org', nome: 'Maria S. Silva' }), {
+        ip: IP_B,
+      })
+      assert.equal(r.status, 200)
+      assert.equal(t.repositorio.leads.length, 1)
+      assert.equal(t.repositorio.leads[0]?.email, 'maria@example.com')
+      assert.match(t.repositorio.leads[0]?.observacoes ?? '', /outro e-mail; o da ficha foi mantido/)
+      assert.ok(!JSON.stringify(t.repositorio.leads).includes('intruso@'), 'o e-mail novo não é gravado')
+    }
+    // mesmo e-mail (com maiúsculas): continua atualizando normalmente, sem aviso
+    const t = montar()
+    await t.enviar(pedido())
+    await t.enviar(pedido({ email: 'MARIA@example.com' }))
+    assert.doesNotMatch(t.repositorio.leads[0]?.observacoes ?? '', /outro e-mail/)
+  })
+
   it('o resultado mostrado é o do novo envio, e o link do WhatsApp usa o código da ficha', async () => {
     const t = montar()
     const a = await t.enviar(pedido())
@@ -489,6 +511,11 @@ describe('limite de 5 envios por hash de IP por hora', () => {
     assert.equal(ipDaRequisicao(req({ 'x-forwarded-for': ' 1.2.3.4 , 5.6.7.8' })), '1.2.3.4')
     assert.equal(ipDaRequisicao(req({ 'cf-connecting-ip': '9.9.9.9' })), '9.9.9.9')
     assert.equal(ipDaRequisicao(req({})), '')
+    // x-forwarded-for forjado pelo cliente não vence o IP escrito pela borda
+    assert.equal(
+      ipDaRequisicao(req({ 'x-forwarded-for': '6.6.6.6', 'cf-connecting-ip': '9.9.9.9' })),
+      '9.9.9.9',
+    )
   })
 })
 
@@ -870,6 +897,7 @@ describe('repositório Supabase (cliente falso, nunca banco real)', () => {
       status: 'novo',
       utm: { utm_source: 'x', n: 1 },
       observacoes: null,
+      email: 'a@example.com',
     }
     const { cliente, chamadas } = clienteFalso({ data: [linha], error: null })
     const f = await criarRepositorioFunil(cliente).buscarFichaParaAtualizar(
@@ -882,6 +910,7 @@ describe('repositório Supabase (cliente falso, nunca banco real)', () => {
       status: 'novo',
       utm: { utm_source: 'x' },
       observacoes: null,
+      email: 'a@example.com',
     })
     const em = chamadas[0]?.passos.find((p) => p[0] === 'in')
     assert.deepEqual(em?.[1], ['status', ['novo', 'em_conversa', 'convite_enviado']])

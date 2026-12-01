@@ -51,6 +51,8 @@ export interface LeadExistente {
   status: StatusDoLead
   utm: Record<string, string>
   observacoes: string | null
+  /** E-mail já gravado na ficha: um reenvio anônimo não o troca. */
+  email: string | null
 }
 
 export interface AlteracoesDoLead extends Omit<CamposDoLead, 'utm'> {

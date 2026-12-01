@@ -55,5 +55,15 @@ export function criarAuth(cliente: ReturnType<typeof criarClienteAdmin>): Depend
       if (error || !data) return null
       return data.papel === 'admin' || data.papel === 'aluno' ? (data.papel as Papel) : null
     },
+    // Aluno desativado (ou sem ficha) é recusado; falha fechada se a consulta der erro.
+    async contaAtiva(usuarioId, papel) {
+      if (papel === 'admin') return true
+      const { data, error } = await cliente
+        .from('alunos')
+        .select('ativo')
+        .eq('id', usuarioId)
+        .maybeSingle()
+      return !error && data?.ativo === true
+    },
   }
 }

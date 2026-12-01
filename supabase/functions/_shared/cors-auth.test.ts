@@ -113,6 +113,20 @@ describe('autenticação', () => {
     assert.ok(admin.ok && admin.usuario.papel === 'admin')
   })
 
+  it('conta inativa: 403 (aluno desativado); conta ativa passa', async () => {
+    const base = deps({ papel: 'aluno' })
+    const inativa = await autenticar(comToken('Bearer ok'), { ...base, contaAtiva: async () => false })
+    const ativa = await autenticar(comToken('Bearer ok'), { ...base, contaAtiva: async () => true })
+    assert.ok(!inativa.ok && inativa.status === 403)
+    assert.ok(ativa.ok)
+    const confere: unknown[] = []
+    await autenticar(comToken('Bearer ok'), {
+      ...base,
+      contaAtiva: async (id, papel) => (confere.push([id, papel]), true),
+    })
+    assert.deepEqual(confere, [['u1', 'aluno']])
+  })
+
   it('erro na verificação: 500 e não lança', async () => {
     const r = await autenticar(comToken('Bearer ok'), deps({ lanca: true }))
     assert.ok(!r.ok && r.status === 500)

@@ -19,6 +19,8 @@ export interface DependenciasAuth {
   obterUsuario(token: string): Promise<{ id: string; email?: string | null } | null>
   /** Papel do usuário em `perfis`. Null se não houver perfil. */
   obterPapel(usuarioId: string): Promise<Papel | null>
+  /** A conta pode usar o sistema? (aluno desativado em `alunos.ativo` não pode.) Ausente = não confere. */
+  contaAtiva?(usuarioId: string, papel: Papel): Promise<boolean>
 }
 
 export type ResultadoAuth =
@@ -44,6 +46,9 @@ export async function autenticar(req: Request, deps: DependenciasAuth): Promise<
     }
     const papel = await deps.obterPapel(usuario.id)
     if (papel !== 'admin' && papel !== 'aluno') {
+      return { ok: false, status: 403, mensagem: 'Você não tem permissão para esta ação.' }
+    }
+    if (deps.contaAtiva && !(await deps.contaAtiva(usuario.id, papel))) {
       return { ok: false, status: 403, mensagem: 'Você não tem permissão para esta ação.' }
     }
     return { ok: true, usuario: { id: usuario.id, email: usuario.email ?? null, papel } }

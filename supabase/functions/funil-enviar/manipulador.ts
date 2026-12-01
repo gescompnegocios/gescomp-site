@@ -93,10 +93,12 @@ export async function hashDoIp(ip: string, salt: string): Promise<string> {
 
 /** IP de quem chamou, como informado pela borda (Supabase/Cloudflare). Vazio se não houver. */
 export function ipDaRequisicao(req: Request): string {
+  // `cf-connecting-ip` é escrito pela borda e o cliente não consegue forjar; o primeiro item de
+  // `x-forwarded-for` vem do cliente quando não há essa borda, por isso fica em segundo lugar.
   const encaminhado = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
   return (
-    encaminhado ||
     req.headers.get('cf-connecting-ip')?.trim() ||
+    encaminhado ||
     req.headers.get('x-real-ip') ||
     ''
   ).slice(0, 64)
@@ -287,9 +289,14 @@ export async function tratarFunilEnviar(req: Request, deps: DependenciasFunil): 
 
     if (existente) {
       // Mesmo WhatsApp nos últimos 30 dias: atualiza a ficha e registra o novo envio em observacoes.
+      // O WhatsApp não é segredo: quem o conhece não pode trocar o e-mail da ficha (o link de cadastro
+      // e o lembrete seguem para ele). O outro e-mail só é avisado em observacoes, para a Gabriela decidir.
+      const trocaDeEmail = !!existente.email && existente.email !== dados.email
       const linhaNova = `${dataHora(agora)} · Novo envio do funil (${
         qualificado ? 'qualificado' : 'não qualificado'
-      }, pontuação ${pontuacao}).`
+      }, pontuação ${pontuacao}).${
+        trocaDeEmail ? ' Informou outro e-mail; o da ficha foi mantido.' : ''
+      }`
       const observacoes = [existente.observacoes, linhaNova]
         .filter(Boolean)
         .join('\n')
@@ -297,7 +304,14 @@ export async function tratarFunilEnviar(req: Request, deps: DependenciasFunil): 
       // A origem da primeira visita é mantida; só preenche se a ficha não tinha nenhuma.
       const utm = Object.keys(existente.utm).length > 0 ? existente.utm : dados.utm
       await repo.atualizarLead(existente.id, {
-        ...camposDoLead(dados, qualificado, pontuacao, ipHash, agora, utm),
+        ...camposDoLead(
+          trocaDeEmail ? { ...dados, email: existente.email as string } : dados,
+          qualificado,
+          pontuacao,
+          ipHash,
+          agora,
+          utm,
+        ),
         // Ficha ainda "novo" acompanha o novo resultado; em conversa ou com convite não muda.
         ...(existente.status === 'novo'
           ? { status: qualificado ? ('novo' as const) : ('nao_qualificado' as const) }

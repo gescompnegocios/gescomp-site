@@ -91,7 +91,7 @@ export function criarRepositorioFunil(cliente: ClienteLike): RepositorioFunil {
     async buscarFichaParaAtualizar(whatsapp, desdeIso): Promise<LeadExistente | null> {
       const { data, error } = await cliente
         .from('leads')
-        .select('id,codigo,status,utm,observacoes')
+        .select('id,codigo,status,utm,observacoes,email')
         .eq('whatsapp', whatsapp)
         .in('status', STATUS_QUE_ATUALIZAM)
         .gte('criado_em', desdeIso)
@@ -111,6 +111,7 @@ export function criarRepositorioFunil(cliente: ClienteLike): RepositorioFunil {
         status: status as StatusDoLead,
         utm: utmDe(l.utm),
         observacoes: texto(l.observacoes),
+        email: texto(l.email),
       }
     },
 
