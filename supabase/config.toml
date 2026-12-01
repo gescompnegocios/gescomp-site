@@ -36,3 +36,7 @@ verify_jwt = true
 
 [functions.aluno-boas-vindas]
 verify_jwt = true
+
+# Credenciais internas separadas, verificadas no handler. Opt-in exclusivo de HML.
+[functions.checkout-hml]
+verify_jwt = false
