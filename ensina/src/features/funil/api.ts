@@ -5,6 +5,7 @@
  * A tela só conhece a interface; quem escolhe a implementação é `cliente.ts`.
  */
 import type { Atribuicao } from '../../lib/atribuicao.ts'
+import { municipioOficial } from '../../lib/municipios.ts'
 import { digitosDoWhatsApp, type FormularioDoFunil } from './validacao.ts'
 
 export type PedidoDoFunil = Omit<FormularioDoFunil, 'whatsapp' | 'aceite_privacidade'> & {
@@ -48,6 +49,7 @@ export const MSG_ERRO_GERAL =
 export function montarPedido(valores: FormularioDoFunil, utm: Atribuicao): PedidoDoFunil {
   return {
     ...valores,
+    cidade: municipioOficial(valores.uf, valores.cidade) ?? valores.cidade,
     whatsapp: digitosDoWhatsApp(valores.whatsapp),
     aceite_privacidade: true,
     utm,

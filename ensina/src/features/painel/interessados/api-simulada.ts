@@ -20,6 +20,11 @@ import {
 } from './convite.ts'
 import { gerarLeadsSimulados } from './dados-simulados.ts'
 import type { Lead, MudancasDoLead } from './tipos.ts'
+import { normalizarWhatsApp } from '../../../lib/whatsapp.ts'
+
+type DadosManuais = { nome: string; whatsapp: string; email: string }
+const CHAVE = 'ensina:interessados:manuais'
+type Armazenamento = Pick<Storage, 'getItem' | 'setItem'>
 
 /** Anotação com este texto faz o salvamento falhar, para ver a reversão do salvamento otimista. */
 export const MARCA_DE_FALHA_SIMULADA = '[falhar]'
@@ -36,6 +41,7 @@ export type OpcoesDaApiSimulada = {
   /** Faz o pedido de gravação falhar; padrão: anotações que contêm `[falhar]`. */
   deveFalhar?: (id: string, mudancas: MudancasDoLead) => boolean
   agora?: () => Date
+  armazenamento?: Armazenamento
 }
 
 const clonar = (l: Lead): Lead => ({ ...l, utm: { ...l.utm } })
@@ -49,10 +55,18 @@ function sortearToken(): string {
   return btoa(texto).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-export function criarApiSimulada(opcoes: OpcoesDaApiSimulada = {}): ApiInteressados {
+export function criarApiSimulada(opcoes: OpcoesDaApiSimulada = {}): ApiInteressados & { cadastrarManual(dados: DadosManuais): Promise<Lead> } {
   const atraso = opcoes.atrasoMs ?? 450
   const agora = opcoes.agora ?? (() => new Date())
   const fichas = (opcoes.leads ?? gerarLeadsSimulados(agora())).map(clonar)
+  const armazenamento = opcoes.armazenamento
+  try {
+    const registros: Lead[] = JSON.parse(armazenamento?.getItem(CHAVE) ?? '[]')
+    fichas.push(...registros.filter((l) => l.canal_cadastro === 'manual'))
+  } catch {
+    // A lista de demonstração continua disponível se não houver dados legíveis.
+  }
+  const salvarManuais = () => armazenamento?.setItem(CHAVE, JSON.stringify(fichas.filter((l) => l.canal_cadastro === 'manual')))
   const convites: (ConviteDoLead & { lead_id: string })[] = []
   const deveFalhar =
     opcoes.deveFalhar ??
@@ -82,6 +96,33 @@ export function criarApiSimulada(opcoes: OpcoesDaApiSimulada = {}): ApiInteressa
   }
 
   return {
+    async cadastrarManual(dados) {
+      const nome = dados.nome.trim()
+      const whatsapp = normalizarWhatsApp(dados.whatsapp)
+      const email = dados.email.trim().toLowerCase()
+      if (nome.length < 2 || nome.length > 120 || !whatsapp || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+        throw new ErroApiInteressados('recusado', 'Confira o nome, o WhatsApp com DDD e o e-mail.')
+      }
+      if (fichas.some((l) => l.whatsapp === whatsapp || (email && l.email?.toLowerCase() === email))) {
+        throw new ErroApiInteressados('recusado', 'Já existe uma ficha com esse WhatsApp ou e-mail. Busque a ficha existente.')
+      }
+      const id = globalThis.crypto.randomUUID()
+      const data = agora().toISOString()
+      const ficha: Lead = {
+        id, codigo: `GE-M${id.slice(0, 8).toUpperCase()}`, canal_cadastro: 'manual',
+        nome, whatsapp, email: email || null, cidade: null, uf: null, perfil: null, crc_situacao: null,
+        tema_slug: null, tema_outro: null, dificuldade: null, quando: null, investimento: null,
+        qualificado: false, pontuacao: 0, status: 'em_conversa', utm: {}, observacoes: null,
+        visto_em: data, criado_em: data, atualizado_em: data,
+      }
+      fichas.push(ficha)
+      try { salvarManuais() } catch (erro) {
+        fichas.pop()
+        throw erro
+      }
+      return clonar(ficha)
+    },
+
     async listar() {
       await esperar()
       return fichas.map(clonar).sort((a, b) => Date.parse(b.criado_em) - Date.parse(a.criado_em))
@@ -93,6 +134,7 @@ export function criarApiSimulada(opcoes: OpcoesDaApiSimulada = {}): ApiInteressa
       const ficha = fichas.find((l) => l.id === id)
       if (!ficha) throw erroGeral()
       Object.assign(ficha, mudancasPermitidas(mudancas), { atualizado_em: agora().toISOString() })
+      if (ficha.canal_cadastro === 'manual') salvarManuais()
       return clonar(ficha)
     },
 

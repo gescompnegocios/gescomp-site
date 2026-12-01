@@ -2,6 +2,7 @@ import { MOMENTOS_MENTORIA, TEMAS_ABERTOS_MENTORIA } from '../src/config/mentori
 import { gerarToken } from '../../supabase/functions/_shared/token-convite.ts'
 import { MODULOS } from '../src/config/modulos.ts'
 import { criarAcessoLocal } from './acesso-aditivo-local.mjs'
+import { criarCatalogoDeTemasLocal } from './temas-locais.mjs'
 import { createHash, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 
@@ -67,7 +68,12 @@ export function criarCheckoutLocal(arquivo = ':memory:') {
       pedido TEXT PRIMARY KEY REFERENCES conversoes(pedido), horario TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS midia_teste (id INTEGER PRIMARY KEY CHECK(id=1), tipo TEXT NOT NULL, bytes BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS midia_teste_info (
+      id INTEGER PRIMARY KEY CHECK(id=1) REFERENCES midia_teste(id) ON DELETE CASCADE,
+      nome TEXT NOT NULL, revisao TEXT NOT NULL
+    );
   `)
+  const temasDoAgendamento = criarCatalogoDeTemasLocal(db)
   const buscar = db.prepare('SELECT * FROM pedidos WHERE id=?')
   const conferir = db.prepare('SELECT * FROM pagamentos_simulados WHERE id=?')
   const atualizar = db.prepare('UPDATE pedidos SET estado=? WHERE id=?')
@@ -87,6 +93,7 @@ export function criarCheckoutLocal(arquivo = ':memory:') {
   return {
     catalogo: () => db.prepare('SELECT encontros,nome,centavos FROM catalogo WHERE ativo=1 ORDER BY encontros').all(),
     acesso: criarAcessoLocal(db),
+    temas: temasDoAgendamento,
     precificar,
     iniciar(formulario) {
       const codigo = formulario.get('formato')
@@ -114,6 +121,7 @@ export function criarCheckoutLocal(arquivo = ':memory:') {
       return buscar.get(id)
     },
     buscar: (id) => buscar.get(id),
+    conviteDeTeste: (id) => db.prepare('SELECT caminho FROM emails_teste WHERE pedido=?').get(id)?.caminho,
     simular(id, estado) {
       const pedido = buscar.get(id)
       if (!pedido || !estados.has(estado)) return false
@@ -173,8 +181,23 @@ export function criarCheckoutLocal(arquivo = ':memory:') {
       return true
     },
     video: () => db.prepare('SELECT 1 FROM midia_teste WHERE id=1').get() ? '/compra/midia' : null,
-    salvarMidia(tipo, bytes) {
-      db.prepare('INSERT OR REPLACE INTO midia_teste VALUES(1,?,?)').run(tipo,bytes)
+    infoDaMidia: () => db.prepare(
+      'SELECT m.tipo, length(m.bytes) AS tamanho, i.nome, i.revisao ' +
+      'FROM midia_teste m LEFT JOIN midia_teste_info i USING(id) WHERE m.id=1',
+    ).get() ?? null,
+    salvarMidia(tipo, bytes, nome = tipo === 'video/webm' ? 'vsl.webm' : 'vsl.mp4') {
+      // Atualiza mídia e descrição juntas. Se a segunda gravação falhar, o vídeo anterior continua.
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        db.prepare('INSERT INTO midia_teste VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET tipo=excluded.tipo,bytes=excluded.bytes')
+          .run(tipo, bytes)
+        db.prepare('INSERT INTO midia_teste_info VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET nome=excluded.nome,revisao=excluded.revisao')
+          .run(nome, randomUUID())
+        db.exec('COMMIT')
+      } catch (erro) {
+        db.exec('ROLLBACK')
+        throw erro
+      }
     },
     midia: () => db.prepare('SELECT tipo,bytes FROM midia_teste WHERE id=1').get(),
     relatorio(gasto = null) {

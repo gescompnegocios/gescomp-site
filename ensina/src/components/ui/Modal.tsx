@@ -66,12 +66,12 @@ export function Modal({ aberto, onFechar, titulo, lado = 'centro', children }: P
       {aberto ? (
         <div className="flex min-h-full flex-col">
           <div className="flex items-center justify-between gap-4 border-b border-linha px-6 py-3">
-            <h2 className="text-h3">{titulo}</h2>
+            <h2 className="min-w-0 text-h3 break-words">{titulo}</h2>
             <button
               type="button"
               onClick={onFechar}
               aria-label="Fechar"
-              className="-mr-3 inline-flex size-12 items-center justify-center rounded-botao text-petroleo hover:bg-agua"
+              className="-mr-3 inline-flex size-12 shrink-0 items-center justify-center rounded-botao text-petroleo hover:bg-agua"
             >
               <X className="size-6" aria-hidden="true" />
             </button>

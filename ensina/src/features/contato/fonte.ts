@@ -25,6 +25,7 @@ export async function buscarConfiguracaoPublica(): Promise<unknown> {
     return {
       whatsapp: whatsappEfetivo(config),
       whatsapp_mentorias_ok: true,
+      video_apresentacao_url: config.video_apresentacao_url,
       empresa: {
         nome: config.empresa_nome,
         razao_social: config.empresa_razao_social,

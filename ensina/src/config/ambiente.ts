@@ -13,3 +13,5 @@ export const SITE_PRINCIPAL_URL = limpar(
   'https://gescompnegocios.com.br',
 )
 export const NOME_DO_APP = 'GESCOMP Ensina'
+export const PREVIA_LOCAL_DA_MENTORIA =
+  import.meta.env.DEV && import.meta.env.VITE_CHECKOUT_LOCAL === 'true'

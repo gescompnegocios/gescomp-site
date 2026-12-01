@@ -1,11 +1,13 @@
-import { Download, RefreshCw } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Download, RefreshCw, UserPlus } from 'lucide-react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { Sheet } from '@/components/ui/Modal'
+import { Modal, Sheet } from '@/components/ui/Modal'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { PAINEL_SIMULADO } from './cliente'
+import { Input } from '@/components/ui/Input'
+import { formatarWhatsApp } from '@/lib/whatsapp'
+import { cadastrarInteressadoManual, PAINEL_SIMULADO } from './cliente'
 import { baixarArquivoDeTexto } from './baixar'
 import { gerarCsv, nomeDoArquivoCsv } from './csv'
 import { FichaDoInteressado } from './FichaDoInteressado'
@@ -51,8 +53,39 @@ function textoDoResumo(
 
 export function PainelDeInteressados() {
   const consulta = useInteressados()
-  const [filtros, setFiltros] = useState<Filtros>(FILTROS_PADRAO)
+  const [cadastroAberto, setCadastroAberto] = useState(false)
+  const [telefone, setTelefone] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const [erroCadastro, setErroCadastro] = useState('')
+  async function cadastrar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (salvando) return
+    const dados = new FormData(evento.currentTarget)
+    setSalvando(true)
+    setErroCadastro('')
+    try {
+      const ficha = await cadastrarInteressadoManual({
+        nome: String(dados.get('nome') ?? ''),
+        whatsapp: telefone,
+        email: String(dados.get('email') ?? ''),
+      })
+      await consulta.refetch()
+      setCadastroAberto(false)
+      abrirFicha(ficha)
+    } catch (erro) {
+      setErroCadastro(erro instanceof Error && erro.name === 'ErroApiInteressados'
+        ? erro.message : 'Não foi possível salvar agora. Tente novamente.')
+    } finally {
+      setSalvando(false)
+    }
+  }
   const [params, setParams] = useSearchParams()
+  // O Resumo leva para cá com ?novos=1: qualificados que ainda não foram vistos.
+  const [filtros, setFiltros] = useState<Filtros>(() =>
+    params.get('novos') === '1'
+      ? { ...FILTROS_PADRAO, qualificado: 'sim', soNaoVistos: true }
+      : FILTROS_PADRAO,
+  )
 
   const todos = consulta.data
   // Os dias do período contam a partir do momento da última atualização da lista.
@@ -115,14 +148,20 @@ export function PainelDeInteressados() {
               : 'Quem respondeu o funil de perguntas.'}
           </p>
         </div>
-        <div className="flex w-full gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          {PAINEL_SIMULADO ? (
+            <Button onClick={() => { setTelefone(''); setErroCadastro(''); setCadastroAberto(true) }}>
+              <UserPlus className="size-5" aria-hidden="true" />
+              Cadastrar cliente
+            </Button>
+          ) : null}
           <Button
             variante="texto"
             onClick={() => void consulta.refetch()}
             carregando={consulta.isFetching && !consulta.isPending}
             disabled={consulta.isPending}
           >
-            <RefreshCw className="size-4" aria-hidden="true" />
+            <RefreshCw className="size-5" aria-hidden="true" />
             <span className="sr-only sm:not-sr-only">Atualizar</span>
           </Button>
           <Button
@@ -201,6 +240,22 @@ export function PainelDeInteressados() {
           />
         ) : null}
       </div>
+
+      <Modal aberto={cadastroAberto} onFechar={() => { if (!salvando) setCadastroAberto(false) }} titulo="Cadastrar cliente">
+        {cadastroAberto ? (
+          <form className="space-y-4" onSubmit={cadastrar}>
+            <p className="text-sm text-texto-2">Para clientes que você já atende ou contatos do WhatsApp. Use dados fictícios nesta prévia. Salvar a ficha não cria uma cobrança nem envia mensagens.</p>
+            <Input name="nome" rotulo="Nome completo" minLength={2} maxLength={120} autoComplete="off" required />
+            <Input name="whatsapp" rotulo="WhatsApp com DDD" type="tel" value={telefone} onChange={(e) => setTelefone(formatarWhatsApp(e.target.value))} required />
+            <Input name="email" rotulo="E-mail (opcional)" type="email" maxLength={254} />
+            {erroCadastro ? <p role="alert" className="text-sm text-erro">{erroCadastro}</p> : null}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variante="texto" disabled={salvando} onClick={() => setCadastroAberto(false)}>Cancelar</Button>
+              <Button type="submit" carregando={salvando}>Salvar cliente</Button>
+            </div>
+          </form>
+        ) : null}
+      </Modal>
 
       <Sheet
         aberto={fichaAberta !== null}

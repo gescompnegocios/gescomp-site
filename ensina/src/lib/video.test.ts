@@ -1,7 +1,14 @@
 /** Testes da escolha do endereço do vídeo e da checagem de que o arquivo existe de verdade. */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { VIDEO_PADRAO, enderecoDoVideo, respostaEhVideo, lerVideoPublico } from './video.ts'
+import {
+  VIDEO_PADRAO,
+  enderecoDoVideo,
+  respostaEhVideo,
+  lerVideoPublico,
+  lerVideoDaVslPublico,
+  videoDaVslPermitido,
+} from './video.ts'
 
 describe('enderecoDoVideo', () => {
   it('usa a variável quando ela traz um endereço https ou um caminho do próprio site', () => {
@@ -62,5 +69,61 @@ describe('lerVideoPublico', () => {
     ]) {
       assert.equal(lerVideoPublico(valor, origem), undefined)
     }
+  })
+})
+
+describe('Vídeo inicial da VSL', () => {
+  const origem = 'https://ensina.example.test'
+  const loopback = 'http://127.0.0.1:4288'
+  it('lê só o campo público de apresentação e aceita um arquivo HTTPS do próprio site', () => {
+    const apresentacao = origem + '/videos/abertura.MP4'
+    const convencimento = origem + '/videos/questionario.webm'
+    assert.equal(
+      lerVideoDaVslPublico(
+        {
+          video_apresentacao_url: apresentacao,
+          video_convencimento_url: convencimento,
+        },
+        origem,
+      ),
+      apresentacao,
+    )
+    assert.equal(
+      lerVideoDaVslPublico({ video_convencimento_url: convencimento }, origem),
+      undefined,
+    )
+    assert.equal(lerVideoDaVslPublico({ video_apresentacao_url: null }, origem), undefined)
+  })
+  it('não permite link privado, embed, outro domínio ou HTTP em um site publicado', () => {
+    for (const valor of [
+      'https://cdn.example.test/video.mp4',
+      'https://youtube.com/watch?v=000',
+      'javascript:alert(1)',
+      '//ensina.example.test/video.mp4',
+      origem + '/abertura',
+      origem + '/abertura.mp4?assinatura=privada',
+      origem + '/abertura.webm#t=30',
+      'https://usuario@ensina.example.test/video.webm',
+      'http://ensina.example.test/video.mp4',
+    ])
+      assert.equal(videoDaVslPermitido(valor, origem), undefined)
+  })
+  it('aceita HTTP somente na mesma origem loopback da prévia, inclusive o arquivo já carregado', () => {
+    assert.equal(videoDaVslPermitido(loopback + '/teste.webm', loopback), undefined)
+    assert.equal(
+      videoDaVslPermitido(loopback + '/teste.webm', loopback, true),
+      loopback + '/teste.webm',
+    )
+    assert.equal(
+      videoDaVslPermitido(loopback + '/compra/midia', loopback, true),
+      loopback + '/compra/midia',
+    )
+    assert.equal(videoDaVslPermitido('http://localhost:4288/teste.webm', loopback, true), undefined)
+    assert.equal(videoDaVslPermitido('http://127.0.0.1:4289/teste.webm', loopback, true), undefined)
+    assert.equal(
+      videoDaVslPermitido('http://rede-local.test/teste.webm', 'http://rede-local.test', true),
+      undefined,
+    )
+    assert.equal(videoDaVslPermitido(loopback + '/compra/midia?x=1', loopback, true), undefined)
   })
 })

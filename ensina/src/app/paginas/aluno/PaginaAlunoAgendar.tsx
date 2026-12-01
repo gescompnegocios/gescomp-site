@@ -1,5 +1,26 @@
-import { useEffect, useState } from 'react'
-import { Button } from '@/components/ui/Button'
+import { useEffect, useRef, useState } from 'react'
+import { BotaoLink, Button } from '@/components/ui/Button'
+import { ROTAS } from '@/config/rotas'
+import { classesDoBotao } from '@/components/ui/botao-classes'
+import { Select } from '@/components/ui/Select'
+import { Input } from '@/components/ui/Input'
+import { Textarea } from '@/components/ui/Textarea'
+import { useTemasPublicosDoCatalogo } from '@/features/catalogo/temas-locais'
+import {
+  LIMITE_DO_ASSUNTO,
+  LIMITE_DA_DUVIDA,
+  OUTRO_ASSUNTO,
+  validarAssuntoDoEncontro,
+  type AssuntoDoEncontro,
+  type CamposDoEncontro,
+  type ErrosDosCamposDoEncontro,
+} from '@/features/aluno/agendamento/assunto-do-encontro'
+import { SkeletonTexto } from '@/components/ui/Skeleton'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
+import { BotaoWhatsAppDaGabriela } from '@/features/contato/BotaoWhatsAppDaGabriela'
+import { formatarDiaCurto, formatarHora } from '@/lib/datas'
+import { rotuloDoTema } from '@/lib/rotulos'
 import {
   AUTH_SIMULADA,
   obterAgendaSimulada,
@@ -17,20 +38,18 @@ import {
   type Horario,
 } from '@/features/aluno/agendamento/api'
 import type { EncontroSimulado } from '@/features/painel/agenda/encontros-simulados'
+const ASSUNTO_NA_PREVIA =
+  AUTH_SIMULADA && import.meta.env.DEV && import.meta.env.VITE_CHECKOUT_LOCAL === 'true'
 type Dados = { contratacoes: Contratacao[]; horarios: Horario[]; whatsapp: string }
-const dia = (s: string) =>
-  new Intl.DateTimeFormat('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
-    weekday: 'long',
-    day: '2-digit',
-    month: '2-digit',
-  }).format(new Date(s))
-const hora = (s: string) =>
-  new Intl.DateTimeFormat('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(s))
+const dia = (inicio: string) => {
+  const dia = formatarDiaCurto(inicio)
+  return dia.charAt(0).toLocaleUpperCase('pt-BR') + dia.slice(1)
+}
+const classeOpcao = classesDoBotao(
+  'contorno',
+  'normal',
+  'min-h-12 shrink-0 snap-start whitespace-nowrap px-4! aria-pressed:border-petroleo aria-pressed:bg-petroleo aria-pressed:text-white aria-pressed:hover:bg-petroleo-escuro',
+)
 const chave = (s: string) =>
   new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Sao_Paulo',
@@ -97,7 +116,12 @@ async function carregar(email: string): Promise<Dados> {
     whatsapp: typeof telefone === 'string' ? telefone.replace(/\D/g, '') : '',
   }
 }
-async function agendar(c: string, h: string, email: string): Promise<string> {
+async function agendar(
+  c: string,
+  h: string,
+  email: string,
+  assunto?: AssuntoDoEncontro,
+): Promise<string> {
   if (AUTH_SIMULADA) {
     const [
       { lerEncontros, lerBloqueios, criarEncontro, salvarEncontros },
@@ -111,7 +135,8 @@ async function agendar(c: string, h: string, email: string): Promise<string> {
     const encontro = {
       ...criarEncontro(encontros, c, h),
       aluno: aluno.nome,
-      tema: mentoria.tema_outro || mentoria.tema_slug || 'Mentoria',
+      tema: rotuloDoTema(mentoria),
+      ...assunto,
     }
     if (!horarioLivre(encontro, lerBloqueios())) {
       throw new Error('Esse horário acabou de ser reservado. Escolha outro.')
@@ -137,7 +162,20 @@ async function notificar(id: string): Promise<boolean> {
   return !error && data?.ok === true
 }
 export function PaginaAlunoAgendar() {
+  useTituloDaPagina('Agendar encontro')
   const email = useSessao().usuario?.email ?? ''
+  const consultaTemas = useTemasPublicosDoCatalogo()
+  const temasAtivos = consultaTemas.data?.filter((tema) => tema.ativo) ?? []
+  const [campos, setCampos] = useState<CamposDoEncontro>({ tema: '', outro: '', duvida: '' })
+  const [errosDosCampos, setErrosDosCampos] = useState<ErrosDosCamposDoEncontro>({})
+  function mudarCampo(campo: keyof CamposDoEncontro, valor: string) {
+    setCampos((anterior) => ({ ...anterior, [campo]: valor }))
+    setErrosDosCampos((anterior) => ({
+      ...anterior,
+      [campo]: undefined,
+      ...(campo === 'tema' ? { outro: undefined } : {}),
+    }))
+  }
   const [dados, setDados] = useState<Dados | null>(null)
   const [erro, setErro] = useState('')
   const [ct, setCt] = useState('')
@@ -145,6 +183,12 @@ export function PaginaAlunoAgendar() {
   const [horario, setHorario] = useState<Horario | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [sucesso, setSucesso] = useState<boolean | null>(null)
+  const [reservado, setReservado] = useState<(Horario & { tema?: string }) | null>(null)
+  const confirmacao = useRef<HTMLFormElement>(null)
+  // No celular o quadro de confirmação nasce abaixo da dobra; traz para a vista sem rolar a página inteira.
+  useEffect(() => {
+    if (horario) confirmacao.current?.scrollIntoView({ block: 'nearest' })
+  }, [horario])
   async function atualizar() {
     try {
       const d = await carregar(email)
@@ -186,12 +230,33 @@ export function PaginaAlunoAgendar() {
     setOcupado(true)
     setErro('')
     try {
+      let assunto: AssuntoDoEncontro | undefined
+      if (ASSUNTO_NA_PREVIA) {
+        let temas = consultaTemas.data ?? []
+        if (campos.tema && campos.tema !== OUTRO_ASSUNTO) {
+          // Confere novamente caso Gabriela tenha desativado o tema depois que a tela abriu.
+          const atual = await consultaTemas.refetch()
+          if (atual.isError) {
+            setErrosDosCampos({ tema: 'Não foi possível conferir o tema. Tente novamente.' })
+            return
+          }
+          temas = atual.data ?? []
+        }
+        const detalhes = validarAssuntoDoEncontro(campos, temas)
+        if (!detalhes.ok) {
+          setErrosDosCampos(detalhes.erros)
+          return
+        }
+        setErrosDosCampos({})
+        assunto = detalhes.assunto
+      }
       const resultado = await confirmar(
-        { agendar: (c, h) => agendar(c, h, email), notificar },
+        { agendar: (c, h) => agendar(c, h, email, assunto), notificar },
         ct,
         horario.inicio,
       )
       setSucesso(resultado.avisado)
+      setReservado({ ...horario, tema: assunto?.tema })
       setHorario(null)
     } catch (e) {
       setHorario(null)
@@ -204,34 +269,55 @@ export function PaginaAlunoAgendar() {
   const dias = [
     ...new Map((dados?.horarios ?? []).map((h) => [chave(h.inicio), h.inicio])).entries(),
   ]
-  const whatsapp = dados?.whatsapp ? `https://wa.me/${dados.whatsapp}` : null
   return (
-    <section className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold">Agendar encontro</h1>
-        <p className="mt-2">
-          Escolha um horário disponível para sua mentoria. Horários de Brasília.
+    <section className="w-full min-w-0 max-w-3xl space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-h2">Agendar encontro</h1>
+          <p className="mt-1 text-sm text-texto-2">
+            Escolha um horário disponível para sua mentoria. Horários de Brasília.
+          </p>
+        </div>
+      </header>
+      {AUTH_SIMULADA && (
+        <p className="rounded-botao border-l-4 border-laranja bg-campo px-4 py-3 text-sm text-texto-2">
+          Simulação: dados fictícios, sem envio de mensagens.
         </p>
-      </div>
-      {AUTH_SIMULADA && <p role="status">Simulação: dados fictícios, sem envio de mensagens.</p>}
+      )}
       {erro && (
-        <div role="alert">
-          <p>{erro}</p>
-          <button
-            type="button"
+        <div
+          role="alert"
+          className="rounded-botao border-l-4 border-erro bg-erro-fundo px-4 py-3 text-erro"
+        >
+          <p className="font-semibold">{erro}</p>
+          <Button
+            variante="texto"
             onClick={() => {
               setErro('')
               void atualizar()
             }}
-            className="underline"
           >
-            Atualizar horários
-          </button>
+            Tentar novamente
+          </Button>
         </div>
       )}
       {sucesso !== null ? (
-        <div role="status" className="rounded-xl border p-5">
-          <h2 className="text-xl font-semibold">Encontro marcado!</h2>
+        <div
+          role="status"
+          className="rounded-card border border-linha border-l-4 border-l-sucesso bg-sucesso-fundo p-5 text-texto"
+        >
+          <h2 className="text-h3 text-sucesso">Encontro marcado!</h2>
+          {reservado && (
+            <p className="mt-2 text-lg font-semibold">
+              {dia(reservado.inicio)} às {formatarHora(reservado.inicio)} até{' '}
+              {formatarHora(reservado.fim)} (horário de Brasília)
+            </p>
+          )}
+          {reservado?.tema && (
+            <p className="mt-2 break-words">
+              <strong>Tema:</strong> {reservado.tema}
+            </p>
+          )}
           <p className="mt-2">
             {sucesso
               ? AUTH_SIMULADA
@@ -239,55 +325,58 @@ export function PaginaAlunoAgendar() {
                 : 'Enviamos a confirmação para o seu e-mail.'
               : 'Não foi possível confirmar o envio dos avisos. Seu encontro está reservado; entre em contato para confirmar os detalhes.'}
           </p>
-          {!sucesso && whatsapp && (
-            <a className="underline" href={whatsapp} target="_blank" rel="noreferrer">
-              Falar pelo WhatsApp
-            </a>
-          )}
+          <div className="mt-4 flex flex-wrap gap-3">
+            <BotaoLink to={ROTAS.aluno.inicio}>Ver meu próximo encontro</BotaoLink>
+            {!sucesso && dados?.whatsapp && <BotaoWhatsAppDaGabriela />}
+          </div>
         </div>
       ) : !dados ? (
-        <p>{erro ? 'Tente atualizar os horários.' : 'Carregando horários...'}</p>
+        !erro && <SkeletonTexto linhas={4} />
       ) : dados.contratacoes.length === 0 ? (
-        <p>
-          Você não tem mentoria disponível para agendamento agora. Se já tem um encontro marcado, o
-          próximo ficará disponível após sua realização.
-        </p>
+        <EmptyState
+          titulo="Nenhuma mentoria disponível para agendamento"
+          descricao="Você não tem mentoria disponível para agendamento agora. Se já tem um encontro marcado, o próximo ficará disponível após sua realização."
+          acao={
+            <BotaoLink variante="contorno" to={ROTAS.aluno.inicio}>
+              Ver meu encontro
+            </BotaoLink>
+          }
+        />
       ) : (
         <>
-          <label className="block">
-            Mentoria
-            <select
-              className="mt-2 block w-full rounded-lg border p-3"
-              value={ct}
-              onChange={(e) => {
-                setCt(e.target.value)
-                setHorario(null)
-              }}
-            >
-              {dados.contratacoes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.tema_outro || c.tema_slug || 'Mentoria'}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            rotulo="Mentoria"
+            value={ct}
+            onChange={(e) => {
+              setCt(e.target.value)
+              setHorario(null)
+            }}
+          >
+            {dados.contratacoes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {rotuloDoTema(c)}
+              </option>
+            ))}
+          </Select>
           {dias.length === 0 ? (
-            <div>
-              <p>Não há horários disponíveis no momento.</p>
-              {whatsapp && (
-                <a className="underline" href={whatsapp} target="_blank" rel="noreferrer">
-                  Falar pelo WhatsApp
-                </a>
-              )}
-            </div>
+            <EmptyState
+              titulo="Não há horários disponíveis no momento."
+              acao={dados.whatsapp ? <BotaoWhatsAppDaGabriela /> : undefined}
+            />
           ) : (
             <>
-              <div>
-                <h2 className="text-xl font-semibold">Escolha o dia</h2>
-                <div className="mt-3 flex flex-wrap gap-2">
+              <section aria-labelledby="dias-disponiveis" className="min-w-0">
+                <h2 id="dias-disponiveis" className="text-h3">
+                  Escolha o dia
+                </h2>
+                <div
+                  role="group"
+                  aria-labelledby="dias-disponiveis"
+                  className="mt-3 flex max-w-full snap-x gap-2 overflow-x-auto overscroll-x-contain p-1"
+                >
                   {dias.map(([d, inicio]) => (
                     <button
-                      className="rounded-lg border px-4 py-3 aria-pressed:border-petroleo aria-pressed:bg-petroleo aria-pressed:text-white"
+                      className={classeOpcao}
                       type="button"
                       aria-pressed={data === d}
                       key={d}
@@ -300,37 +389,104 @@ export function PaginaAlunoAgendar() {
                     </button>
                   ))}
                 </div>
-              </div>
+              </section>
               {data && (
-                <div>
-                  <h2 className="text-xl font-semibold">Escolha o horário</h2>
-                  <div className="mt-3 flex flex-wrap gap-2">
+                <section aria-labelledby="horarios-disponiveis">
+                  <h2 id="horarios-disponiveis" className="text-h3">
+                    Escolha o horário
+                  </h2>
+                  <div
+                    role="group"
+                    aria-labelledby="horarios-disponiveis"
+                    className="mt-3 flex flex-wrap gap-2 p-1"
+                  >
                     {dados.horarios
                       .filter((h) => chave(h.inicio) === data)
                       .map((h) => (
                         <button
-                          className="rounded-lg border px-4 py-3 aria-pressed:border-petroleo aria-pressed:bg-petroleo aria-pressed:text-white"
+                          className={classeOpcao}
                           type="button"
                           aria-pressed={horario?.inicio === h.inicio}
                           key={h.inicio}
                           onClick={() => setHorario(h)}
                         >
-                          {hora(h.inicio)}
+                          {formatarHora(h.inicio)}
                         </button>
                       ))}
                   </div>
-                </div>
+                </section>
               )}
               {horario && (
-                <div className="rounded-xl border p-5">
+                <form
+                  ref={confirmacao}
+                  noValidate
+                  onSubmit={(evento) => {
+                    evento.preventDefault()
+                    void reservar()
+                  }}
+                  className="rounded-card border border-linha bg-campo p-5"
+                >
                   <p>
-                    Confirmar encontro em {dia(horario.inicio)} às {hora(horario.inicio)} até{' '}
-                    {hora(horario.fim)}?
+                    Confirmar encontro em{' '}
+                    <strong>
+                      {dia(horario.inicio)} às {formatarHora(horario.inicio)}
+                    </strong>{' '}
+                    até {formatarHora(horario.fim)}?
                   </p>
-                  <Button carregando={ocupado} onClick={() => void reservar()} className="mt-4">
+                  {ASSUNTO_NA_PREVIA && (
+                    <fieldset disabled={ocupado} className="mt-5 min-w-0 space-y-4">
+                      <Select
+                        rotulo="Tema do encontro"
+                        required
+                        value={campos.tema}
+                        onChange={(e) => mudarCampo('tema', e.currentTarget.value)}
+                        erro={errosDosCampos.tema}
+                        ajuda={
+                          consultaTemas.isError
+                            ? 'Não foi possível carregar o catálogo. Você ainda pode escolher Outro assunto.'
+                            : undefined
+                        }
+                      >
+                        <option value="">
+                          {consultaTemas.isPending ? 'Carregando temas…' : 'Selecione um tema'}
+                        </option>
+                        {temasAtivos.map((tema) => (
+                          <option key={tema.slug} value={tema.slug}>
+                            {tema.titulo}
+                          </option>
+                        ))}
+                        <option value={OUTRO_ASSUNTO}>Outro assunto</option>
+                      </Select>
+                      {consultaTemas.isError && (
+                        <Button variante="texto" onClick={() => void consultaTemas.refetch()}>
+                          Recarregar temas
+                        </Button>
+                      )}
+                      {campos.tema === OUTRO_ASSUNTO && (
+                        <Input
+                          rotulo="Qual assunto?"
+                          required
+                          maxLength={LIMITE_DO_ASSUNTO}
+                          value={campos.outro}
+                          onChange={(e) => mudarCampo('outro', e.currentTarget.value)}
+                          erro={errosDosCampos.outro}
+                        />
+                      )}
+                      <Textarea
+                        rotulo="Dúvida para a Gabriela (opcional)"
+                        ajuda="Ela poderá ler a dúvida ao abrir este encontro na agenda."
+                        rows={3}
+                        maxLength={LIMITE_DA_DUVIDA}
+                        value={campos.duvida}
+                        onChange={(e) => mudarCampo('duvida', e.currentTarget.value)}
+                        erro={errosDosCampos.duvida}
+                      />
+                    </fieldset>
+                  )}
+                  <Button type="submit" carregando={ocupado} className="mt-4 w-full sm:w-auto">
                     {ocupado ? 'Confirmando...' : 'Confirmar encontro'}
                   </Button>
-                </div>
+                </form>
               )}
             </>
           )}

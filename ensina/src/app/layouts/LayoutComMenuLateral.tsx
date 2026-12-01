@@ -1,6 +1,6 @@
 import { LogOut, Menu } from 'lucide-react'
-import { useState, type ComponentType } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Marca } from '@/components/Marca'
 import { Sheet } from '@/components/ui/Modal'
 import { useSessao } from '@/features/auth/sessao-contexto'
@@ -64,6 +64,21 @@ export function LayoutComMenuLateral({ nomeDaArea, itens, aoSair, marcaPara }: P
   const [menuAberto, setMenuAberto] = useState(false)
   const navegar = useNavigate()
   const { sair, perfil } = useSessao()
+  const principal = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  const primeiraVez = useRef(true)
+
+  // Ao trocar de tela pelo menu, leva o teclado e o leitor de tela para o conteúdo novo.
+  // Se a própria tela já pôs o foco em algo dentro do conteúdo, respeita.
+  useEffect(() => {
+    if (primeiraVez.current) {
+      primeiraVez.current = false
+      return
+    }
+    const main = principal.current
+    if (main && !main.contains(document.activeElement)) main.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }, [pathname])
 
   const botaoSair = (
     <button
@@ -81,7 +96,7 @@ export function LayoutComMenuLateral({ nomeDaArea, itens, aoSair, marcaPara }: P
   )
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-botao focus:bg-superficie focus:px-4 focus:py-3 focus:font-semibold"
@@ -93,7 +108,7 @@ export function LayoutComMenuLateral({ nomeDaArea, itens, aoSair, marcaPara }: P
       <aside className="hidden bg-petroleo-escuro text-agua lg:block [&_:focus-visible]:outline-laranja">
         <div className="sticky top-0 flex h-dvh flex-col gap-6 overflow-y-auto px-4 py-6">
           <div className="border-b border-agua/20 px-3 pb-5">
-            <Marca para={marcaPara} />
+            <Marca para={marcaPara} sobreEscuro />
             <p className="mt-2 text-sm text-agua">{nomeDaArea}</p>
             {perfil?.nome ? (
               <p className="mt-3 text-sm font-semibold break-words text-white">{perfil.nome}</p>
@@ -106,22 +121,28 @@ export function LayoutComMenuLateral({ nomeDaArea, itens, aoSair, marcaPara }: P
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-col bg-superficie">
+      <div className="flex min-h-dvh min-w-0 flex-col bg-superficie">
         {/* Celular: barra de topo com botão de menu */}
-        <header className="flex min-h-[68px] items-center justify-between gap-3 border-b-2 border-laranja bg-petroleo-escuro px-4 lg:hidden [&_:focus-visible]:outline-laranja">
-          <Marca para={marcaPara} />
+        <header className="sticky top-0 z-40 flex min-h-[68px] items-center justify-between gap-3 border-b-2 border-laranja bg-petroleo-escuro px-4 lg:hidden [&_:focus-visible]:outline-laranja">
+          <div className="flex min-w-0 items-center gap-3">
+            <Marca para={marcaPara} sobreEscuro />
+            <span className="min-w-0 border-l border-agua/30 pl-3 text-sm font-semibold text-agua">
+              {nomeDaArea === 'Painel da Gabriela' ? 'Painel' : nomeDaArea}
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => setMenuAberto(true)}
             aria-label="Abrir menu"
             aria-haspopup="dialog"
-            className="-mr-2 inline-flex size-12 items-center justify-center rounded-botao text-white hover:bg-petroleo"
+            className="-mr-2 inline-flex size-12 shrink-0 items-center justify-center rounded-botao text-white hover:bg-petroleo"
           >
             <Menu className="size-6" aria-hidden="true" />
           </button>
         </header>
 
         <main
+          ref={principal}
           id="conteudo"
           tabIndex={-1}
           className="w-full max-w-pagina flex-1 px-4 py-8 outline-none sm:px-8 sm:py-12"

@@ -1,7 +1,7 @@
 /**
- * API SIMULADA da agenda: só para desenvolvimento, capturas de tela e testes. Não faz rede, não grava
- * nada e usa só dados fictícios (`dados-simulados.ts`). As mudanças ficam em memória e somem ao
- * recarregar a página.
+ * API SIMULADA da agenda: só para desenvolvimento, capturas de tela e testes. Não faz rede e
+ * usa só dados fictícios (`dados-simulados.ts`). O vídeo da VSL e os bloqueios são guardados
+ * no navegador da prévia; as demais mudanças continuam apenas em memória.
  *
  * Só é carregada com `VITE_PAINEL_SIMULADO=true` (ver `cliente.ts`); em produção a variável fica ausente
  * e este módulo nem entra no pacote do app.
@@ -14,6 +14,18 @@ import type { Bloqueio, FaixaDeDisponibilidade } from './tipos.ts'
 
 /** Motivo de bloqueio com este texto faz a criação falhar, para ver a mensagem de erro. */
 export const MARCA_DE_FALHA_SIMULADA = '[falhar]'
+const CHAVE_DO_VIDEO_DA_VSL = 'gescomp-ensina:simulado:video-da-vsl'
+
+function lerVideoDaPrevia(armazenamento: OpcoesDaApiSimulada['armazenamento']) {
+  try {
+    const bruto = armazenamento?.getItem(CHAVE_DO_VIDEO_DA_VSL)
+    if (bruto == null) return {}
+    const video: unknown = JSON.parse(bruto)
+    return typeof video === 'string' || video === null ? { video_apresentacao_url: video } : {}
+  } catch {
+    return {}
+  }
+}
 
 export type OpcoesDaApiSimulada = {
   /** Demora artificial, para ver o estado "carregando". Padrão: 450 ms. */
@@ -49,12 +61,29 @@ export function criarApiSimulada(opcoes: OpcoesDaApiSimulada = {}): ApiAgenda {
   return {
     async lerConfiguracoes() {
       await ler()
-      return { ...config }
+      return { ...config, ...lerVideoDaPrevia(opcoes.armazenamento) }
     },
 
     async salvarConfiguracoes(mudancas) {
       await esperar()
-      config = { ...config, ...mudancasPermitidas(mudancas), atualizado_em: agora().toISOString() }
+      const permitidas = mudancasPermitidas(mudancas)
+      const video = permitidas.video_apresentacao_url
+      if (video !== undefined && opcoes.armazenamento) {
+        try {
+          opcoes.armazenamento.setItem(CHAVE_DO_VIDEO_DA_VSL, JSON.stringify(video))
+        } catch {
+          throw new ErroApiAgenda(
+            'configuracao',
+            'Não foi possível guardar o vídeo da VSL neste navegador.',
+          )
+        }
+      }
+      config = {
+        ...config,
+        ...lerVideoDaPrevia(opcoes.armazenamento),
+        ...permitidas,
+        atualizado_em: agora().toISOString(),
+      }
       return { ...config }
     },
 

@@ -32,12 +32,20 @@ const apiSemConfiguracao: ApiInteressados = {
   cancelarConvite: semConfiguracao,
 }
 
+let apiManual: Promise<ReturnType<typeof import('./api-simulada').criarApiSimulada>> | null = null
+
+export async function cadastrarInteressadoManual(dados: { nome: string; whatsapp: string; email: string }) {
+  if (!PAINEL_SIMULADO) throw new ErroApiInteressados('configuracao', MENSAGENS_DE_ERRO.configuracao)
+  apiManual ??= import('./api-simulada').then(({ criarApiSimulada }) => criarApiSimulada({ armazenamento: window.localStorage }))
+  return (await apiManual).cadastrarManual(dados)
+}
+
 let cache: Promise<ApiInteressados> | null = null
 
 async function carregar(): Promise<ApiInteressados> {
   if (PAINEL_SIMULADO) {
-    const { criarApiSimulada } = await import('./api-simulada')
-    return criarApiSimulada()
+    apiManual ??= import('./api-simulada').then(({ criarApiSimulada }) => criarApiSimulada({ armazenamento: window.localStorage }))
+    return apiManual
   }
   if (!supabaseConfigurado) return apiSemConfiguracao
   const [{ obterSupabase }, { criarApiReal }] = await Promise.all([

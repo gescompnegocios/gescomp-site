@@ -4,6 +4,7 @@
  * `supabase/functions/funil-enviar/validacao.ts` e é quem vale.
  */
 import { z } from '../../lib/zod.ts'
+import { MENSAGEM_CIDADE_UF, municipioOficial } from '../../lib/municipios.ts'
 import {
   CRC_SITUACOES,
   DIFICULDADE_MAXIMA,
@@ -19,6 +20,7 @@ import {
 const MSG_ESCOLHA = 'Escolha uma das opções para continuar.'
 
 const ehUma = (ids: readonly string[]) => (v: string) => ids.includes(v)
+const ehUfValida = ehUma(UFS)
 
 /** Letras (com acento), espaço, apóstrofo, ponto e hífen. Barra `<`, `>`, números e símbolos. */
 const REGEX_NOME = /^[\p{L}\p{M}][\p{L}\p{M}' .\u2019-]*$/u
@@ -38,81 +40,79 @@ export function digitosDoWhatsApp(valor: string): string {
   return digitos
 }
 
-/** Máscara de digitação: (79) 90000-0000 (ou (79) 0000-0000 com 10 dígitos). */
-export function formatarWhatsApp(valor: string): string {
-  let d = valor.replace(/\D/g, '')
-  if (d.length > 11 && d.startsWith('55')) d = d.slice(2)
-  d = d.slice(0, 11)
-  if (d.length === 0) return ''
-  if (d.length <= 2) return `(${d}`
-  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`
-  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
-  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
-}
+export { formatarWhatsApp } from '../../lib/whatsapp.ts'
 
 const escolha = (ids: readonly string[]) => z.string().refine(ehUma(ids), MSG_ESCOLHA)
 
-export const esquemaDoFunil = z.object({
-  perfil: escolha(PERFIS.map((o) => o.id)),
-  crc_situacao: escolha(CRC_SITUACOES.map((o) => o.id)),
-  tema_id: escolha([...TEMAS.map((t) => t.id), TEMA_OUTRO]),
-  tema_outro: z.string().refine((v) => Array.from(v.trim()).length <= TEMA_OUTRO_MAXIMO, {
-    message: `Use no máximo ${TEMA_OUTRO_MAXIMO} caracteres.`,
-  }),
-  dificuldade: z
-    .string()
-    .refine((v) => v.trim().length > 0, { message: 'Conte em poucas palavras a sua dificuldade.' })
-    .refine((v) => Array.from(v.trim()).length <= DIFICULDADE_MAXIMA, {
-      message: `Use no máximo ${DIFICULDADE_MAXIMA} caracteres.`,
+export const esquemaDoFunil = z
+  .object({
+    perfil: escolha(PERFIS.map((o) => o.id)),
+    crc_situacao: escolha(CRC_SITUACOES.map((o) => o.id)),
+    tema_id: escolha([...TEMAS.map((t) => t.id), TEMA_OUTRO]),
+    tema_outro: z.string().refine((v) => Array.from(v.trim()).length <= TEMA_OUTRO_MAXIMO, {
+      message: `Use no máximo ${TEMA_OUTRO_MAXIMO} caracteres.`,
     }),
-  quando: escolha(QUANDO.map((o) => o.id)),
-  investimento: escolha(INVESTIMENTO.map((o) => o.id)),
-  nome: z
-    .string()
-    .refine((v) => limpo(v).length > 0, { message: 'Informe seu nome completo.' })
-    .refine((v) => Array.from(limpo(v)).length <= 120, {
-      message: 'O nome deve ter no máximo 120 caracteres.',
-    })
-    .refine((v) => limpo(v) === '' || REGEX_NOME.test(limpo(v)), {
-      message: 'Use apenas letras no nome.',
-    })
-    .refine(
-      (v) =>
-        limpo(v) === '' ||
-        limpo(v)
-          .split(' ')
-          .filter((p) => Array.from(p).length >= 2).length >= 2,
-      { message: 'Informe nome e sobrenome.' },
-    ),
-  whatsapp: z.string().refine((v) => digitosDoWhatsApp(v) !== '', {
-    message: 'Informe um WhatsApp válido, com DDD. Ex.: (79) 90000-0000.',
-  }),
-  email: z
-    .string()
-    .refine((v) => v.trim().length > 0, { message: 'Informe seu e-mail.' })
-    .refine((v) => v.trim() === '' || (v.trim().length <= 254 && REGEX_EMAIL.test(v.trim())), {
-      message: 'Informe um e-mail válido. Ex.: nome@exemplo.com.',
+    dificuldade: z
+      .string()
+      .refine((v) => v.trim().length > 0, {
+        message: 'Conte em poucas palavras a sua dificuldade.',
+      })
+      .refine((v) => Array.from(v.trim()).length <= DIFICULDADE_MAXIMA, {
+        message: `Use no máximo ${DIFICULDADE_MAXIMA} caracteres.`,
+      }),
+    quando: escolha(QUANDO.map((o) => o.id)),
+    investimento: escolha(INVESTIMENTO.map((o) => o.id)),
+    nome: z
+      .string()
+      .refine((v) => limpo(v).length > 0, { message: 'Informe seu nome completo.' })
+      .refine((v) => Array.from(limpo(v)).length <= 120, {
+        message: 'O nome deve ter no máximo 120 caracteres.',
+      })
+      .refine((v) => limpo(v) === '' || REGEX_NOME.test(limpo(v)), {
+        message: 'Use apenas letras no nome.',
+      })
+      .refine(
+        (v) =>
+          limpo(v) === '' ||
+          limpo(v)
+            .split(' ')
+            .filter((p) => Array.from(p).length >= 2).length >= 2,
+        { message: 'Informe nome e sobrenome.' },
+      ),
+    whatsapp: z.string().refine((v) => digitosDoWhatsApp(v) !== '', {
+      message: 'Informe um WhatsApp válido, com DDD. Ex.: (79) 90000-0000.',
     }),
-  cidade: z
-    .string()
-    .refine((v) => limpo(v).length > 0, { message: 'Informe sua cidade.' })
-    .refine(
-      (v) =>
-        limpo(v) === '' || (Array.from(limpo(v)).length >= 2 && Array.from(limpo(v)).length <= 80),
-      { message: 'A cidade deve ter de 2 a 80 caracteres.' },
-    )
-    .refine((v) => limpo(v) === '' || REGEX_NOME.test(limpo(v)), {
-      message: 'Use apenas letras no nome da cidade.',
+    email: z
+      .string()
+      .refine((v) => v.trim().length > 0, { message: 'Informe seu e-mail.' })
+      .refine((v) => v.trim() === '' || (v.trim().length <= 254 && REGEX_EMAIL.test(v.trim())), {
+        message: 'Informe um e-mail válido. Ex.: nome@exemplo.com.',
+      }),
+    cidade: z
+      .string()
+      .refine((v) => limpo(v).length > 0, { message: 'Informe sua cidade.' })
+      .refine(
+        (v) =>
+          limpo(v) === '' ||
+          (Array.from(limpo(v)).length >= 2 && Array.from(limpo(v)).length <= 80),
+        { message: 'A cidade deve ter de 2 a 80 caracteres.' },
+      )
+      .refine((v) => limpo(v) === '' || REGEX_NOME.test(limpo(v)), {
+        message: 'Use apenas letras no nome da cidade.',
+      }),
+    uf: z.string().refine((v) => ehUfValida(v), {
+      message: 'Escolha o seu estado (UF).',
     }),
-  uf: z.string().refine((v) => (UFS as readonly string[]).includes(v), {
-    message: 'Escolha o seu estado (UF).',
-  }),
-  aceite_privacidade: z.boolean().refine((v) => v === true, {
-    message: 'Para enviar, é preciso aceitar a política de privacidade.',
-  }),
-  /** Campo isca (honeypot): fica escondido; pessoas não o preenchem. */
-  site_empresa: z.string(),
-})
+    aceite_privacidade: z.boolean().refine((v) => v === true, {
+      message: 'Para enviar, é preciso aceitar a política de privacidade.',
+    }),
+    /** Campo isca (honeypot): fica escondido; pessoas não o preenchem. */
+    site_empresa: z.string(),
+  })
+  .refine(
+    ({ uf, cidade }) => !ehUfValida(uf) || !limpo(cidade) || municipioOficial(uf, cidade) !== null,
+    { path: ['cidade'], message: MENSAGEM_CIDADE_UF },
+  )
 
 export type FormularioDoFunil = z.infer<typeof esquemaDoFunil>
 

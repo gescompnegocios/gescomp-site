@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -60,7 +60,9 @@ function LinhaDoBloqueio({
           ) : null}
           {situacao === 'passado' ? <Badge className="ml-2 align-middle">Já passou</Badge> : null}
         </p>
-        <p className="text-sm text-texto-2">{bloqueio.motivo ?? 'Sem motivo informado'}</p>
+        <p className="break-words text-sm text-texto-2">
+          {bloqueio.motivo ?? 'Sem motivo informado'}
+        </p>
       </div>
       {bloqueioPodeSerRemovido(bloqueio, agora) ? (
         confirmando ? (
@@ -118,10 +120,17 @@ export function BloqueiosDaAgenda() {
     }))
   }
 
+  const formulario = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (formularioAberto) formulario.current?.querySelector('input')?.focus()
+  }, [formularioAberto])
+
   function fecharFormulario() {
     setFormularioAberto(false)
     setCampos(CAMPOS_VAZIOS)
     setErros({})
+    // O botão volta a existir só depois da renderização: o foco não fica perdido no vazio.
+    requestAnimationFrame(() => document.getElementById('adicionar-bloqueio')?.focus())
   }
 
   function enviar() {
@@ -139,14 +148,22 @@ export function BloqueiosDaAgenda() {
   return (
     <div>
       {!formularioAberto ? (
-        <Button variante="contorno" onClick={() => setFormularioAberto(true)}>
+        <Button
+          id="adicionar-bloqueio"
+          variante="contorno"
+          onClick={() => setFormularioAberto(true)}
+        >
           <Plus className="size-5" aria-hidden="true" />
           Adicionar bloqueio
         </Button>
       ) : (
         <form
+          ref={formulario}
           noValidate
           aria-label="Novo bloqueio"
+          onKeyDown={(ev) => {
+            if (ev.key === 'Escape' && !criar.isPending && !ev.defaultPrevented) fecharFormulario()
+          }}
           onSubmit={(ev) => {
             ev.preventDefault()
             enviar()
@@ -155,7 +172,9 @@ export function BloqueiosDaAgenda() {
         >
           <h3 className="font-titulo text-lg font-bold text-petroleo-escuro">Novo bloqueio</h3>
           <div className="mt-4 flex flex-col gap-4">
-            <div className="grid grid-cols-1 items-start min-[26rem]:grid-cols-[minmax(0,1fr)_9rem] gap-x-3 gap-y-4">
+            <div
+              className={`grid min-w-0 grid-cols-1 items-start gap-x-3 gap-y-4 ${campos.diaInteiro ? 'min-[26rem]:grid-cols-2' : 'min-[26rem]:grid-cols-[minmax(0,1fr)_9rem]'}`}
+            >
               <Input
                 type="date"
                 rotulo="Data de início"
@@ -235,14 +254,15 @@ export function BloqueiosDaAgenda() {
             descricao={consulta.error.message}
             acao={
               <Button variante="contorno" onClick={() => void consulta.refetch()}>
-                Tentar de novo
+                Tentar novamente
               </Button>
             }
           />
         ) : vigentes.length === 0 && passados.length === 0 ? (
-          <p className="max-w-prose text-texto-2">
-            Nenhum bloqueio. Use o botão acima para tirar folgas, feriados e compromissos da agenda.
-          </p>
+          <EmptyState
+            titulo="Nenhum bloqueio"
+            descricao="Adicione folgas, feriados ou compromissos para reservar esses períodos na agenda."
+          />
         ) : (
           <>
             {vigentes.length === 0 ? (

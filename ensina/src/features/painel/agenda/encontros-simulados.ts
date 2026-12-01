@@ -4,22 +4,26 @@ export type EncontroSimulado = {
   contratacao: string
   aluno: string
   tema: string
+  temaSlug?: string | null
+  duvida?: string | null
   inicio: string
   fim: string
   status: 'agendado' | 'realizado' | 'falta' | 'cancelado'
   remarcacoes: number
   link: string
 }
-const CHAVE = 'gescomp-ensina-encontros-simulados-v1'
+export const CHAVE_DOS_ENCONTROS_SIMULADOS = 'gescomp-ensina-encontros-simulados-v1'
 export function lerEncontros(): EncontroSimulado[] {
   try {
-    return JSON.parse(localStorage.getItem(CHAVE) ?? '[]') as EncontroSimulado[]
+    return JSON.parse(
+      localStorage.getItem(CHAVE_DOS_ENCONTROS_SIMULADOS) ?? '[]',
+    ) as EncontroSimulado[]
   } catch {
     return []
   }
 }
 export function salvarEncontros(encontros: EncontroSimulado[]): void {
-  localStorage.setItem(CHAVE, JSON.stringify(encontros))
+  localStorage.setItem(CHAVE_DOS_ENCONTROS_SIMULADOS, JSON.stringify(encontros))
 }
 function validar(encontros: EncontroSimulado[], inicio: string, fim: string, id = ''): void {
   const a = Date.parse(inicio),

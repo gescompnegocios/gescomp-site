@@ -1,8 +1,13 @@
+import { Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AUTH_SIMULADA, obterEstadoDoAlunoSimulado } from '@/features/auth/cliente'
 import { useSessao } from '@/features/auth/sessao-contexto'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
 import { obterSupabase } from '@/lib/supabase'
+import { Button } from '@/components/ui/Button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { SkeletonTexto } from '@/components/ui/Skeleton'
+import { formatarData } from '@/lib/datas'
 import { baixarMaterial } from '@/features/painel/materiais/api'
 
 type MaterialAluno = {
@@ -27,6 +32,7 @@ export function PaginaAlunoMateriais() {
   const { usuario } = useSessao()
   const [materiais, setMateriais] = useState<MaterialAluno[] | null>(null)
   const [erro, setErro] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
   const [baixando, setBaixando] = useState<string | null>(null)
   const [erroDownload, setErroDownload] = useState('')
 
@@ -37,7 +43,9 @@ export function PaginaAlunoMateriais() {
       try {
         if (AUTH_SIMULADA) {
           const { lerAlunoSimuladoPorEmail } = await obterEstadoDoAlunoSimulado()
-          if (ativo) setMateriais(lerAlunoSimuladoPorEmail(usuario.email)?.materiais ?? [])
+          const lista = lerAlunoSimuladoPorEmail(usuario.email)?.materiais ?? []
+          // Mesma ordem do banco: mais recentes primeiro.
+          if (ativo) setMateriais([...lista].sort((a, b) => b.criado_em.localeCompare(a.criado_em)))
           return
         }
         const { data, error } = await obterSupabase()
@@ -53,7 +61,7 @@ export function PaginaAlunoMateriais() {
     return () => {
       ativo = false
     }
-  }, [usuario])
+  }, [usuario, tentativa])
 
   async function baixar(material: MaterialAluno) {
     setErroDownload('')
@@ -77,62 +85,84 @@ export function PaginaAlunoMateriais() {
   }
 
   return (
-    <main className="max-w-4xl">
-      <header>
-        <h1 className="text-h1">Materiais</h1>
-        <p className="mt-2 text-texto-2">
-          Arquivos enviados pela Gabriela para você consultar e guardar.
-        </p>
+    <div className="w-full min-w-0 max-w-3xl">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-h2">Materiais</h1>
+          <p className="mt-1 text-sm text-texto-2">
+            Arquivos enviados pela Gabriela para você consultar e guardar.
+          </p>
+        </div>
       </header>
       {erro && (
-        <p role="alert" className="mt-6 text-erro">
-          Não foi possível carregar seus materiais. Atualize a página para tentar novamente.
-        </p>
+        <div
+          role="alert"
+          className="mt-6 rounded-botao border-l-4 border-erro bg-erro-fundo px-4 py-3 text-erro"
+        >
+          <p className="font-semibold">Não foi possível carregar seus materiais.</p>
+          <Button
+            variante="texto"
+            onClick={() => {
+              setErro(false)
+              setTentativa((n) => n + 1)
+            }}
+          >
+            Tentar novamente
+          </Button>
+        </div>
       )}
       {!erro && materiais === null && (
-        <p role="status" className="mt-6">
-          Carregando seus materiais…
-        </p>
+        <div className="mt-6">
+          <SkeletonTexto linhas={4} />
+        </div>
       )}
       {erroDownload && (
-        <p role="alert" className="mt-4 text-erro">
+        <p
+          role="alert"
+          className="mt-4 rounded-botao border-l-4 border-erro bg-erro-fundo px-4 py-3 font-semibold text-erro"
+        >
           {erroDownload}
         </p>
       )}
       {materiais?.length === 0 && (
-        <p className="mt-6 rounded-xl border border-linha p-5 text-texto-2">
-          Nenhum material disponível ainda. Você receberá um e-mail quando a Gabriela enviar um
-          arquivo.
-        </p>
+        <EmptyState
+          className="mt-6"
+          titulo="Nenhum material disponível ainda."
+          descricao="Você receberá um e-mail quando a Gabriela enviar um arquivo."
+        />
       )}
       {!!materiais?.length && (
-        <ul className="mt-6 divide-y divide-linha rounded-xl border border-linha">
+        <ul className="mt-6 divide-y divide-linha rounded-card border border-linha bg-superficie">
           {materiais.map((material) => (
-            <li key={material.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
-              <div>
-                <h2 className="font-semibold">{material.titulo}</h2>
-                <p className="mt-1 text-sm text-texto-2">
-                  {material.nome_arquivo}
-                  {tamanho(material.tamanho_bytes) &&
-                    ` · ${tamanho(material.tamanho_bytes)}`} ·{' '}
-                  {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(
-                    new Date(material.criado_em),
-                  )}
+            <li
+              key={material.id}
+              className="grid min-w-0 items-center gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-5"
+            >
+              <div className="min-w-0">
+                <h2 className="break-words font-semibold">{material.titulo}</h2>
+                <p className="mt-1 break-all text-sm text-texto-2">{material.nome_arquivo}</p>
+                <p className="mt-1 text-xs text-texto-2">
+                  {tamanho(material.tamanho_bytes) && `${tamanho(material.tamanho_bytes)} · `}{' '}
+                  <time dateTime={material.criado_em}>{formatarData(material.criado_em)}</time>
                 </p>
               </div>
-              <button
-                type="button"
+              <Button
+                variante="contorno"
+                className="w-full sm:w-auto sm:max-w-56"
+                aria-label={`Baixar material: ${material.titulo}`}
                 onClick={() => void baixar(material)}
                 disabled={!!baixando || AUTH_SIMULADA}
-                className="min-h-11 rounded-lg bg-petroleo px-5 py-2 font-semibold text-white disabled:opacity-60"
-                aria-busy={baixando === material.id}
+                carregando={baixando === material.id}
               >
-                {AUTH_SIMULADA
-                  ? 'Download indisponível na demonstração'
-                  : baixando === material.id
-                    ? 'Preparando…'
-                    : 'Baixar material'}
-              </button>
+                {baixando === material.id ? (
+                  'Preparando…'
+                ) : (
+                  <>
+                    <Download className="size-5" aria-hidden="true" />
+                    Baixar material
+                  </>
+                )}
+              </Button>
             </li>
           ))}
         </ul>
@@ -142,6 +172,6 @@ export function PaginaAlunoMateriais() {
           Demonstração: arquivos de teste não possuem download real.
         </p>
       )}
-    </main>
+    </div>
   )
 }

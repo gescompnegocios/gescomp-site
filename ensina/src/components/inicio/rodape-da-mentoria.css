@@ -1,0 +1,68 @@
+.rodape-da-mentoria {
+  background: #00363c;
+  color: #a9c7c0;
+  padding: 48px max(5vw, 20px) 56px;
+  font-size: 14px;
+}
+.rodape-da-mentoria .wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 24px 48px;
+}
+.rodape-da-mentoria .marca-rodape {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  min-height: 44px;
+}
+.rodape-da-mentoria .marca-rodape img {
+  width: 160px;
+  height: auto;
+}
+.rodape-da-mentoria p {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.rodape-da-mentoria a {
+  color: #f1f5f2;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rodape-da-mentoria .links-legais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  border-top: 1px solid #497078;
+  padding-top: 20px;
+  margin-top: 28px;
+}
+@media (max-width: 719px) {
+  .rodape-da-mentoria {
+    padding: 36px max(5vw, 20px) 40px;
+  }
+  .rodape-da-mentoria .wrap {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .rodape-da-mentoria .links-legais a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+.rodape-da-mentoria {
+  font:
+    400 14px/1.6 'Archivo',
+    'Figtree',
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.rodape-da-mentoria .wrap {
+  max-width: 1160px;
+  margin-inline: auto;
+  min-width: 0;
+}
+.rodape-da-mentoria .wrap > * {
+  min-width: 0;
+}

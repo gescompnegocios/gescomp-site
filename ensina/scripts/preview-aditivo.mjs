@@ -1,30 +1,19 @@
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { createInterface } from 'node:readline'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { criarPonteHml } from './ponte-checkout-hml.mjs'
 import { jornadaLocal } from './jornada-aditivo-local.mjs'
-import { build, createServer, preview } from 'vite'
+import { createServer } from 'vite'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { criarCheckoutLocal } from './checkout-local.mjs'
+import { criarApiDeTemasLocal, ROTA_ADMIN_TEMAS } from './api-temas-locais.mjs'
+import { LIMITE_VIDEO_VSL, conferirArquivoDaVsl } from '../src/lib/midia-vsl.ts'
 
-const host = '127.0.0.1'
-const porta = Number(process.env.GESCOMP_PREVIEW_PORT ?? (process.argv.includes('--hml') ? 4298 : 4288))
-if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('Porta local da prévia inválida.')
-const app = `http://${host}:${porta}`
-const provedor = `http://localhost:${porta}`
+const porta = Number(process.env.GESCOMP_PREVIEW_PORT ?? 4288)
+if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('Porta inválida para a prévia.')
+const app = 'http://127.0.0.1:' + porta
+const provedor = 'http://localhost:' + porta
 for (const chave of Object.keys(process.env)) {
   if (chave.startsWith('VITE_')) delete process.env[chave]
 }
 const checkout = criarCheckoutLocal(process.env.GESCOMP_CHECKOUT_DB)
-const ponte = process.argv.includes('--hml') ? criarPonteHml({
-  simulador:process.env.CHECKOUT_HML_SIMULATOR_TOKEN,
-  worker:process.env.CHECKOUT_HML_WORKER_TOKEN,
-}) : null
-if (ponte) checkout.sincronizarCatalogo(await ponte.catalogo())
-export const operarPrevia = comando => ponte ? ponte.operar(comando,checkout) : 'indisponivel'
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const html = (titulo, corpo) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow"><title>${titulo} · GESCOMP Ensina</title><style>body{margin:0;background:#003f4a;color:#003f4a;font:1rem/1.5 system-ui}main{max-width:34rem;margin:8vh auto;background:#fff6e8;padding:clamp(1rem,4vw,2rem);border-radius:14px}button,a{display:inline-block;margin:.35rem;padding:.65rem 1rem;border:0;border-radius:8px;background:#004950;color:#fff;font:inherit}button{cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid #bd5100;outline-offset:2px}</style><main><p>GESCOMP Ensina · Ambiente de teste</p><h1>${titulo}</h1>${corpo}</main></html>`
 const retorno = (id) => `${app}/compra/retorno/${id}`
@@ -39,7 +28,10 @@ const setCookie = (nome, valor, path, maxAge) => `${nome}=${valor}; HttpOnly; Sa
 const esc = (value) => String(value).replace(/[&<>"']/g,s=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[s])
 const money = (centavos) => moeda.format(centavos / 100)
 const resumo = (pedido) => `<p>${esc(pedido.nome)} · ${money(pedido.centavos)}</p><p>Referência ${pedido.id.slice(0,8)}</p>`
-const limiteVideo = 12 * 1024 * 1024
+const limiteVideo = LIMITE_VIDEO_VSL
+const apiVsl = '/compra/painel/api/vsl'
+const temSessaoAdmin = (req) => cookie(req,'admin_teste') === sessaoAdmin
+const cookieDeSessaoAdmin = () => setCookie('admin_teste',sessaoAdmin,'/compra/painel',3600)
 
 function resposta(res, status, markup, location, cookieValue) {
   res.writeHead(status, {
@@ -53,14 +45,20 @@ function resposta(res, status, markup, location, cookieValue) {
   })
   res.end(markup)
 }
-function json(res, value) {
-  res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+function json(res, value, status = 200, cookieValue) {
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    ...(cookieValue ? { 'set-cookie':cookieValue } : {}),
+  })
   res.end(JSON.stringify(value))
 }
 
 async function arquivoDeVideo(req) {
   const tipo = req.headers['content-type'] ?? ''
   if (!tipo.startsWith('multipart/form-data;')) return null
+  if (Number(req.headers['content-length']) > limiteVideo + 4096) return null
   const partes = []
   let total = 0
   for await (const parte of req) {
@@ -69,14 +67,22 @@ async function arquivoDeVideo(req) {
     partes.push(parte)
   }
   const dados = await new Request(app, {method:'POST',headers:{'content-type':tipo},body:Buffer.concat(partes)}).formData()
-  const f = dados.get('video')
-  if (!(f instanceof File) || !f.size || f.size > limiteVideo) return null
-  return validarVideo(f.type,Buffer.from(await f.arrayBuffer()))
+  const arquivos = dados.getAll('video')
+  const f = arquivos[0]
+  if (arquivos.length !== 1 || !(f instanceof File)) return null
+  const formato = conferirArquivoDaVsl(f)
+  if (!formato.valido) return null
+  const validado = validarVideo(formato.tipo,Buffer.from(await f.arrayBuffer()))
+  if (!validado) return null
+  const nome = (f.name.split(/[\\/]/).at(-1) ?? '').replace(/\p{Cc}/gu,'').trim().slice(0,120)
+  return { ...validado, nome: nome || (formato.tipo === 'video/webm' ? 'vsl.webm' : 'vsl.mp4') }
 }
 
 function validarVideo(tipo,bytes) {
   const mp4 = tipo === 'video/mp4' && bytes.subarray(4,8).toString() === 'ftyp'
-  const webm = tipo === 'video/webm' && bytes.subarray(0,4).toString('hex') === '1a45dfa3'
+  const webm = tipo === 'video/webm' && bytes.subarray(0,4).toString('hex') === '1a45dfa3' &&
+    // WebM e Matroska usam EBML; o tipo de documento precisa ser WebM.
+    bytes.subarray(0,128).includes(Buffer.from([0x42,0x82,0x84,0x77,0x65,0x62,0x6d]))
   if (!mp4 && !webm) return null
   const teste = spawnSync('ffprobe', ['-v','error','-protocol_whitelist','pipe','-select_streams','v:0',
     '-show_entries','stream=codec_type,width,height','-of','json','-i','pipe:0'],
@@ -105,13 +111,45 @@ async function importarVideo(valor) {
   return validarVideo(tipo,Buffer.concat(partes))
 }
 
+async function painelDaVsl(req,res,pathname) {
+  if (pathname === apiVsl + '/entrar' && req.method === 'POST') {
+    const form = await formulario(req)
+    if (!conferirSenha(form?.get('senha')))
+      return json(res,{erro:'Senha do painel local incorreta.'},403)
+    return json(res,{midia:checkout.infoDaMidia()},200,cookieDeSessaoAdmin())
+  }
+  if (pathname !== apiVsl) return json(res,{erro:'Operação indisponível.'},404)
+  if (!temSessaoAdmin(req)) return json(res,{erro:'Confirme o acesso para salvar.'},401)
+  if (req.method === 'GET') return json(res,{midia:checkout.infoDaMidia()})
+  if (req.method !== 'POST') return json(res,{erro:'Operação indisponível.'},405)
+  if (Number(req.headers['content-length']) > limiteVideo + 4096)
+    return json(res,{erro:'O vídeo ultrapassa o limite de 12 MB desta prévia.'},413)
+  const arquivo = await arquivoDeVideo(req).catch(()=>null)
+  if (!arquivo)
+    return json(res,{erro:'Arquivo recusado. Use um vídeo MP4 ou WebM de até 12 MB que abra normalmente.'},422)
+  try {
+    checkout.salvarMidia(arquivo.tipo,arquivo.bytes,arquivo.nome)
+    return json(res,{midia:checkout.infoDaMidia()})
+  } catch {
+    return json(res,{erro:'Não foi possível salvar o vídeo. Tente novamente.'},500)
+  }
+}
+
+const atenderTemas = criarApiDeTemasLocal({
+  catalogo:checkout.temas,json,autorizado:temSessaoAdmin,
+  conferirSenha,cookieDeSessao:cookieDeSessaoAdmin,formulario,
+})
+
 async function painel(req,res,pathname) {
+  if (pathname === ROTA_ADMIN_TEMAS || pathname.startsWith(ROTA_ADMIN_TEMAS + '/'))
+    return atenderTemas(req,res,pathname)
+  if (pathname === apiVsl || pathname.startsWith(apiVsl + '/')) return painelDaVsl(req,res,pathname)
   if (pathname === '/compra/painel/entrar' && req.method === 'POST') {
     const form = await formulario(req)
     if (!conferirSenha(form?.get('senha'))) return resposta(res,403,html('Acesso negado',''))
-    return resposta(res,303,'','/compra/painel',setCookie('admin_teste',sessaoAdmin,'/compra/painel',3600))
+    return resposta(res,303,'','/compra/painel',cookieDeSessaoAdmin())
   }
-  if (cookie(req,'admin_teste') !== sessaoAdmin) {
+  if (!temSessaoAdmin(req)) {
     if (pathname !== '/compra/painel' || req.method !== 'GET') return resposta(res,403,html('Acesso negado',''))
     return resposta(res,200,html('Painel local', '<form method="post" action="/compra/painel/entrar"><label>Senha de teste <input type="password" name="senha" required></label><button>Entrar</button></form>'))
   }
@@ -119,7 +157,7 @@ async function painel(req,res,pathname) {
     let ok = false
     if (pathname === '/compra/painel/video') {
       const arquivo = await arquivoDeVideo(req).catch(()=>null)
-      if (arquivo) { checkout.salvarMidia(arquivo.tipo,arquivo.bytes); ok = true }
+      if (arquivo) { checkout.salvarMidia(arquivo.tipo,arquivo.bytes,arquivo.nome); ok = true }
     } else {
       const form = await formulario(req)
       if (form && pathname === '/compra/painel/preco') ok = checkout.editarPreco(form.get('formato'),form.get('centavos'))
@@ -167,9 +205,15 @@ async function atender(req, res, pathname) {
       encontros, nome, valor: centavos / 100, destaque: encontros === 4, ativo: true, ordem: encontros,
     })))
   }
-  if (pathname.startsWith('/compra/painel') && !ponte) return painel(req,res,pathname)
-  if (pathname === '/compra/video' && req.method === 'GET') return json(res,{url:checkout.video()})
-  if (pathname === '/compra/midia' && req.method === 'GET') {
+  if (pathname === '/compra/temas' && req.method === 'GET') return json(res,checkout.temas.ativos())
+  if (pathname.startsWith('/compra/painel')) return painel(req,res,pathname)
+  if (pathname === '/compra/video' && req.method === 'GET') {
+    const midia = checkout.infoDaMidia()
+    return json(res,{url:checkout.video(),revisao:midia?.revisao ?? null})
+  }
+  if (pathname === '/compra/midia' && (req.method === 'GET' || req.method === 'HEAD')) {
+    const revisao = new URL(req.url,app).searchParams.get('v')
+    if (revisao && revisao !== checkout.infoDaMidia()?.revisao) return resposta(res,404,'')
     const video = checkout.midia()
     if (!video) return resposta(res,404,'')
     const bytes = video.bytes
@@ -183,36 +227,23 @@ async function atender(req, res, pathname) {
         return res.end()
       }
       res.writeHead(206,{ ...headers,'content-length':fim-inicio+1,'content-range':`bytes ${inicio}-${fim}/${bytes.length}` })
-      return res.end(bytes.subarray(inicio,fim+1))
+      return res.end(req.method === 'HEAD' ? undefined : bytes.subarray(inicio,fim+1))
     }
     res.writeHead(200,{ ...headers,'content-length':bytes.length })
-    return res.end(bytes)
+    return res.end(req.method === 'HEAD' ? undefined : bytes)
   }
   if (inicio && req.method === 'POST') {
     const form = await formulario(req)
     if (form && Number(form.get('visto')) !== checkout.precificar(form.get('formato'))?.centavos) {
       return resposta(res,409,html('Revise o preço atual','<a href="/#formatos">Voltar aos formatos</a>'))
     }
-    if (ponte && (form?.get('email')?.trim().toLowerCase() !== 'comprador-checkout@example.test' ||
-        form?.get('nome')?.trim() !== 'Pessoa Teste')) {
-      return resposta(res,422,html('Use somente a identidade fictícia do ensaio','<a href="/#formatos">Voltar aos formatos</a>'))
-    }
     const pedido = form && checkout.iniciar(form)
-    if (ponte && pedido) {
-      if (!await ponte.cotar(pedido,Number(form.get('formato')))) {
-        checkout.sincronizarCatalogo(await ponte.catalogo())
-        return resposta(res,409,html('Revise o preço atual','<a href="/#formatos">Voltar aos formatos</a>'))
-      }
-      return resposta(res,303,'',retorno(pedido.id))
-    }
     if (pedido) return resposta(res,303,'',`${provedor}/simulador-infinitepay/${pedido.id}`)
     return resposta(res,400,html('Revise o tema, o formato e os dados fictícios','<a href="/#formatos">Voltar aos formatos</a>'))
   }
   const id = pathname.split('/').at(-1)
-  if (!ponte) {
-    const jornada = await atenderJornada(req,res,pathname)
-    if (jornada !== false) return jornada
-  }
+  const jornada = await atenderJornada(req,res,pathname)
+  if (jornada !== false) return jornada
   if (!(simular || pathname.startsWith('/compra/retorno/')) ||
       !idValido.test(id) || !checkout.buscar(id)) {
     return resposta(res, 404, html('Pedido não encontrado', ''))
@@ -233,65 +264,31 @@ async function atender(req, res, pathname) {
     return resposta(res, 200, html('Checkout simulado', `<p>${moeda.format(pedido.centavos / 100)}</p><p>Use um resultado de teste. Nenhuma cobrança será criada.</p><form method="post">${controles}</form>`))
   }
   if (pedido.estado === 'confirmado') {
-    return resposta(res,200,html('Pagamento confirmado. Confira seu e-mail para criar sua conta',(ponte ? '<p>O processador de homologação cuida do envio sintético.</p>' : '<p>O convite é entregue pela caixa de e-mail simulada.</p>')+'<ol><li>Pagamento confirmado.</li><li>Crie sua conta ou entre usando o convite.</li><li>Com acesso válido, combine o horário com a Gabriela.</li></ol>'))
+    const convite = checkout.conviteDeTeste(id)
+    return resposta(res,200,html('Pagamento confirmado. Confira seu e-mail para criar sua conta',(convite ? '<a href="'+esc(convite)+'">Abrir convite de teste</a>' : '') + '<p>O convite fica na caixa de e-mail simulada.</p><ol><li>Pagamento confirmado.</li><li>Crie sua conta ou entre usando o convite.</li><li>Com acesso válido, combine o horário com a Gabriela.</li></ol>'))
   }
   const falhou = pedido.estado === 'falhou'
   return resposta(res, 200, html(falhou ? 'Pagamento não concluído' : 'Aguardando confirmação do pagamento',
     `<p>${falhou ? 'A simulação retornou uma falha.' : 'Depois de confirmado, enviaremos o link de acesso por e-mail.'}</p><a href="/#formatos">Voltar aos formatos</a>`))
 }
 
-const raiz = fileURLToPath(new URL('..',import.meta.url))
-const definirPrevia = { __GESCOMP_PREVIA_PRIVADA__: 'true' }
-function instalar(middlewares) {
-  middlewares.use((req,res,next) => {
-    if (ponte && (req.headers.host !== new URL(app).host ||
-        req.headers.forwarded || req.headers['x-forwarded-host'])) return resposta(res,403,'')
-    const { pathname } = new URL(req.url,app)
-    if (ponte) {
-      res.setHeader('X-Robots-Tag','noindex, nofollow')
-      res.setHeader('Cache-Control','no-store')
-      if (pathname.startsWith('/simulador-infinitepay/')) return resposta(res,404,'')
-    }
-    if (!pathname.startsWith('/compra/') && !pathname.startsWith('/simulador-infinitepay/')) return next()
-    void atender(req,res,pathname).catch(() => resposta(res,503,html('Não foi possível consultar o pedido','')))
-  })
-}
-
-async function abrirPrevia() {
-  const rede = { host,port:porta,strictPort:true }
-  const base = {root:raiz,envDir:false,cacheDir:join(tmpdir(),'gescomp-aditivo-vite'),define:definirPrevia}
-  if (!ponte) {
-    const servidor = await createServer({
-      ...base,server:rede,
-      plugins:[{name:'gescomp-checkout-local',configureServer:app => instalar(app.middlewares)}],
-    })
-    await servidor.listen()
-    return servidor
-  }
-
-  const outDir = await mkdtemp(join(tmpdir(),'gescomp-previa-privada-'))
-  try {
-    await build({...base,logLevel:'warn',build:{outDir,sourcemap:false,emptyOutDir:false}})
-    const servidor = await preview({
-      ...base,build:{outDir},preview:rede,
-      plugins:[{name:'gescomp-checkout-hml',configurePreviewServer:app => instalar(app.middlewares)}],
-    })
-    servidor.httpServer.once('close',() => { void rm(outDir,{recursive:true,force:true}) })
-    return servidor
-  } catch (erro) {
-    await rm(outDir,{recursive:true,force:true})
-    throw erro
-  }
-}
-
-export const vite = await abrirPrevia()
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  vite.printUrls()
-  if (ponte) {
-    const entrada = createInterface({ input:process.stdin })
-    for await (const linha of entrada) {
-      try { console.log(await operarPrevia(JSON.parse(linha))) }
-      catch { console.log('erro_temporario') }
-    }
-  }
-}
+const vite = await createServer({
+  // A prévia compartilha dependências somente leitura; não escreva .vite-temp na outra cópia.
+  configLoader: 'runner',
+  envDir: false,
+  cacheDir: process.env.TEMP + '/gescomp-aditivo-vite-preview-rafael-' + porta,
+  server: { host: '127.0.0.1', port: porta, strictPort: true },
+  plugins: [{
+    name: 'gescomp-checkout-isolado',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const { pathname } = new URL(req.url, app)
+        if (!pathname.startsWith('/compra/') && !pathname.startsWith('/simulador-infinitepay/')) return next()
+        void atender(req, res, pathname).catch(() => resposta(res, 500, html('Não foi possível consultar o pedido', '')))
+      })
+    },
+  }],
+  define: { 'import.meta.env.VITE_CHECKOUT_LOCAL': JSON.stringify('true'), 'import.meta.env.VITE_PAINEL_SIMULADO': JSON.stringify('true'), 'import.meta.env.VITE_AUTH_SIMULADA': JSON.stringify('true'), 'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(''), 'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('') },
+})
+await vite.listen()
+vite.printUrls()

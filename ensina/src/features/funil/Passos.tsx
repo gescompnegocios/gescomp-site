@@ -1,8 +1,8 @@
-import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
+import { Controller, useController, useWatch, type UseFormReturn } from 'react-hook-form'
 import { LinkLegal } from '@/components/AvisoLegal'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
-import { Select } from '@/components/ui/Select'
+import { CamposMunicipio } from '@/components/ui/CamposMunicipio'
 import { classesDoControle } from '@/components/ui/campo-classes'
 import { ROTAS } from '@/config/rotas'
 import {
@@ -11,7 +11,6 @@ import {
   TEMAS,
   TEMA_OUTRO,
   TEMA_OUTRO_MAXIMO,
-  UFS,
   type CampoDeEscolha,
 } from '@/config/funil'
 import { cn } from '@/lib/cn'
@@ -170,6 +169,8 @@ export function PassoDeTexto({
 /** Dados de contato, aceite de privacidade e o campo isca (honeypot, invisível para pessoas). */
 export function PassoDeContato({ form }: { form: Formulario }) {
   const e = form.formState.errors
+  const { field: campoUf } = useController({ control: form.control, name: 'uf' })
+  const { field: campoCidade } = useController({ control: form.control, name: 'cidade' })
   return (
     <div className="flex flex-col gap-5">
       <Input
@@ -213,30 +214,22 @@ export function PassoDeContato({ form }: { form: Formulario }) {
         erro={e.email?.message}
         {...registrar(form, 'email')}
       />
-      <div className="grid gap-5 sm:grid-cols-[1fr_9rem]">
-        <Input
-          rotulo="Cidade"
-          required
-          autoComplete="address-level2"
-          maxLength={80}
-          erro={e.cidade?.message}
-          {...registrar(form, 'cidade')}
-        />
-        <Select
-          rotulo="Estado (UF)"
-          required
-          autoComplete="address-level1"
-          erro={e.uf?.message}
-          {...registrar(form, 'uf')}
-        >
-          <option value="">Selecione</option>
-          {UFS.map((uf) => (
-            <option key={uf} value={uf}>
-              {uf}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <CamposMunicipio
+        obrigatorio
+        uf={campoUf.value}
+        cidade={campoCidade.value}
+        refUf={campoUf.ref}
+        refCidade={campoCidade.ref}
+        onBlurUf={campoUf.onBlur}
+        onBlurCidade={campoCidade.onBlur}
+        erros={{ uf: e.uf?.message, cidade: e.cidade?.message }}
+        onChange={(local) => {
+          form.setValue('uf', local.uf, { shouldDirty: true })
+          form.setValue('cidade', local.cidade, { shouldDirty: true })
+          revalidar(form, 'uf')
+          revalidar(form, 'cidade')
+        }}
+      />
       <Checkbox
         rotulo={
           <>

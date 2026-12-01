@@ -8,6 +8,7 @@ export type StatusDoLead =
 
 export type Lead = {
   id: string
+  canal_cadastro?: 'manual'
   /** `GE-XXXX`, o código que o interessado leva na mensagem do WhatsApp. */
   codigo: string
   nome: string

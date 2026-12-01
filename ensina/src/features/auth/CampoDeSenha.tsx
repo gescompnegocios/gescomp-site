@@ -36,7 +36,7 @@ export function CampoDeSenha({ rotulo, ajuda, erro, id, className, required, ...
           onClick={() => setVisivel((v) => !v)}
           aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}
           aria-pressed={visivel}
-          className="absolute top-0 right-0 inline-flex size-12 items-center justify-center rounded-botao text-petroleo hover:bg-agua"
+          className="absolute top-1/2 right-0 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-botao bg-transparent text-petroleo focus-visible:outline-2 focus-visible:outline-offset-[-4px]"
         >
           {visivel ? (
             <EyeOff className="size-5" aria-hidden="true" />
