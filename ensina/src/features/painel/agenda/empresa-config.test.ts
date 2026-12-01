@@ -1,5 +1,6 @@
 ﻿import assert from 'node:assert/strict'
 import { it } from 'node:test'
+import { lerIdentidadePublica } from '../../contato/identidade-publica.ts'
 import { mudancasDaEmpresa } from './empresa-config.ts'
 import { mudancasPermitidas } from './api.ts'
 import { lerConfiguracoes, COLUNAS_DAS_CONFIGURACOES } from './api-real.ts'
@@ -36,4 +37,45 @@ it('preserva os campos na leitura, na lista permitida e na API simulada', async 
   assert.equal((await api.lerConfiguracoes()).empresa_cnpj, mudancas.empresa_cnpj)
   await api.salvarConfiguracoes({ empresa_cnpj: null, empresa_razao_social: null })
   assert.equal((await api.lerConfiguracoes()).empresa_cnpj, null)
+})
+
+it('não salva campos que fariam a identidade publica voltar ao rodapé anterior', () => {
+  const dados = {
+    nome: 'Marca ficticia',
+    razaoSocial: 'Empresa ficticia',
+    cnpj: '11.222.333/0001-30',
+  }
+  const recusados = [
+    { ...dados, nome: 'Marca\tficticia' },
+    { ...dados, razaoSocial: 'Empresa\u007fficticia' },
+    { ...dados, cnpj: dados.cnpj + '\n' },
+  ]
+  for (const campos of recusados) assert.equal(mudancasDaEmpresa(campos), null)
+
+  const mudancas = mudancasDaEmpresa(dados)
+  const publico = lerIdentidadePublica({
+    empresa: {
+      nome: mudancas?.empresa_nome,
+      razao_social: mudancas?.empresa_razao_social,
+      cnpj: mudancas?.empresa_cnpj,
+    },
+  })
+  assert.deepEqual(publico, dados)
+})
+
+it('aceita CNPJ alfanumérico no painel e na identidade pública sem aceitar letras no DV', () => {
+  for (const [entrada, esperado] of [
+    ['12.abc.345/01de-35', '12.ABC.345/01DE-35'],
+    ['12abc34501de35', '12ABC34501DE35'],
+  ]) {
+    const dados = { nome: 'Teste', razaoSocial: 'Empresa fictícia', cnpj: entrada }
+    assert.equal(mudancasDaEmpresa(dados)?.empresa_cnpj, esperado)
+    const empresa = { nome: dados.nome, razao_social: dados.razaoSocial, cnpj: entrada }
+    assert.equal(lerIdentidadePublica({ empresa })?.cnpj, esperado)
+    assert.equal(mudancasDaEmpresa({ ...dados, cnpj: entrada.slice(0, -2) + 'A5' }), null)
+    assert.equal(
+      lerIdentidadePublica({ empresa: { ...empresa, cnpj: entrada.slice(0, -2) + 'A5' } }),
+      null,
+    )
+  }
 })

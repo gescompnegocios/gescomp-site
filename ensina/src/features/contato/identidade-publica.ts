@@ -1,7 +1,4 @@
-import { cnpjValido } from '../painel/agenda/empresa-config.ts'
-
-const semCaracteresDeControle = (valor: string): boolean =>
-  !Array.from(valor).some((caractere) => caractere.charCodeAt(0) < 32 || caractere.charCodeAt(0) === 127)
+import { cnpjValido, semCaracteresDeControle } from '../painel/agenda/empresa-config.ts'
 
 export function lerIdentidadePublica(bruto: unknown) {
   if (bruto && typeof bruto === 'object') {
@@ -22,7 +19,7 @@ export function lerIdentidadePublica(bruto: unknown) {
       return {
         nome: nome.trim(),
         razaoSocial: razaoSocial.trim(),
-        cnpj: cnpj.trim(),
+        cnpj: cnpj.trim().toUpperCase(),
       }
     }
   }

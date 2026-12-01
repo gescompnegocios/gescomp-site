@@ -69,17 +69,27 @@ As imagens usam dados fictícios. O teste de entrega de e-mails e a publicação
 
 ### Conferir os dados da empresa
 
-Abra **Configurações** e localize **Dados da empresa**. Preencha nome, razão social e CNPJ com os dados verificados da Connect Hub. Confira o rodapé e a identificação da controladora na página de privacidade da prévia. Enquanto a identificação estiver incompleta, a versão da prévia exibe a marca GESCOMP Ensina e o contato. Confira a razão social e o CNPJ somente depois de validar os dados oficiais. Com o serviço de e-mail configurado, confira também o rodapé de uma mensagem entregue a uma caixa de teste.
+1. Em **Configurações → Dados da empresa**, use o nome público, a razão social e o CNPJ da Connect Hub confirmados pela responsável. Se faltarem dados, deixe-os pendentes. Não salve dados de exemplo no ambiente oficial.
+2. Selecione **Salvar dados da empresa**. Com a identificação completa, confira a mesma razão social e o mesmo CNPJ no rodapé e na seção **Quem é a responsável pelos dados**, em **Privacidade**. Com os campos incompletos, o rodapé mantém a marca e a Privacidade informa que a identificação está pendente.
+3. A conferência do rodapé de uma mensagem entregue fica para a prévia autorizada, depois da configuração do e-mail. A aprovação das minutas de Privacidade e Regras continua separada dessa conferência.
+
 
 ## Conferir antes de liberar o Adendo 01
 
 | Item | Situação | O que conferir na prévia |
 | --- | --- | --- |
-| Identificação da Connect Hub | Dados oficiais pendentes | Validar nome, razão social e CNPJ com a responsável. Conferir configuração, rodapés, páginas legais e e-mails. |
+| Identificação da Connect Hub | Validação local com dados fictícios concluída; dados oficiais e revisão jurídica pendentes | Depois de receber e confirmar os três dados, conferir configuração, rodapé, Privacidade e rodapé do e-mail de teste. |
 | Logo do Ensina | Referência recebida | Aprovar a arte final e conferir sua leitura no desktop e no celular. |
 | Abertura do site | Composição aprovada. Revisão local pronta para futura publicação | Na conferência de liberação, verificar os caminhos para Contabilidade e Ensina e a animação do Rio Sergipe. |
 | WhatsApp de mentorias | Regras de exibição testadas localmente | Salvar o número dedicado e testar contratação e dúvidas. Conferir que as mensagens são diferentes e que os botões ficam ocultos quando o campo está vazio. |
 | Vídeos | MP4 provisório verificado localmente. Vídeos finais a confirmar | Conferir vídeo de apresentação, vídeo geral do funil e vídeos dos temas. Testar o avanço sem vídeo e o carregamento após clicar em reproduzir. |
-| Supabase e e-mails | Banco em São Paulo, sete funções ativas e consulta de horários limitada a alunos ativos e à administração | Validar a origem do site, acesso administrativo e Resend. Testar cadastro, login, agenda, materiais e entrega em uma caixa de teste na infraestrutura vinculada. |
+| Supabase e e-mails | Banco de homologação em São Paulo. Restrição da agenda verificada no banco; funções hospedadas e e-mail pendentes em homologação | Validar a origem do site, acesso administrativo e Resend. Testar cadastro, login, agenda, materiais e entrega em uma caixa de teste na infraestrutura vinculada. |
 
-A lista acompanha a T-040. A aprovação da prévia e os testes integrados fazem parte da liberação da T-022.
+Para retomar a T-040, registre o ambiente e a revisão da prévia que foi testada, o resultado de cada item e as pendências com a pessoa responsável. Guarde a evidência e o aceite com a lista de liberação. A conclusão dos testes locais e deste guia não autoriza publicação: a prévia e o aceite precisam estar verificados antes da T-022.
+
+## Validação técnica antes da entrega
+
+- **Acesso:** use duas contas fictícias somente na homologação. Abra o painel sem sessão e confirme o redirecionamento para Entrar; depois confira que a conta de aluno não consegue abrir o painel administrativo, mesmo digitando o endereço direto. Ative e verifique o segundo fator da conta administrativa antes da liberação.
+- **Agenda e materiais:** com uma conta de teste, faça uma reserva e confira o mesmo horário no painel. Envie um PDF fictício para essa conta e confirme o download. Uma segunda conta de aluno não deve ver nem baixar esse material.
+- **E-mail:** com SMTP e o modelo de recuperação configurados na homologação, solicite a redefinição somente para uma caixa de teste autorizada. Confira que o link abre a prévia privada, troque a senha dessa conta fictícia e entre novamente. Não registre o link, a senha nem códigos na evidência.
+- **Aceite:** anote a revisão testada, as etapas aprovadas e os itens pendentes. O site oficial permanece sem alteração até uma autorização separada de publicação.

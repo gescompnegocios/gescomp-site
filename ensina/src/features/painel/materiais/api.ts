@@ -92,7 +92,14 @@ export async function enviarMaterial(
     })
     .select('id')
     .single()
-  if (registro.error || !registro.data?.id) {
+  let registroId = registro.data?.id
+  const codigo = registro.error?.code ?? ''
+  const rejeitado =
+    registro.status >= 400 &&
+    registro.status < 500 &&
+    /^(22|23|42)[0-9A-Z]{3}$/.test(codigo) &&
+    codigo !== '23505'
+  if (!registroId && rejeitado) {
     const limpeza = await cliente.storage.from('materiais').remove([caminho])
     throw new Error(
       limpeza.error
@@ -100,9 +107,22 @@ export async function enviarMaterial(
         : 'Não foi possível registrar o material. O arquivo temporário foi removido.',
     )
   }
+  if (!registroId) {
+    // A gravação pode ter sido concluída apesar de a resposta não chegar.
+    const confirmado = await cliente
+      .from('materiais')
+      .select('id')
+      .eq('arquivo_path', caminho)
+      .maybeSingle()
+    registroId = confirmado.data?.id
+    if (confirmado.error || !registroId)
+      throw new Error(
+        'Não foi possível confirmar o envio. O arquivo foi preservado. Confira a ficha antes de tentar novamente.',
+      )
+  }
   if (!entrada.avisarAluno) return { emailEnviado: null as boolean | null }
   const aviso = await cliente.functions.invoke('notificar', {
-    body: { tipo: 'material_disponivel', id: registro.data.id },
+    body: { tipo: 'material_disponivel', id: registroId },
   })
   if (aviso.error) return { emailEnviado: false }
   const resultado = aviso.data as { ok?: boolean } | null

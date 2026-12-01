@@ -49,3 +49,10 @@ it('uses the previous identity when configuration cannot be retrieved', async ()
     undefined,
   )
 })
+
+it('normaliza CNPJ alfanumérico no e-mail e exige dois dígitos no final', () => {
+  const empresa = { nome: 'Teste', razao_social: 'Empresa fictícia', cnpj: '12.abc.345/01de-35' }
+  assert.equal(lerIdentidadeLegal({ empresa })?.cnpj, '12.ABC.345/01DE-35')
+  assert.equal(lerIdentidadeLegal({ empresa: { ...empresa, cnpj: '12abc34501de35' } })?.cnpj, '12ABC34501DE35')
+  assert.equal(lerIdentidadeLegal({ empresa: { ...empresa, cnpj: '12.abc.345/01de-3A' } }), null)
+})

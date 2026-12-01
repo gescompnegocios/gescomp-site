@@ -238,7 +238,7 @@ O site principal é a referência. O menu logado e o cartão do próximo encontr
 
 ## Verificação do artefato do Ensina para a prévia
 
-Gere a saída atual em `ensina/dist` com `npm run build` a partir de `ensina/`. O Worker do Ensina serve esse diretório. Confira se `_headers`, `robots.txt` e `sitemap.xml` copiados para a saída batem com `ensina/public`.
+Gere a saída atual em `ensina/dist` com `npm run build` a partir de `ensina/`. O Worker do Ensina serve esse diretório. O build copia `robots.txt` e `sitemap.xml` de `ensina/public` e gera `dist/_headers` a partir de `ensina/scripts/cloudflare-headers.template`. O `connect-src` permite apenas a origem do Supabase daquele build, sem embutir a origem oficial na homologação. Os arquivos `wrangler.jsonc` preparam o uso exclusivo dos domínios oficiais; antes de fechar aliases hospedados, verificar consumidores e rotas no Cloudflare.
 
 Abra diretamente a entrada, o questionário, as páginas legais e as rotas de painel, aluno, convite e recuperação. As rotas privadas devem receber `X-Robots-Tag: noindex, nofollow`, e o sitemap deve listar apenas as páginas públicas. Para um vídeo ausente, confira pelo tipo `text/html` que recebeu o fallback da SPA. O player só deve aceitar resposta de mídia para o arquivo local padrão.
 

@@ -153,3 +153,106 @@ test('falha ao apagar arquivo preserva o registro para uma nova tentativa', asyn
   )
   assert.equal(apagouRegistro, false)
 })
+
+test('reconcilia resposta de registro perdida sem apagar o material já salvo', async () => {
+  const resultado = await testarRegistroDeMaterial({ status: 0, code: '' }, 'confirmado')
+  assert.deepEqual(resultado, { removeu: false, conferiu: true, avisou: true, erro: null })
+})
+
+test('preserva o arquivo se não foi possível confirmar se o registro foi salvo', async () => {
+  const resultado = await testarRegistroDeMaterial({ status: 503, code: '' }, null)
+  assert.equal(resultado.removeu, false)
+  assert.equal(resultado.conferiu, true)
+  assert.equal(resultado.avisou, false)
+  assert.match(resultado.erro ?? '', /confira a ficha antes de tentar novamente/i)
+})
+
+test('limpa o arquivo somente quando o banco rejeitou explicitamente o registro', async () => {
+  const resultado = await testarRegistroDeMaterial({ status: 400, code: '23503' }, null)
+  assert.equal(resultado.removeu, true)
+  assert.equal(resultado.conferiu, false)
+  assert.equal(resultado.avisou, false)
+  assert.match(resultado.erro ?? '', /arquivo tempor.rio foi removido/i)
+})
+
+test('conflito de unicidade não apaga material já registrado pelo mesmo caminho', async () => {
+  const resultado = await testarRegistroDeMaterial({ status: 409, code: '23505' }, 'confirmado')
+  assert.deepEqual(resultado, { removeu: false, conferiu: true, avisou: true, erro: null })
+})
+
+async function testarRegistroDeMaterial(
+  falha: { status: number; code: string },
+  recuperado: string | null,
+) {
+  const resultado = { removeu: false, conferiu: false, avisou: false, erro: null as string | null }
+  let caminho = ''
+  const cliente = {
+    storage: {
+      from: () => ({
+        createSignedUploadUrl: async (path: string) => {
+          caminho = path
+          return { data: { signedUrl: 'https://storage.test/upload' }, error: null }
+        },
+        remove: async () => {
+          resultado.removeu = true
+          return { error: null }
+        },
+      }),
+    },
+    from: () => ({
+      insert: () => ({
+        select: () => ({
+          single: async () => ({
+            data: null,
+            error: { code: falha.code },
+            status: falha.status,
+          }),
+        }),
+      }),
+      select: () => ({
+        eq: (coluna: string, valor: string) => ({
+          maybeSingle: async () => {
+            assert.equal(coluna, 'arquivo_path')
+            assert.equal(valor, caminho)
+            resultado.conferiu = true
+            return { data: recuperado ? { id: recuperado } : null, error: null }
+          },
+        }),
+      }),
+    }),
+    functions: {
+      invoke: async (nome: string, { body }: { body: object }) => {
+        assert.equal(nome, 'notificar')
+        assert.deepEqual(body, { tipo: 'material_disponivel', id: recuperado })
+        resultado.avisou = true
+        return { data: { ok: true }, error: null }
+      },
+    },
+  } as unknown as import('@supabase/supabase-js').SupabaseClient
+  const anterior = globalThis.XMLHttpRequest
+  class XhrFalso {
+    upload = { onprogress: null }
+    status = 201
+    onload: (() => void) | null = null
+    open() {}
+    setRequestHeader() {}
+    send() {
+      this.onload?.()
+    }
+  }
+  globalThis.XMLHttpRequest = XhrFalso as unknown as typeof XMLHttpRequest
+  try {
+    await enviarMaterial(cliente, {
+      contratacaoId: 'contrato-ficticio',
+      encontroId: null,
+      titulo: 'Roteiro',
+      arquivo: arquivo(1, 'application/pdf'),
+      avisarAluno: true,
+    })
+  } catch (e) {
+    resultado.erro = e instanceof Error ? e.message : String(e)
+  } finally {
+    globalThis.XMLHttpRequest = anterior
+  }
+  return resultado
+}

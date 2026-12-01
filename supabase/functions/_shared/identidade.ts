@@ -17,14 +17,14 @@ export function lerIdentidadeLegal(bruto: unknown): IdentidadeLegal | null {
     typeof razaoSocial !== 'string' ||
     !razaoSocial.trim() ||
     typeof cnpj !== 'string' ||
-    !/^(?:\d{14}|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2})$/.test(cnpj.trim())
+    !/^(?:[A-Z0-9]{12}[0-9]{2}|[A-Z0-9]{2}\.[A-Z0-9]{3}\.[A-Z0-9]{3}\/[A-Z0-9]{4}-[0-9]{2})$/i.test(cnpj.trim())
   ) return null
 
   const semControle = (valor: string) =>
     !Array.from(valor).some((caractere) => caractere.charCodeAt(0) < 32 || caractere.charCodeAt(0) === 127)
   if (!semControle(nome) || !semControle(razaoSocial) || !semControle(cnpj)) return null
 
-  return { nome: nome.trim(), razaoSocial: razaoSocial.trim(), cnpj: cnpj.trim() }
+  return { nome: nome.trim(), razaoSocial: razaoSocial.trim(), cnpj: cnpj.trim().toUpperCase() }
 }
 
 export async function carregarIdentidadeLegal(

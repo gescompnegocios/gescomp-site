@@ -1,4 +1,5 @@
 import { ErroApiAlunos, type ApiAlunos } from './api.ts'
+import { progressoDaContratacao } from './operacoes.ts'
 import type { Aluno, DadosEditaveis, NovaContratacao } from './tipos.ts'
 
 type Resposta = { data: unknown; error: { message: string; code?: string } | null }
@@ -41,6 +42,10 @@ function normalizar(l: Linha): Aluno | null {
     status: s(c.status) ?? '',
     criado_em: s(c.criado_em) ?? '',
   }))
+  contratos.sort(
+    (a, b) =>
+      (Date.parse(b.criado_em) || 0) - (Date.parse(a.criado_em) || 0) || a.id.localeCompare(b.id),
+  )
   const encontros = arr(l.contratacoes).flatMap((c) =>
     arr(c.encontros).map((e) => ({
       id: s(e.id) ?? '',
@@ -86,7 +91,7 @@ function normalizar(l: Linha): Aluno | null {
     formato: primeiro
       ? `${primeiro.encontros_total} ${primeiro.encontros_total === 1 ? 'encontro' : 'encontros'}`
       : 'Sem contratação',
-    progresso: `${encontros.filter((e) => e.status === 'realizado').length} de ${primeiro?.encontros_total ?? 0}`,
+    progresso: progressoDaContratacao(primeiro, encontros),
     proximo_encontro:
       encontros
         .filter((e) => e.status === 'agendado')
@@ -130,7 +135,7 @@ export function criarApiReal(cliente: ClienteAlunos): ApiAlunos {
       cliente
         .from('alunos')
         .select(
-          'id,nome,email,whatsapp,cidade,uf,ativo,criado_em,lead:leads(tema_slug,tema_outro,dificuldade,situacao,expectativa,crc_situacao),contratacoes(id,tema_slug,tema_outro,encontros_total,valor,forma_pagamento,pago_em,status,criado_em,encontros(id,contratacao_id,numero,inicio,fim,status,link_reuniao),materiais(id,contratacao_id,encontro_id,titulo,arquivo_path,nome_arquivo,mime,tamanho_bytes,criado_em)),alunos_notas(texto)',
+          'id,nome,email,whatsapp,cidade,uf,ativo,criado_em,lead:leads(tema_slug,tema_outro,dificuldade,perfil,crc_situacao),contratacoes(id,tema_slug,tema_outro,encontros_total,valor,forma_pagamento,pago_em,status,criado_em,encontros(id,contratacao_id,numero,inicio,fim,status,link_reuniao),materiais(id,contratacao_id,encontro_id,titulo,arquivo_path,nome_arquivo,mime,tamanho_bytes,criado_em)),alunos_notas(texto)',
         )
         .order('nome', { ascending: true }),
     )

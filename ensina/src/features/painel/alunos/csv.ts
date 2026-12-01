@@ -1,3 +1,4 @@
+import { progressoDaContratacao } from './operacoes.ts'
 import type { Aluno } from './tipos.ts'
 
 const perigos = /^[=+\-@\t\r]/
@@ -7,10 +8,7 @@ export function neutralizarCelula(valor: string | number | null | undefined): st
   return /[;"\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto
 }
 
-const data = (valor: string | null) =>
-  valor
-    ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(new Date(valor))
-    : ''
+const dataDePagamento = (valor: string | null) => valor?.split('-').reverse().join('/') ?? ''
 export function gerarCsv(alunos: readonly Aluno[]): string {
   const colunas = [
     'Nome',
@@ -36,8 +34,8 @@ export function gerarCsv(alunos: readonly Aluno[]): string {
       a.tema,
       a.formato,
       contrato?.valor ?? '',
-      data(contrato?.pago_em ?? null),
-      `${a.encontros.filter((e) => e.status === 'realizado').length} de ${contrato?.encontros_total ?? 0}`,
+      dataDePagamento(contrato?.pago_em ?? null),
+      progressoDaContratacao(contrato, a.encontros),
       a.status,
     ]
   })

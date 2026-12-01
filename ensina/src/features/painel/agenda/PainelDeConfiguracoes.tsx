@@ -16,7 +16,12 @@ import {
   type CamposGerais,
 } from './configuracoes'
 import { useConfiguracoes, useFormatos, useSalvarConfiguracoes } from './hooks'
-import { cnpjValido, mudancasDaEmpresa, type CamposDaEmpresa } from './empresa-config'
+import {
+  cnpjValido,
+  mudancasDaEmpresa,
+  semCaracteresDeControle,
+  type CamposDaEmpresa,
+} from './empresa-config'
 import type { Configuracoes } from './tipos'
 import { ValoresDosFormatos } from './ValoresDosFormatos'
 import { mudancasDeVideos, validarVideo, type CamposDeVideos } from './video-config'
@@ -261,6 +266,7 @@ function Empresa({ config }: { config: Configuracoes }) {
   const [tentou, setTentou] = useState(false)
   const campos = edicao ?? salvos
   const alterado = !camposIguais(campos, salvos)
+  const caracteresValidos = Object.values(campos).every(semCaracteresDeControle)
   const formatoCnpjValido = !campos.cnpj.trim() || cnpjValido(campos.cnpj)
   function enviar(ev: React.FormEvent) {
     ev.preventDefault()
@@ -295,14 +301,20 @@ function Empresa({ config }: { config: Configuracoes }) {
         <Input
           rotulo="CNPJ"
           value={campos.cnpj}
-          ajuda="Informe 14 dígitos, com ou sem pontuação."
+          ajuda="Use 14 caracteres, com ou sem pontuação. Os dois últimos são números."
           erro={
             tentou && !formatoCnpjValido
-              ? 'Informe um CNPJ com 14 dígitos, com ou sem pontuação.'
+              ? 'Informe um CNPJ de 14 caracteres, com dois dígitos no final.'
               : undefined
           }
           onChange={(ev) => setEdicao({ ...campos, cnpj: ev.target.value })}
         />
+        {tentou && !caracteresValidos && (
+          <p role="alert" className="text-sm text-erro">
+            Remova tabulações, quebras de linha ou outros caracteres invisíveis dos dados da
+            empresa.
+          </p>
+        )}
         <div className="flex flex-wrap gap-3">
           <Button type="submit" carregando={salvar.isPending} disabled={!alterado}>
             Salvar dados da empresa
