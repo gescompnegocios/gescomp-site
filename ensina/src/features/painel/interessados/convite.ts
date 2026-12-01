@@ -17,6 +17,7 @@ import {
   primeiroNome,
 } from '../../../config/funil.ts'
 import { FORMATOS } from '../../../config/pagina-inicial.ts'
+import { linkWaMeSeguro } from '../../../lib/links.ts'
 import { montarLinkWhatsApp } from '../../../lib/whatsapp.ts'
 import type { Lead } from './tipos.ts'
 
@@ -273,7 +274,7 @@ export function lerConviteGerado(bruto: unknown): ConviteGerado | null {
   return {
     url,
     expira_em: expira,
-    whatsapp_url: textoOuNulo(r.whatsapp_url),
+    whatsapp_url: linkWaMeSeguro(r.whatsapp_url),
     convite_id: id,
     lembrete,
     avisos: listaDeTextos(r.avisos),

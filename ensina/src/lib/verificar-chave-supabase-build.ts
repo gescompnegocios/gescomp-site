@@ -13,10 +13,30 @@ export function chavePublicaDoSupabase(chave: string): boolean {
   }
 }
 
+/** Modos de demonstração: só valem no `vite` de desenvolvimento, nunca num pacote publicável. */
+export const VARIAVEIS_DE_DEMONSTRACAO = [
+  'VITE_AUTH_SIMULADA',
+  'VITE_PAINEL_SIMULADO',
+  'VITE_FUNIL_SIMULADO',
+  'VITE_CHECKOUT_LOCAL',
+] as const
+
 export function verificarChaveSupabaseBuild(): Plugin {
   return {
     name: 'verificar-chave-publica-do-supabase',
     configResolved(config) {
+      if (config.command === 'build') {
+        // Sem Supabase configurado, o modo simulado liberaria contas de teste no site publicado.
+        const ligadas = VARIAVEIS_DE_DEMONSTRACAO.filter((nome) =>
+          /^(true|1|yes|sim)$/i.test(String(config.env[nome] ?? '').trim()),
+        )
+        if (ligadas.length)
+          throw new Error(
+            'Modo de demonstração ligado no build (' +
+              ligadas.join(', ') +
+              '). Remova essas variáveis: a geração dos arquivos foi bloqueada.',
+          )
+      }
       const chave = String(config.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
       const url = String(config.env.VITE_SUPABASE_URL ?? '').trim()
       if (Boolean(url) !== Boolean(chave)) {

@@ -8,6 +8,13 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000
 
+# O HTML do app muda a cada versão e aponta para os arquivos com hash: sempre revalidar.
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
@@ -18,32 +25,42 @@
 # coloca nessas rotas). A raiz de cada área é listada à parte porque "/x/*" pode não casar com "/x".
 /aluno
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 /aluno/*
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 /painel
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 /painel/*
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 /cadastro
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 /cadastro/*
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 /entrar
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 /esqueci-a-senha
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 /redefinir-senha
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 # Agradecimento do funil: fora das buscas, mas NÃO bloqueado no robots.txt
 # (se o robots.txt bloqueasse, o buscador nunca leria este noindex).
 /quero-minha-mentoria/obrigado
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

@@ -18,10 +18,15 @@ const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL
 const html = (titulo, corpo) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow"><title>${titulo} · GESCOMP Ensina</title><style>body{margin:0;background:#003f4a;color:#003f4a;font:1rem/1.5 system-ui}main{max-width:34rem;margin:8vh auto;background:#fff6e8;padding:clamp(1rem,4vw,2rem);border-radius:14px}button,a{display:inline-block;margin:.35rem;padding:.65rem 1rem;border:0;border-radius:8px;background:#004950;color:#fff;font:inherit}button{cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid #bd5100;outline-offset:2px}</style><main><p>GESCOMP Ensina · Ambiente de teste</p><h1>${titulo}</h1>${corpo}</main></html>`
 const retorno = (id) => `${app}/compra/retorno/${id}`
 const idValido = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/
-const admin = process.env.GESCOMP_ADMIN_TESTE ?? randomBytes(32).toString('hex')
+// Senha vazia ou curta aceitaria qualquer tentativa local; sem a variável, a senha é aleatória a cada execução.
+const senhaInformada = process.env.GESCOMP_ADMIN_TESTE
+if (senhaInformada !== undefined && senhaInformada.length < 12)
+  throw new Error('GESCOMP_ADMIN_TESTE deve ter 12 caracteres ou mais (ou não definir a variável).')
+const admin = senhaInformada ?? randomBytes(32).toString('hex')
 const sessaoAdmin = randomBytes(32).toString('hex')
 const hash = (value) => createHash('sha256').update(value ?? '').digest()
-const conferirSenha = (value) => timingSafeEqual(hash(admin),hash(value))
+const iguais = (a,b) => timingSafeEqual(hash(a),hash(b))
+const conferirSenha = (value) => iguais(admin,value)
 const cookie = (req, nome) => (req.headers.cookie ?? '').split(';').map(v=>v.trim())
   .find(v=>v.startsWith(nome+'='))?.slice(nome.length+1)
 const setCookie = (nome, valor, path, maxAge) => `${nome}=${valor}; HttpOnly; SameSite=Lax; Path=${path}; Max-Age=${maxAge}`
@@ -30,7 +35,7 @@ const money = (centavos) => moeda.format(centavos / 100)
 const resumo = (pedido) => `<p>${esc(pedido.nome)} · ${money(pedido.centavos)}</p><p>Referência ${pedido.id.slice(0,8)}</p>`
 const limiteVideo = LIMITE_VIDEO_VSL
 const apiVsl = '/compra/painel/api/vsl'
-const temSessaoAdmin = (req) => cookie(req,'admin_teste') === sessaoAdmin
+const temSessaoAdmin = (req) => iguais(sessaoAdmin,cookie(req,'admin_teste'))
 const cookieDeSessaoAdmin = () => setCookie('admin_teste',sessaoAdmin,'/compra/painel',3600)
 
 function resposta(res, status, markup, location, cookieValue) {

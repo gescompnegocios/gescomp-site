@@ -33,6 +33,7 @@ import {
 import { PainelDeMateriais } from '@/features/painel/materiais/PainelDeMateriais'
 import type { Aluno } from '@/features/painel/alunos/tipos'
 import type { FaixaDeDisponibilidade } from '@/features/painel/agenda/tipos'
+import { linkHttpsSeguro } from '@/lib/links'
 import { obterSupabase } from '@/lib/supabase'
 import type { EncontroSimulado } from '@/features/painel/agenda/encontros-simulados'
 
@@ -401,11 +402,15 @@ export function PaginaPainelAgenda({ simulacao }: { simulacao?: AgendaSimulada }
     }
   }
   async function atualizar(mudancas: Partial<EncontroSimulado>) {
+    // `<input type="url">` aceita `javascript:`; só https vai para o banco e para o `href`.
+    const linkSeguro = mudancas.link ? linkHttpsSeguro(mudancas.link) : null
+    if (mudancas.link && !linkSeguro) {
+      setErro('O link da reunião deve começar com https://.')
+      return
+    }
     if (!simulacao && encontro) {
       try {
-        const dados = mudancas.status
-          ? { status: mudancas.status }
-          : { link_reuniao: mudancas.link || null }
+        const dados = mudancas.status ? { status: mudancas.status } : { link_reuniao: linkSeguro }
         const { data, error } = await obterSupabase()
           .from('encontros')
           .update(dados)

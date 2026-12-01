@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import test from 'node:test'
 import {
   baixarMaterial,
+  conferirConteudoDoMaterial,
   excluirMaterial,
   enviarMaterial,
+  PRAZO_DO_LINK_S,
   TAMANHO_MAXIMO_MATERIAL,
   TIPOS_DE_MATERIAL,
   validarMaterial,
@@ -21,6 +24,75 @@ test('valida título, arquivo vazio, limite de 20 MB e MIME permitido', () => {
   assert.match(validarMaterial(arquivo(1, 'text/html'), 'Aula') ?? '', /Tipo não permitido/i)
   assert.equal(validarMaterial(arquivo(15 * 1024 * 1024, 'application/pdf'), 'Aula'), null)
   assert.equal(TIPOS_DE_MATERIAL.size, 7)
+})
+
+test('a extensão precisa combinar com o tipo e o conteúdo precisa ter a assinatura do tipo', async () => {
+  const comNome = (name: string, type: string) => ({ size: 10, type, name }) as File
+  assert.equal(validarMaterial(comNome('aula.PDF', 'application/pdf'), 'Aula'), null)
+  assert.equal(validarMaterial(comNome('foto.jpeg', 'image/jpeg'), 'Aula'), null)
+  for (const [nome, tipo] of [
+    ['aula.html', 'application/pdf'],
+    ['aula.pdf.exe', 'application/pdf'],
+    ['aula', 'application/pdf'],
+    ['foto.png', 'image/jpeg'],
+    ['../aula.zip.js', 'application/zip'],
+  ] as const)
+    assert.match(validarMaterial(comNome(nome, tipo), 'Aula') ?? '', /extensão/i, nome)
+
+  const arq = (bytes: number[], type: string) => new File([new Uint8Array(bytes)], 'x', { type })
+  assert.equal(
+    await conferirConteudoDoMaterial(arq([0x25, 0x50, 0x44, 0x46, 0x2d, 1], 'application/pdf')),
+    true,
+  )
+  assert.equal(await conferirConteudoDoMaterial(arq([0xff, 0xd8, 0xff, 0xe0], 'image/jpeg')), true)
+  assert.equal(
+    await conferirConteudoDoMaterial(arq([0x50, 0x4b, 0x03, 0x04], 'application/zip')),
+    true,
+  )
+  // HTML ou executável com nome e tipo de PDF, ou PNG renomeado para JPG
+  assert.equal(
+    await conferirConteudoDoMaterial(arq([0x3c, 0x68, 0x74, 0x6d, 0x6c], 'application/pdf')),
+    false,
+  )
+  assert.equal(
+    await conferirConteudoDoMaterial(arq([0x4d, 0x5a, 0x90, 0x00], 'application/zip')),
+    false,
+  )
+  assert.equal(
+    await conferirConteudoDoMaterial(
+      arq([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'image/jpeg'),
+    ),
+    false,
+  )
+  assert.equal(await conferirConteudoDoMaterial(arq([1, 2, 3], 'text/html')), false)
+})
+
+test('arquivo com conteúdo diferente do tipo é recusado antes de qualquer pedido ao Storage', async () => {
+  let chamadas = 0
+  const cliente = {
+    storage: {
+      from: () => ({
+        createSignedUploadUrl: async () => {
+          chamadas++
+          return { data: { signedUrl: 'https://storage.test/upload' }, error: null }
+        },
+      }),
+    },
+  } as unknown as import('@supabase/supabase-js').SupabaseClient
+  const falso = new File([Buffer.from('<html><script>alert(1)</script></html>')], 'roteiro.pdf', {
+    type: 'application/pdf',
+  })
+  await assert.rejects(
+    enviarMaterial(cliente, {
+      contratacaoId: 'c1',
+      encontroId: null,
+      titulo: 'Roteiro',
+      arquivo: falso,
+      avisarAluno: false,
+    }),
+    /conteúdo do arquivo/,
+  )
+  assert.equal(chamadas, 0)
 })
 
 test('upload fictício de 15 MB cria path privado, mede progresso, assina download e não envia E9 desmarcado', async () => {
@@ -82,7 +154,11 @@ test('upload fictício de 15 MB cria path privado, mede progresso, assina downlo
         contratacaoId: 'contrato-ficticio',
         encontroId: null,
         titulo: 'Roteiro',
-        arquivo: arquivo(15 * 1024 * 1024, 'application/pdf'),
+        arquivo: new File(
+          [Buffer.from('%PDF-1.7\n'), new Uint8Array(15 * 1024 * 1024 - 9)],
+          'roteiro.pdf',
+          { type: 'application/pdf' },
+        ),
         avisarAluno: false,
       },
       (p) => percentuais.push(p),
@@ -98,7 +174,8 @@ test('upload fictício de 15 MB cria path privado, mede progresso, assina downlo
       await baixarMaterial(cliente, caminho, 'roteiro.pdf'),
       'https://storage.test/signed',
     )
-    assert.ok(chamadas.includes(`assinado:${caminho}:3600`))
+    assert.ok(chamadas.includes(`assinado:${caminho}:${PRAZO_DO_LINK_S}`))
+    assert.ok(PRAZO_DO_LINK_S <= 300, 'o link assinado de download tem prazo curto')
   } finally {
     globalThis.XMLHttpRequest = anterior
   }
@@ -246,7 +323,7 @@ async function testarRegistroDeMaterial(
       contratacaoId: 'contrato-ficticio',
       encontroId: null,
       titulo: 'Roteiro',
-      arquivo: arquivo(1, 'application/pdf'),
+      arquivo: new File([Buffer.from('%PDF-1.7\n')], 'roteiro.pdf', { type: 'application/pdf' }),
       avisarAluno: true,
     })
   } catch (e) {

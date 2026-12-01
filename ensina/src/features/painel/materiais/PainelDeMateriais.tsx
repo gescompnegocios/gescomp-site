@@ -43,7 +43,7 @@ export function PainelDeMateriais({
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!arquivo || !contratacaoId) return
+    if (!arquivo || !contratacaoId || enviando) return
     const formulario = e.currentTarget
     const dados = new FormData(formulario)
     setErro('')

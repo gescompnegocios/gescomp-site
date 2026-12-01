@@ -4,6 +4,7 @@ import test from 'node:test'
 import type { Plugin, ResolvedConfig } from 'vite'
 import {
   chavePublicaDoSupabase,
+  VARIAVEIS_DE_DEMONSTRACAO,
   verificarChaveSupabaseBuild,
 } from './verificar-chave-supabase-build.ts'
 
@@ -25,6 +26,31 @@ test('reconhece somente chaves publishable e JWT legados com papel anon', () => 
   ]) {
     assert.equal(chavePublicaDoSupabase(chave), false)
   }
+})
+
+test('o build bloqueia qualquer modo de demonstração; o servidor de desenvolvimento os permite', () => {
+  const hook = verificarChaveSupabaseBuild().configResolved as Extract<
+    NonNullable<Plugin['configResolved']>,
+    (...args: never[]) => unknown
+  >
+  const base = { BASE_URL: '/', MODE: 'production', DEV: false, PROD: true }
+  const config = (command: 'build' | 'serve', extra: Record<string, string>) =>
+    ({ command, env: { ...base, ...extra } }) as unknown as ResolvedConfig
+  for (const nome of VARIAVEIS_DE_DEMONSTRACAO) {
+    assert.throws(
+      () => Reflect.apply(hook, null, [config('build', { [nome]: 'true' })]),
+      (erro: Error) => erro.message.includes(nome) && /demonstra/.test(erro.message),
+      nome,
+    )
+    assert.doesNotThrow(() => Reflect.apply(hook, null, [config('serve', { [nome]: 'true' })]))
+    assert.doesNotThrow(() => Reflect.apply(hook, null, [config('build', { [nome]: '' })]))
+    assert.doesNotThrow(() => Reflect.apply(hook, null, [config('build', { [nome]: 'false' })]))
+  }
+  assert.throws(
+    () => Reflect.apply(hook, null, [config('build', { VITE_AUTH_SIMULADA: ' TRUE ' })]),
+    /VITE_AUTH_SIMULADA/,
+  )
+  assert.doesNotThrow(() => Reflect.apply(hook, null, [config('build', {})]))
 })
 
 test('o Vite bloqueia valor administrativo sem registrar a chave e permite config ausente', () => {

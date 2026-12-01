@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export const TAMANHO_MAXIMO_MATERIAL = 20 * 1024 * 1024
+export const PRAZO_DO_LINK_S = 120
 export const TIPOS_DE_MATERIAL = new Set([
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -11,6 +12,28 @@ export const TIPOS_DE_MATERIAL = new Set([
   'application/zip',
 ])
 
+/** Extensões aceitas por tipo MIME: o `type` do navegador vem da extensão e pode ser forjado. */
+const EXTENSOES_DO_MATERIAL: Record<string, readonly string[]> = {
+  'application/pdf': ['pdf'],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx'],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx'],
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['pptx'],
+  'image/png': ['png'],
+  'image/jpeg': ['jpg', 'jpeg'],
+  'application/zip': ['zip'],
+}
+const ASSINATURA_PDF = [0x25, 0x50, 0x44, 0x46, 0x2d]
+const ASSINATURA_ZIP = [0x50, 0x4b, 0x03, 0x04] // DOCX, XLSX e PPTX também são ZIP
+const ASSINATURAS_DO_MATERIAL: Record<string, readonly number[]> = {
+  'application/pdf': ASSINATURA_PDF,
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ASSINATURA_ZIP,
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ASSINATURA_ZIP,
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': ASSINATURA_ZIP,
+  'image/png': [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+  'image/jpeg': [0xff, 0xd8, 0xff],
+  'application/zip': ASSINATURA_ZIP,
+}
+
 export function validarMaterial(file: File, titulo: string): string | null {
   if (!titulo.trim()) return 'Informe um título para o material.'
   if (titulo.trim().length > 160) return 'O título deve ter até 160 caracteres.'
@@ -18,7 +41,20 @@ export function validarMaterial(file: File, titulo: string): string | null {
   if (file.size > TAMANHO_MAXIMO_MATERIAL) return 'O arquivo deve ter no máximo 20 MB.'
   if (!TIPOS_DE_MATERIAL.has(file.type))
     return 'Tipo não permitido. Envie PDF, DOCX, XLSX, PPTX, PNG, JPG ou ZIP.'
+  const extensao = /\.([^.\\/]+)$/.exec(file.name)?.[1]?.toLowerCase() ?? ''
+  if (!EXTENSOES_DO_MATERIAL[file.type]?.includes(extensao))
+    return 'A extensão do arquivo não corresponde ao tipo. Envie PDF, DOCX, XLSX, PPTX, PNG, JPG ou ZIP.'
   return null
+}
+
+/** Confere os primeiros bytes do arquivo com o tipo declarado (o Storage confere o MIME e o tamanho). */
+export async function conferirConteudoDoMaterial(
+  file: Pick<File, 'type' | 'slice'>,
+): Promise<boolean> {
+  const esperado = ASSINATURAS_DO_MATERIAL[file.type]
+  if (!esperado) return false
+  const inicio = new Uint8Array(await file.slice(0, esperado.length).arrayBuffer())
+  return esperado.every((byte, i) => inicio[i] === byte)
 }
 
 function nomeSeguro(nome: string) {
@@ -47,8 +83,13 @@ function enviarComProgresso(
       percentual = evento.lengthComputable ? Math.round((evento.loaded / evento.total) * 100) : 0
       progresso(evento.lengthComputable ? percentual : null)
     }
-    pedido.onerror = () =>
+    // Sem prazo, uma conexão travada deixaria o botão "Enviando" para sempre.
+    pedido.timeout = 10 * 60 * 1000
+    const falhaDeRede = () =>
       reject(new Error('Não foi possível enviar o arquivo. Confira sua conexão e tente novamente.'))
+    pedido.onerror = falhaDeRede
+    pedido.ontimeout = falhaDeRede
+    pedido.onabort = falhaDeRede
     pedido.onload = () => {
       if (pedido.status < 200 || pedido.status >= 300) {
         reject(new Error('Não foi possível enviar o arquivo. Confira o acesso e tente novamente.'))
@@ -73,6 +114,8 @@ export async function enviarMaterial(
 ) {
   const erro = validarMaterial(entrada.arquivo, entrada.titulo)
   if (erro) throw new Error(erro)
+  if (!(await conferirConteudoDoMaterial(entrada.arquivo)))
+    throw new Error('O conteúdo do arquivo não corresponde ao tipo informado. Confira o arquivo.')
   const caminho = `contratacoes/${entrada.contratacaoId}/${crypto.randomUUID()}-${nomeSeguro(entrada.arquivo.name)}`
   progresso(null)
   const url = await cliente.storage.from('materiais').createSignedUploadUrl(caminho)
@@ -134,9 +177,12 @@ export async function baixarMaterial(
   caminho: string,
   nomeArquivo: string,
 ) {
-  const resultado = await cliente.storage.from('materiais').createSignedUrl(caminho, 60 * 60, {
-    download: nomeArquivo,
-  })
+  // O link é aberto na hora; prazo curto limita o estrago se ele vazar (histórico, e-mail, captura).
+  const resultado = await cliente.storage
+    .from('materiais')
+    .createSignedUrl(caminho, PRAZO_DO_LINK_S, {
+      download: nomeArquivo,
+    })
   if (resultado.error || !resultado.data?.signedUrl)
     throw new Error('Não foi possível preparar o download. Tente novamente.')
   return resultado.data.signedUrl

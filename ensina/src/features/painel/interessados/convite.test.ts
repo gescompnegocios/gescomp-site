@@ -183,6 +183,10 @@ describe('leitura das respostas e textos', () => {
     const minimo = { url: 'u', expira_em: '2026-12-02T15:00:00Z', convite_id: 'c' }
     assert.equal(lerConviteGerado({ ...minimo, lembrete: '?' })?.lembrete, 'sem_email')
     assert.equal(lerConviteGerado(minimo)?.whatsapp_url, null)
+    assert.equal(ok?.whatsapp_url, 'https://wa.me/5579900000012?text=oi')
+    for (const ruim of ['javascript:alert(1)', 'https://golpe.test/55', 'http://wa.me/55']) {
+      assert.equal(lerConviteGerado({ ...minimo, whatsapp_url: ruim })?.whatsapp_url, null, ruim)
+    }
   })
 
   it('lerResultadoDoCancelamento', () => {

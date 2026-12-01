@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { CamposMunicipio } from '@/components/ui/CamposMunicipio'
 import { estadoOficial, municipioOficial, validarMunicipio } from '@/lib/municipios'
+import { linkHttpsSeguro } from '@/lib/links'
 import { formatarWhatsApp, normalizarWhatsApp } from '@/lib/whatsapp'
 import { Textarea } from '@/components/ui/Textarea'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -425,10 +426,10 @@ function Ficha({ id }: { id: string }) {
                     </Badge>
                   </div>
                   <p className="mt-1 text-sm text-texto-2">{formatarDataHora(e.inicio)}</p>
-                  {e.link_reuniao && (
+                  {linkHttpsSeguro(e.link_reuniao) && (
                     <a
                       className="text-sm text-petroleo underline"
-                      href={e.link_reuniao}
+                      href={linkHttpsSeguro(e.link_reuniao) ?? undefined}
                       target="_blank"
                       rel="noreferrer"
                     >
