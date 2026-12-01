@@ -8,7 +8,7 @@
  */
 import { criarClienteAdmin, lerAmbiente } from '../_shared/supabaseAdmin.ts'
 import type { ClienteLike } from '../funil-enviar/repositorio.ts'
-import { criarLimitadorEmMemoria } from './limite.ts'
+import { criarLimitadorNoBanco } from '../_shared/limite-banco.ts'
 import { tratarConviteValidar } from './manipulador.ts'
 import type { DependenciasValidar } from './manipulador.ts'
 import { criarRepositorioValidacao } from './repositorio.ts'
@@ -28,7 +28,7 @@ function montarDependencias(): DependenciasValidar {
     publicSiteUrl: amb.publicSiteUrl,
     ipHashSalt: Deno.env.get('IP_HASH_SALT'),
     repositorio: criarRepositorioValidacao(cliente as unknown as ClienteLike),
-    limitador: criarLimitadorEmMemoria(),
+    limitador: criarLimitadorNoBanco(cliente),
   }
   return dependencias
 }

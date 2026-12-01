@@ -9,6 +9,23 @@ site_url = "http://127.0.0.1:5173"
 additional_redirect_urls = ["http://127.0.0.1:5173/redefinir-senha"]
 enable_signup = false
 enable_anonymous_sign_ins = false
+# Auditoria de 01/12/2026: token de acesso curto (15 min) e refresh token de uso único.
+jwt_expiry = 900
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+
+# Limites por IP do próprio Auth (login, verificação de token e e-mails de recuperação).
+[auth.rate_limit]
+email_sent = 4
+sign_in_sign_ups = 20
+token_verifications = 20
+token_refresh = 150
+
+# Decisão do Sr. Rafael (01/12/2026): 30 min sem uso e no máximo 12 h por sessão.
+# No Supabase hospedado estes dois exigem plano Pro; o app aplica os mesmos limites no navegador.
+[auth.sessions]
+timebox = "12h"
+inactivity_timeout = "30m"
 
 [auth.email.template.recovery]
 subject = "Redefinir sua senha: GESCOMP Ensina"

@@ -4,7 +4,7 @@ import { hashDoToken } from '../_shared/token-convite.ts'
 import { carregarIdentidadeLegal } from '../_shared/identidade.ts'
 import { enviarEmail, type LinhaLog } from '../_shared/resend.ts'
 import { cancelarEmailAgendado } from '../_shared/resend-cancelar.ts'
-import { criarLimitadorEmMemoria } from '../convite-validar/limite.ts'
+import { criarLimitadorNoBanco } from '../_shared/limite-banco.ts'
 import { hashDoIp, ipDaRequisicao } from '../funil-enviar/manipulador.ts'
 import { estadoDoConvite } from '../convite-validar/manipulador.ts'
 import { tituloDoTemaDoConvite } from '../convite-gerar/regras.ts'
@@ -20,8 +20,8 @@ declare const Deno: {
 }
 const amb = lerAmbiente()
 const salt = Deno.env.get('IP_HASH_SALT')
-const limite = criarLimitadorEmMemoria()
 const cliente = criarClienteAdmin(amb)
+const limite = criarLimitadorNoBanco(cliente)
 const baseUrl = (amb.publicSiteUrl ?? '').replace(/\/+$/, '')
 const resend = {
   fetch: (

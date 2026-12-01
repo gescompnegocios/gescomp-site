@@ -177,7 +177,10 @@ from (values
   ($$select public.checkout_hml_cotar('00000000-0000-4000-8000-000000009999', 1::smallint, 100, '{}'::jsonb)$$, 'nada'),
   ($$select public.checkout_hml_confirmar('00000000-0000-4000-8000-000000009999', 'confirmado', 100, 'x')$$, 'nada'),
   ($$select 1 from public.cadastro_tentativas$$, 'nada'),
-  ($$select 1 from public.checkout_hml_pedidos$$, 'nada')
+  ($$select 1 from public.checkout_hml_pedidos$$, 'nada'),
+  ($$select 1 from public.limites_de_tentativa$$, 'nada'),
+  ($$select public.tentativas_registrar('chave-de-teste-0000')$$, 'nada'),
+  ($$select public.tentativas_contar('chave-de-teste-0000', now())$$, 'nada')
 ) as t(c, a), (values ('admin'), ('aluno'), ('inativo'), ('anon')) as w(q);
 
 -- Executa cada caso com a identidade certa.
