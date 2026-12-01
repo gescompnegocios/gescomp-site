@@ -18,7 +18,7 @@ import { useFormatosPublicos, useTemasPublicos } from '@/features/catalogo/hooks
  * Os textos ficam em config/pagina-inicial.ts e config/modulos.ts. O título da aba, a descrição, o
  * canonical e o ViewContent do Pixel vêm de config/seo.ts (aplicados pela RaizDoApp).
  */
-const MentoriaPreview = import.meta.env.DEV && import.meta.env.VITE_CHECKOUT_LOCAL === 'true'
+const MentoriaPreview = __GESCOMP_PREVIA_PRIVADA__
   ? lazy(() => import('@/components/inicio/MentoriaPreview').then(m => ({ default: m.MentoriaPreview })))
   : null
 

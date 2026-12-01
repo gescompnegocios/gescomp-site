@@ -8,7 +8,7 @@ import { CHAVE_FORMATOS_PUBLICOS, lerFormatosPublicos } from './formatos'
 const catalogoConfigurado = Boolean(
   import.meta.env.VITE_SUPABASE_URL?.trim() && import.meta.env.VITE_SUPABASE_ANON_KEY?.trim(),
 )
-const checkoutLocal = import.meta.env.DEV && import.meta.env.VITE_CHECKOUT_LOCAL === 'true'
+const checkoutLocal = __GESCOMP_PREVIA_PRIVADA__
 
 async function clienteDoCatalogo(): Promise<SupabaseClient<Database>> {
   const { obterSupabase } = await import('@/lib/supabase')

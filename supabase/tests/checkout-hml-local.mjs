@@ -73,6 +73,11 @@ try {
   assert.equal(await drenarFila(fila,config,enviar,site,segredo),'aceito')
   assert.equal(await drenarFila(fila,config,enviar,site,segredo),'vazia')
   assert.equal(historico.size,1)
+  await db.query("update checkout_hml_fila set primeira_em=now()-interval '25 hours',proxima_em=now()-interval '25 hours' where pedido=$1",[id])
+  assert.equal(await confirmar(id,'confirmado'),'confirmado')
+  assert.equal(await drenarFila(fila,config,enviar,site,segredo),'vazia')
+  assert.equal(historico.size,1)
+  assert.equal((await unico('select estado from checkout_hml_fila where pedido=$1',[id])).estado,'aceito')
   const compra=await unico('select convite_id,email from checkout_hml_pedidos where id=$1',[id])
   assert.equal(compra.email,'comprador-checkout@example.test')
   const tokenHash=await hashDoToken(await derivarConvite(id,segredo))
@@ -95,13 +100,24 @@ try {
   assert.equal(existente.token_hash,null)
   assert.equal((await unico('select count(*)::int as n from auth.users where email=$1',[compra.email])).n,1)
   assert.equal((await unico('select count(*)::int as n from contratacoes where aluno_id=$1',[aluno])).n,2)
+  assert.ok(await fila.finalizar(existente,'fila'))
+  await db.query('update checkout_hml_fila set proxima_em=now() where pedido=$1',[segundaCompra])
+  let chamadasAmbiguas=0
+  const redeAmbigua=async()=>{chamadasAmbiguas++;throw Error('conexão encerrada após a solicitação')}
+  assert.equal(await drenarFila(fila,config,redeAmbigua,site,segredo),'fila')
+  await db.query("update checkout_hml_fila set primeira_em=now()-interval '25 hours',proxima_em=now()-interval '25 hours' where pedido=$1",[segundaCompra])
+  assert.equal(await drenarFila(fila,config,redeAmbigua,site,segredo),'vazia')
+  assert.equal((await unico('select estado from checkout_hml_fila where pedido=$1',[segundaCompra])).estado,'revisao')
+  assert.equal(await confirmar(segundaCompra,'confirmado',19900),'confirmado')
+  assert.equal(await drenarFila(fila,config,redeAmbigua,site,segredo),'vazia')
+  assert.equal(chamadasAmbiguas,1)
   for(const papel of ['anon','authenticated']) {
     await db.exec('set role '+papel)
     await assert.rejects(db.query('select checkout_hml_reservar()'),/permission denied/)
     await assert.rejects(db.query('select * from checkout_hml_pedidos'),/permission denied/)
     await db.exec('reset role')
   }
-  console.log('checkout HML: cotação, conciliação, fila e leases, retry idempotente, cadastro, login e RLS aprovados')
+  console.log('checkout HML: cotação, conciliação, fila e leases, retry e deduplicação após 25 horas, cadastro, login e RLS aprovados')
 } finally {
   await db.close()
 }

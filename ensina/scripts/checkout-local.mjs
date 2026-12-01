@@ -123,7 +123,7 @@ export function criarCheckoutLocal(arquivo = ':memory:') {
         .run(id, loja, pedido.centavos, estado)
       return true
     },
-    confirmar(id) {
+    confirmar(id,{reciboLocal = true} = {}) {
       db.exec('BEGIN IMMEDIATE')
       try {
         const pedido = buscar.get(id)
@@ -134,11 +134,29 @@ export function criarCheckoutLocal(arquivo = ':memory:') {
           atualizar.run(pagamento.estado, id)
           if (pagamento.estado === 'confirmado') {
             conversao.run(id)
-            criarRecibo(pedido)
+            if (reciboLocal) criarRecibo(pedido)
           }
         }
         db.exec('COMMIT')
         return buscar.get(id)
+      } catch (erro) {
+        db.exec('ROLLBACK')
+        throw erro
+      }
+    },
+    sincronizarCatalogo(formatos) {
+      if (!Array.isArray(formatos) || !formatos.length || formatos.some(f =>
+        ![1,2,4].includes(f?.encontros) || typeof f.nome !== 'string' || !f.nome ||
+        !Number.isSafeInteger(Math.round(Number(f.valor)*100)) || Number(f.valor)<=0) ||
+        new Set(formatos.map(f=>f.encontros)).size !== formatos.length) {
+        throw new Error('Catálogo HML inválido.')
+      }
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        db.exec('UPDATE catalogo SET ativo=0')
+        const gravar = db.prepare('INSERT INTO catalogo(encontros,nome,centavos,ativo) VALUES(?,?,?,1) ON CONFLICT(encontros) DO UPDATE SET nome=excluded.nome,centavos=excluded.centavos,ativo=1')
+        for (const f of formatos) gravar.run(f.encontros,f.nome,Math.round(Number(f.valor)*100))
+        db.exec('COMMIT')
       } catch (erro) {
         db.exec('ROLLBACK')
         throw erro

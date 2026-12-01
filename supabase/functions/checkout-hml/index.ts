@@ -1,13 +1,13 @@
+import { simularHml } from './simulador.ts'
 import { criarClienteAdmin, lerAmbiente } from '../_shared/supabaseAdmin.ts'
-import { hashDoToken, iguaisEmTempoConstante } from '../_shared/token-convite.ts'
-import { derivarConvite, drenarFila, origemPrivada, type ItemFila } from './fila.ts'
+import { iguaisEmTempoConstante } from '../_shared/token-convite.ts'
+import { drenarFila, origemPrivada, type ItemFila } from './fila.ts'
 
 declare const Deno: {
   serve(tratador: (req: Request) => Response | Promise<Response>): void
   env: { get(nome: string): string | undefined }
 }
 
-const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/
 const responder = (estado: string, status = 200) =>
   Response.json({ estado }, { status, headers:{ 'Cache-Control':'no-store' } })
 
@@ -57,24 +57,17 @@ Deno.serve(async req => {
       }
       bruto += decoder.decode(value,{stream:true})
     }
-    const dados = JSON.parse(bruto+decoder.decode())
-    if (!dados || typeof dados !== 'object' || Array.isArray(dados) ||
-        typeof dados.id !== 'string' || !uuid.test(dados.id) ||
-        !Number.isSafeInteger(dados.centavos) || dados.centavos <= 0 || dados.centavos > 2147483647) return responder('invalido',400)
-    if (dados.acao === 'cotar' && [1,2,4].includes(dados.encontros)) {
-      const ok = await rpc('checkout_hml_cotar',{
-        p_id:dados.id,p_encontros:dados.encontros,p_centavos:dados.centavos,p_origem:dados.origem ?? {},
-      })
-      return responder(ok ? 'cotado' : 'cotacao_invalida',ok ? 200 : 409)
-    }
-    if (dados.acao === 'resultado' && ['pendente','recusado','confirmado'].includes(dados.estado)) {
-      const estado = await rpc('checkout_hml_confirmar',{
-        p_id:dados.id,p_centavos:dados.centavos,p_estado:dados.estado,
-        p_hash:await hashDoToken(await derivarConvite(dados.id,segredo)),
-      })
-      return responder(estado,estado === 'invalido' || estado === 'revisao' ? 409 : 200)
-    }
-    return responder('invalido',400)
+    const resposta = await simularHml(JSON.parse(bruto+decoder.decode()),{
+      rpc,
+      catalogo:async () => {
+        const { data, error } = await cliente.from('formatos')
+          .select('encontros,nome,valor').in('encontros',[1,2,4]).eq('ativo',true).gt('valor',0).order('encontros')
+        if (error) throw new Error('catálogo indisponível')
+        return data
+      },
+    },segredo)
+    const { status, ...corpo } = resposta
+    return Response.json(corpo,{status,headers:{'Cache-Control':'no-store'}})
   } catch (erro) {
     return erro instanceof SyntaxError ? responder('invalido',400) : responder('erro_temporario',503)
   }
