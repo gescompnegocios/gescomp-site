@@ -4,7 +4,10 @@
  * Se o banco falhar, a função lança o erro e a requisição é recusada (falha fechada).
  */
 type ClienteRpc = {
-  rpc(nome: string, argumentos: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>
+  rpc(
+    nome: string,
+    argumentos: Record<string, unknown>,
+  ): PromiseLike<{ data: unknown; error: unknown }>
 }
 
 export function criarLimitadorNoBanco(cliente: ClienteRpc) {

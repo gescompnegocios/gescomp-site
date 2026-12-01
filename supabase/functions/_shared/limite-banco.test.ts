@@ -14,7 +14,10 @@ function bancoSimulado(falhar = false) {
         return { data: null, error: null }
       }
       const desde = Date.parse(String(a.p_desde))
-      return { data: linhas.filter((l) => l.chave === a.p_chave && l.em >= desde).length, error: null }
+      return {
+        data: linhas.filter((l) => l.chave === a.p_chave && l.em >= desde).length,
+        error: null,
+      }
     },
   }
 }

@@ -51,7 +51,11 @@ export function PaginaEntrar() {
         <p className="hidden sm:block mt-4 text-lg text-texto-2">
           Use o e-mail e a senha que você cadastrou para acessar a sua área na GESCOMP Ensina.
         </p>
-        {state?.saiu ? (
+        {estado.tipo === 'sem-sessao' && estado.motivo === 'expirou' ? (
+          <p role="status" className="mt-6 font-semibold text-texto">
+            Sua sessão foi encerrada por segurança. Entre de novo para continuar.
+          </p>
+        ) : state?.saiu ? (
           <p role="status" className="mt-6 font-semibold text-sucesso">
             Você saiu da sua conta.
           </p>

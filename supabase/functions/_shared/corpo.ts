@@ -3,7 +3,10 @@
  * Recusa corpo compactado (Content-Encoding), para não haver "bomba" de descompactação.
  * Devolve `null` quando o pedido deve ser recusado com 413.
  */
-export async function lerCorpoLimitado(req: Request, limiteEmBytes: number): Promise<string | null> {
+export async function lerCorpoLimitado(
+  req: Request,
+  limiteEmBytes: number,
+): Promise<string | null> {
   const codificacao = req.headers.get('content-encoding')
   if (codificacao && codificacao.trim().toLowerCase() !== 'identity') return null
   const declarado = Number(req.headers.get('content-length') ?? '0')

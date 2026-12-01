@@ -339,7 +339,10 @@ async function testarRegistroDeMaterial(
 }
 
 // Monta um ZIP mínimo só com o que a inspeção lê: assinatura inicial, índice e fim do índice.
-function zipFalso(entradas: { nome: string; compactado: number; real: number }[], total = entradas.length) {
+function zipFalso(
+  entradas: { nome: string; compactado: number; real: number }[],
+  total = entradas.length,
+) {
   const nomes = entradas.map((e) => Buffer.from(e.nome))
   const dados = 4 + entradas.reduce((s, e) => s + e.compactado, 0)
   const indice = Buffer.concat(
@@ -374,7 +377,10 @@ test('Office normal passa; bomba de compactação, caminho para fora e índice f
   assert.equal(await conferirConteudoDoMaterial(zipFalso([tipos, bomba])), false)
   // Abaixo da taxa, mas acima de 100 MB descompactados no total
   const grande = { nome: 'a.xml', compactado: 1_100_000, real: 60 * 1024 * 1024 }
-  assert.equal(await zipDoOfficeSeguro(zipFalso([tipos, grande, { ...grande, nome: 'b.xml' }])), false)
+  assert.equal(
+    await zipDoOfficeSeguro(zipFalso([tipos, grande, { ...grande, nome: 'b.xml' }])),
+    false,
+  )
   // Entradas demais
   const muitas = Array.from({ length: LIMITES_DO_ZIP.entradas }, (_, i) => ({
     nome: `f${i}`,
@@ -385,11 +391,18 @@ test('Office normal passa; bomba de compactação, caminho para fora e índice f
   // Caminho que sai da pasta, absoluto ou com barra invertida
   const barraInvertida = String.fromCharCode(92)
   for (const nome of ['../../fora.xml', '/etc/x', ['word', '..', 'x'].join(barraInvertida)])
-    assert.equal(await zipDoOfficeSeguro(zipFalso([tipos, { nome, compactado: 10, real: 10 }])), false, nome)
+    assert.equal(
+      await zipDoOfficeSeguro(zipFalso([tipos, { nome, compactado: 10, real: 10 }])),
+      false,
+      nome,
+    )
   // ZIP64 (tamanho escondido), sem [Content_Types].xml ou índice que diz ter mais entradas do que tem
   assert.equal(await zipDoOfficeSeguro(zipFalso([tipos, { ...doc, real: 0xffffffff }])), false)
   assert.equal(await zipDoOfficeSeguro(zipFalso([doc])), false)
   assert.equal(await zipDoOfficeSeguro(zipFalso([tipos, doc], 5)), false)
   // Sem fim de índice: não é um ZIP de verdade
-  assert.equal(await zipDoOfficeSeguro(new File([Buffer.from([0x50, 0x4b, 3, 4, 1, 2, 3])], 'x.docx')), false)
+  assert.equal(
+    await zipDoOfficeSeguro(new File([Buffer.from([0x50, 0x4b, 3, 4, 1, 2, 3])], 'x.docx')),
+    false,
+  )
 })

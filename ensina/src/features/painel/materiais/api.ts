@@ -46,7 +46,7 @@ export function validarMaterial(file: File, titulo: string): string | null {
 
 /** Confere os primeiros bytes do arquivo com o tipo declarado (o Storage confere o MIME e o tamanho). */
 export async function conferirConteudoDoMaterial(
-  file: Pick<File, 'type' | 'slice'>,
+  file: Pick<File, 'type' | 'size' | 'slice'>,
 ): Promise<boolean> {
   const esperado = ASSINATURAS_DO_MATERIAL[file.type]
   if (!esperado) return false

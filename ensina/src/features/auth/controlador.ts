@@ -172,11 +172,11 @@ export class ControladorDeSessao {
   }
 
   /** Sai: o estado muda de imediato (nada protegido continua na tela), mesmo se a rede falhar. */
-  async sair(): Promise<void> {
+  async sair(motivo: 'saiu' | 'expirou' = 'saiu'): Promise<void> {
     const estavaDentro =
       this.estado.tipo === 'autenticado' || this.estado.tipo === 'perfil-indisponivel'
     this.geracao++
-    this.definir({ tipo: 'sem-sessao', motivo: 'saiu' })
+    this.definir({ tipo: 'sem-sessao', motivo })
     if (estavaDentro) this.opcoes.aoEncerrar?.()
     try {
       await this.api.sair()
