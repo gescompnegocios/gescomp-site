@@ -16,7 +16,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "emails:preview": "node scripts/emails-preview.ts",
-    "test:funcoes": "npm --prefix ../supabase test"
+    "test:funcoes": "npm --prefix ../supabase test",
+    "test:banco": "node ../supabase/tests/rodar-sql-local.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "6.1.20",
