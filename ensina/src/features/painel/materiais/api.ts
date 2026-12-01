@@ -93,6 +93,7 @@ export async function zipDoOfficeSeguro(file: Pick<File, 'size' | 'slice'>): Pro
     const tamExtra = indice.getUint16(pos + 30, true)
     const tamComentario = indice.getUint16(pos + 32, true)
     if (tamCompactado === 0xffffffff || tamReal === 0xffffffff) return false
+    if (pos + 46 + tamNome > indice.byteLength) return false
     const nome = nomes.decode(new Uint8Array(indice.buffer, pos + 46, tamNome))
     if (nome.startsWith('/') || nome.includes('\\') || nome.split('/').includes('..')) return false
     if (nome === '[Content_Types].xml') temTipos = true

@@ -400,6 +400,14 @@ test('Office normal passa; bomba de compactação, caminho para fora e índice f
   assert.equal(await zipDoOfficeSeguro(zipFalso([tipos, { ...doc, real: 0xffffffff }])), false)
   assert.equal(await zipDoOfficeSeguro(zipFalso([doc])), false)
   assert.equal(await zipDoOfficeSeguro(zipFalso([tipos, doc], 5)), false)
+  // Índice que declara um nome maior do que o próprio índice: recusa sem lançar erro.
+  const truncado = zipFalso([tipos, doc])
+  const bytes = new Uint8Array(await truncado.arrayBuffer())
+  const visao = new DataView(bytes.buffer)
+  const fimDoIndice = bytes.length - 22
+  const inicioDoIndice = visao.getUint32(fimDoIndice + 16, true)
+  visao.setUint16(inicioDoIndice + 28, 60000, true)
+  assert.equal(await zipDoOfficeSeguro(new File([bytes], 'x.docx')), false)
   // Sem fim de índice: não é um ZIP de verdade
   assert.equal(
     await zipDoOfficeSeguro(new File([Buffer.from([0x50, 0x4b, 3, 4, 1, 2, 3])], 'x.docx')),
