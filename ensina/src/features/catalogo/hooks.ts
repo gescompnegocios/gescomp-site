@@ -8,6 +8,7 @@ import { CHAVE_FORMATOS_PUBLICOS, lerFormatosPublicos } from './formatos'
 const catalogoConfigurado = Boolean(
   import.meta.env.VITE_SUPABASE_URL?.trim() && import.meta.env.VITE_SUPABASE_ANON_KEY?.trim(),
 )
+const checkoutLocal = __GESCOMP_PREVIA_PRIVADA__
 
 async function clienteDoCatalogo(): Promise<SupabaseClient<Database>> {
   const { obterSupabase } = await import('@/lib/supabase')
@@ -17,9 +18,14 @@ async function clienteDoCatalogo(): Promise<SupabaseClient<Database>> {
 export function useFormatosPublicos() {
   const { data } = useQuery({
     queryKey: CHAVE_FORMATOS_PUBLICOS,
-    enabled: catalogoConfigurado,
+    enabled: catalogoConfigurado || checkoutLocal,
     retry: false,
     queryFn: async ({ signal }) => {
+      if (checkoutLocal) {
+        const resposta = await fetch('/compra/catalogo', { signal })
+        if (!resposta.ok) throw new Error('Catálogo de teste indisponível.')
+        return lerFormatosPublicos(await resposta.json())
+      }
       const cliente = await clienteDoCatalogo()
       const { data: linhas, error } = await cliente
         .from('formatos')
@@ -30,7 +36,7 @@ export function useFormatosPublicos() {
       return lerFormatosPublicos(linhas)
     },
   })
-  return data ?? FORMATOS
+  return data ?? (checkoutLocal ? [] : FORMATOS)
 }
 
 export function useTemasPublicos() {

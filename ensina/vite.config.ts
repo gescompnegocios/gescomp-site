@@ -7,6 +7,7 @@ import { gerarCabecalhos } from './scripts/cloudflare-headers.ts'
 import { verificarChaveSupabaseBuild } from './src/lib/verificar-chave-supabase-build.ts'
 
 export default defineConfig(({ mode }) => ({
+  define: { __GESCOMP_PREVIA_PRIVADA__: 'false' },
   plugins: [
     verificarChaveSupabaseBuild(),
     react(),

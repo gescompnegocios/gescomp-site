@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Abertura } from '@/components/inicio/Abertura'
 import { AplicacaoPratica } from '@/components/inicio/AplicacaoPratica'
 import { ChamadaFinal } from '@/components/inicio/ChamadaFinal'
@@ -17,10 +18,17 @@ import { useFormatosPublicos, useTemasPublicos } from '@/features/catalogo/hooks
  * Os textos ficam em config/pagina-inicial.ts e config/modulos.ts. O título da aba, a descrição, o
  * canonical e o ViewContent do Pixel vêm de config/seo.ts (aplicados pela RaizDoApp).
  */
+const MentoriaPreview = __GESCOMP_PREVIA_PRIVADA__
+  ? lazy(() => import('@/components/inicio/MentoriaPreview').then(m => ({ default: m.MentoriaPreview })))
+  : null
+
 export function PaginaInicial() {
   const formatos = useFormatosPublicos()
   const { modulos, temasComplementares } = useTemasPublicos()
 
+  if (MentoriaPreview) {
+    return <Suspense fallback={null}><MentoriaPreview formatos={formatos} temas={modulos.map(tema => tema.titulo)} /></Suspense>
+  }
   return (
     <>
       <Abertura />

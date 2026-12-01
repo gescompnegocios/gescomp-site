@@ -1,0 +1,46 @@
+.mentoria-preview{--papel:#f1f5f2;--pet:#00363c;--tinta:#0b3237;--laranja:#ef7510;background:var(--papel);color:var(--tinta);font-family:Archivo,Figtree,system-ui,sans-serif}
+.mentoria-preview h1,.mentoria-preview h2{font-weight:800;letter-spacing:-.045em;line-height:1.04}
+.mentoria-preview h1{font-size:clamp(2.45rem,5.2vw,5rem)}
+.mentoria-preview h2{font-size:clamp(1.75rem,3.7vw,3.25rem)}
+.mentoria-preview p{margin-block:1rem}
+.mentoria-hero,.mentoria-faixa{max-width:1160px;margin:auto;padding:clamp(2.75rem,7vw,6rem) 1.25rem}
+.mentoria-hero{display:grid;gap:2.75rem;align-items:center}
+.mentoria-hero p{font-size:clamp(1.125rem,2vw,1.5rem);max-width:32ch}
+.mentoria-preview small{display:block;margin-top:.75rem}
+.mentoria-video{display:grid;place-items:center;width:min(340px,78vw,44svh);aspect-ratio:9/16;margin:auto;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 10%,#00636b,var(--pet) 70%);color:white;box-shadow:0 0 0 5px #142c29,0 22px 40px -18px #003f4a80}
+.mentoria-video video{width:100%;height:100%;object-fit:contain}
+.mentoria-video-espera{text-align:center;padding:1rem}
+.mentoria-video-espera span{display:inline-grid;place-items:center;width:3rem;height:3rem;border:1px solid #f8f2e6;border-radius:50%;color:var(--laranja)}
+.mentoria-botao{min-height:52px;padding:.65rem 1.4rem;border:0;border-radius:99px;background:var(--laranja);color:#132622;font-weight:750;cursor:pointer}
+.mentoria-preview :focus-visible{outline:3px solid #b55612;outline-offset:3px}
+.mentoria-escura{background:var(--pet);color:var(--papel)}
+.mentoria-carta,.mentoria-grade{display:grid;gap:1rem}
+.mentoria-carta ol{padding-left:1.3rem;list-style:decimal;margin-block:1rem}
+.mentoria-carta li{margin-top:.5rem}
+.mentoria-papel,.mentoria-papeis{padding:clamp(1.25rem,4vw,3rem);background:#fffaf0;color:var(--tinta);border:1px solid #b89c6b;box-shadow:0 7px 0 #d0af7666}
+.mentoria-papel p{font-family:Newsreader,Georgia,serif;font-size:1.3rem}
+.mentoria-papeis{display:grid;align-content:center;gap:.4rem;background:#efd29b;transform:rotate(-2deg)}
+.mentoria-grade{margin-top:1.5rem;list-style:none;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.mentoria-grade button{width:100%;min-height:54px;text-align:left;padding:.8rem 1rem;border:1px solid #927d5c;border-radius:.5rem;background:#fffaf0;color:var(--tinta);cursor:pointer}
+.mentoria-preview details{padding:.8rem 0;border-bottom:1px solid #b89c6b;margin-bottom:1rem}
+@media(min-width:800px){.mentoria-hero{grid-template-columns:minmax(0,1fr) auto;gap:clamp(2rem,7vw,7rem)}.mentoria-carta{grid-template-columns:1.3fr 1fr;align-items:center}}
+@media(prefers-reduced-motion:no-preference){.mentoria-depoimentos{overflow:hidden}.mentoria-depoimentos ul{display:flex;width:max-content;gap:1rem;animation:mentoria-recortes 38s linear infinite}.mentoria-depoimentos:hover ul,.mentoria-depoimentos:focus-within ul{animation-play-state:paused}@keyframes mentoria-recortes{to{transform:translateX(-50%)}}}
+@media(prefers-reduced-motion:reduce){.mentoria-depoimentos ul{display:grid;gap:1rem}.mentoria-depoimentos [aria-hidden=true]{display:none}}
+
+.mentoria-papel{margin-top:1.5rem;padding-inline-start:clamp(2rem,6vw,4.75rem);background-color:#fafcfa;background-image:linear-gradient(90deg,transparent 1.15rem,#ef751080 1.15rem 1.23rem,transparent 1.23rem),repeating-linear-gradient(transparent 0 31px,#d7e5df 31px 32px)}
+.mentoria-papel p{line-height:32px}
+.mentoria-papel cite{font:italic 1.35rem Newsreader,Georgia,serif}
+.mentoria-depoimentos li{display:inline-block;max-width:min(82vw,24rem);padding-right:1rem}
+.mentoria-depoimentos ul{gap:0}
+@media(max-width:719px){
+  .mentoria-hero{gap:1.35rem;padding-top:1.65rem}
+  .mentoria-abertura{display:contents}
+  .mentoria-hero h1{order:1;font-size:clamp(1.95rem,8.8vw,2.5rem)}
+  .mentoria-hero figure{order:2}
+  .mentoria-hero .mentoria-acao{order:3;text-align:center}
+  .mentoria-acao .mentoria-botao{width:100%}
+  .mentoria-hero .mentoria-abertura>p{order:4;margin:0}
+  .mentoria-video{width:min(80vw,340px,33.75svh)}
+}
+.mentoria-video+figcaption{text-align:center;margin-top:.8rem;font-size:.85rem;color:#3f6366}
+.mentoria-preview .mentoria-identidade{max-width:1160px;padding:0 1.25rem 1.5rem;margin:0 auto;color:#3f6366;font-size:.875rem}

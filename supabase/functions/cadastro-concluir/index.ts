@@ -138,6 +138,7 @@ const servicos: ServicosCadastro = {
       )
       .eq('token_hash', hash)
       .single()
+    if (convite?.forma_pagamento === 'Simulador HML') return false
     const { data: config, error: erroConfig } = await cliente
       .from('configuracoes')
       .select('email_avisos,aviso_novo_cadastro,whatsapp_mentorias,whatsapp_escritorio')
