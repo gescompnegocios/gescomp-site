@@ -13,3 +13,9 @@ dist/
 ensina/dist/
 supabase/.temp/
 supabase/.branches/
+
+# Gerados localmente (mapa do código, builds de homologação/candidata, cobertura)
+graphify-out/
+dist-*/
+ensina/dist-*/
+coverage/
