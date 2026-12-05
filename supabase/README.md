@@ -92,6 +92,10 @@ Só com o "sim" do Sr. Rafael, no projeto Supabase do cliente.
 
 Dependem de Resend e de caixas reais, por isso ficam para a T-034: ver `docs/ensina/progresso.md`, seção T-010.
 
+## Consentimento versionado (T-050)
+
+Tabela `public.consentimentos` (migração `20261205120000`): só acréscimo, RLS (aluno lê os próprios; admin lê tudo; nenhuma escrita pelo navegador). `UPDATE` e `TRUNCATE` são barrados por gatilho; `DELETE` só como cascata da exclusão do titular (`auth.users` ou `leads`, ex.: `excluir_conta_aluno`, T-043), pois a exclusão de conta apaga os dados do titular. Versões vigentes: `functions/_shared/versoes-legais.ts`; `versoes-legais.test.ts` recalcula o SHA-256 de `PRIVACIDADE` e `REGRAS` (`ensina/src/config/textos.ts`) e falha se o texto mudar sem trocar `versao` e `sha256`. `funil-enviar` grava o aceite do lead (`origem = funil`); `concluir_cadastro` grava privacidade e regras na mesma transação do cadastro (`origem = cadastro`). Revogação (`acao = 'revogado'`, `origem = painel`/`banner`), `cookies` e `maior_de_idade` já cabem na tabela, mas ainda não têm tela nem texto.
+
 ## A função `funil-enviar` (T-007)
 
 Anônima (sem JWT): `supabase functions deploy funil-enviar --no-verify-jwt`. Secrets: `PUBLIC_SITE_URL`, `IP_HASH_SALT`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`. Arquivos: `index.ts` (casca Deno), `manipulador.ts` (CORS, honeypot, validação, limite de 5 envios por hash de IP por hora, dedupe de 30 dias, E3), `regras.ts` (qualificação, pontuação, código e mensagem; cópia de `ensina/src/config/funil.ts`, com teste de paridade), `validacao.ts`, `tipos.ts` (interface do repositório), `repositorio.ts` (Supabase real, nunca executado antes da T-034) e `memoria.ts` (repositório de testes, fiel ao SQL). Pedido: `POST` JSON; resposta: `{ qualificado, codigo, whatsapp_url }`. Detalhes em `docs/ensina/progresso.md` (T-007).

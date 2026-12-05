@@ -86,7 +86,7 @@ try {
   await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[aluno,compra.email])
   assert.equal((await unico('select reservar_cadastro($1,$2) as r',[tokenHash,'outra@example.test'])).r,null)
   assert.ok((await unico('select reservar_cadastro($1,$2) as r',[tokenHash,compra.email])).r)
-  const dados={nome:'Pessoa Fictícia',email:compra.email,whatsapp:'5511900000000',aceite_regras:true,aceite_privacidade:true}
+  const dados={nome:'Pessoa Fictícia',email:compra.email,whatsapp:'5511900000000',aceite_regras:true,aceite_privacidade:true,consentimentos:[{tipo:'privacidade',versao:'v1',texto_sha256:'a'.repeat(64)},{tipo:'regras',versao:'v1',texto_sha256:'b'.repeat(64)}]}
   await db.query("update convites set expira_em=now()-interval '1 sec' where id=$1",[compra.convite_id])
   assert.equal((await unico('select concluir_cadastro($1,$2,$3) as r',[tokenHash,aluno,JSON.stringify(dados)])).r.estado,'expirado')
   await db.query("update convites set expira_em=now()+interval '1 hour' where id=$1",[compra.convite_id])

@@ -124,6 +124,8 @@ insert into public.leads (id, nome, whatsapp) values ('00000000-0000-4000-8000-0
 insert into public.convites (id, lead_id, token_hash, encontros_total, expira_em) values
  ('00000000-0000-4000-8000-000000005301','00000000-0000-4000-8000-000000004301','hash-ficticio',1, now() + interval '7 days');
 insert into public.emails_log (tipo, para) values ('teste','b@example.test');
+insert into public.consentimentos (titular_tipo, aluno_user_id, tipo, versao, texto_sha256, acao, origem) values
+ ('aluno','00000000-0000-4000-8000-000000000303','privacidade','v1',repeat('a',64),'aceito','cadastro');
 
 -- ===== Parte B · Casos: o mesmo comando para admin (controle positivo) e para quem não pode =====
 -- esperado: 'ok' = precisa funcionar; 'nada' = recusa (erro) ou nenhuma linha afetada/lida.
@@ -170,6 +172,11 @@ from (values
   ($$update public.formatos set ativo = not ativo$$, 'ok'),
   ($$insert into public.alunos_notas (aluno_id, texto) values ('00000000-0000-4000-8000-000000000302', 'x')$$, 'ok'),
   ($$delete from public.emails_log$$, 'nada'),
+  -- Consentimentos (T-050): só o admin lê o de B; ninguém escreve pelo navegador, nem o admin
+  ($$select 1 from public.consentimentos where aluno_user_id = '00000000-0000-4000-8000-000000000303'$$, 'ok'),
+  ($$insert into public.consentimentos (titular_tipo, aluno_user_id, tipo, versao, texto_sha256, acao, origem) values ('aluno','00000000-0000-4000-8000-000000000302','privacidade','v1',repeat('a',64),'aceito','painel')$$, 'nada'),
+  ($$update public.consentimentos set versao = 'v2'$$, 'nada'),
+  ($$delete from public.consentimentos$$, 'nada'),
   -- Funções internas: ninguém pelo navegador, nem o admin
   ($$select public.recalcular_contratacao('00000000-0000-4000-8000-000000001302')$$, 'nada'),
   ($$select public.agendar_encontro_aluno_interno('00000000-0000-4000-8000-000000001302', now() + interval '2 days')$$, 'nada'),

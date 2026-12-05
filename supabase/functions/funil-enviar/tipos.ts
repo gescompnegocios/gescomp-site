@@ -4,6 +4,7 @@
  * ficam atrás dela. As colunas seguem a tabela `leads` de `0001_gescomp_ensina.sql`.
  */
 import type { LinhaLog } from '../_shared/resend.ts'
+import type { ConsentimentoAceito } from '../_shared/versoes-legais.ts'
 
 export type StatusDoLead =
   'novo' | 'nao_qualificado' | 'em_conversa' | 'convite_enviado' | 'cadastrado' | 'perdido'
@@ -86,4 +87,6 @@ export interface RepositorioFunil {
   criarLead(lead: LeadNovo, codigo: string): Promise<LeadCriado>
   atualizarLead(id: string, alteracoes: AlteracoesDoLead): Promise<void>
   registrarLog(linha: LinhaLog): Promise<void>
+  /** Grava (só acréscimo) o aceite versionado do lead em `consentimentos`. Lança se falhar. */
+  registrarConsentimentos(leadId: string, itens: readonly ConsentimentoAceito[]): Promise<void>
 }

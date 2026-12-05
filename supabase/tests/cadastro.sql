@@ -14,25 +14,40 @@ begin
   if has_function_privilege('anon','public.concluir_cadastro(text,uuid,jsonb)','execute') or has_function_privilege('authenticated','public.concluir_cadastro(text,uuid,jsonb)','execute') then
     raise exception 'função acessível a papel público';
   end if;
-  r := public.concluir_cadastro(repeat('a',64),'00000000-0000-0000-0000-000000000101', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true}'::jsonb);
+  r := public.concluir_cadastro(repeat('a',64),'00000000-0000-0000-0000-000000000101', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true,"consentimentos":[{"tipo":"privacidade","versao":"v1","texto_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"tipo":"regras","versao":"v1","texto_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]}'::jsonb);
   if r->>'estado' <> 'concluido' then raise exception 'cadastro não concluído: %',r; end if;
   if (select status from public.convites where id='00000000-0000-0000-0000-000000000301') <> 'usado' then raise exception 'convite não consumido'; end if;
   if (select status from public.leads where id='00000000-0000-0000-0000-000000000201') <> 'cadastrado' then raise exception 'lead não atualizado'; end if;
   if (select count(*) from public.contratacoes where convite_id='00000000-0000-0000-0000-000000000301') <> 1 then raise exception 'contratação ausente ou duplicada'; end if;
-  r := public.concluir_cadastro(repeat('a',64),'00000000-0000-0000-0000-000000000101', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true}'::jsonb);
+  -- T-050: o cadastro gravou privacidade e regras (versão e hash vindos da Edge), origem cadastro.
+  if (select count(*) from public.consentimentos where aluno_user_id='00000000-0000-0000-0000-000000000101' and acao='aceito' and origem='cadastro' and versao='v1' and tipo in ('privacidade','regras')) <> 2 then raise exception 'consentimentos do cadastro ausentes'; end if;
+  -- Sem consentimentos (ou com hash inválido) o cadastro inteiro é recusado e nada persiste.
+  begin
+    perform public.concluir_cadastro(repeat('b',64),'00000000-0000-0000-0000-000000000102', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true}'::jsonb);
+    raise exception 'cadastro sem consentimentos foi aceito';
+  exception when raise_exception then
+    if sqlerrm <> 'Consentimentos do cadastro ausentes' then raise; end if;
+  end;
+  begin
+    perform public.concluir_cadastro(repeat('b',64),'00000000-0000-0000-0000-000000000102', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true,"consentimentos":[{"tipo":"privacidade","versao":"v1","texto_sha256":"nao-e-hash"},{"tipo":"regras","versao":"v1","texto_sha256":"nao-e-hash"}]}'::jsonb);
+    raise exception 'consentimento inválido foi aceito';
+  exception when check_violation then null;
+  end;
+  if exists (select 1 from public.perfis where id='00000000-0000-0000-0000-000000000102') or (select status from public.convites where id='00000000-0000-0000-0000-000000000302') <> 'ativo' then raise exception 'falha de consentimento deixou cadastro parcial'; end if;
+  r := public.concluir_cadastro(repeat('a',64),'00000000-0000-0000-0000-000000000101', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true,"consentimentos":[{"tipo":"privacidade","versao":"v1","texto_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"tipo":"regras","versao":"v1","texto_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]}'::jsonb);
   if r->>'estado' <> 'usado' then raise exception 'reuso não recusado: %',r; end if;
   if (select count(*) from public.contratacoes where convite_id='00000000-0000-0000-0000-000000000301') <> 1 then raise exception 'contratação duplicada'; end if;
-  r := public.concluir_cadastro(repeat('c',64),'00000000-0000-0000-0000-000000000101', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true}'::jsonb);
+  r := public.concluir_cadastro(repeat('c',64),'00000000-0000-0000-0000-000000000101', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true,"consentimentos":[{"tipo":"privacidade","versao":"v1","texto_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"tipo":"regras","versao":"v1","texto_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]}'::jsonb);
   if r->>'estado' <> 'expirado' then raise exception 'convite expirado aceito'; end if;
   begin
-    perform public.concluir_cadastro(repeat('b',64),'00000000-0000-0000-0000-000000000102', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true,"data_nascimento":"data-invalida"}'::jsonb);
+    perform public.concluir_cadastro(repeat('b',64),'00000000-0000-0000-0000-000000000102', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true,"consentimentos":[{"tipo":"privacidade","versao":"v1","texto_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"tipo":"regras","versao":"v1","texto_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}],"data_nascimento":"data-invalida"}'::jsonb);
     raise exception 'erro esperado não ocorreu';
   exception when invalid_datetime_format then null;
   end;
   if exists (select 1 from public.perfis where id='00000000-0000-0000-0000-000000000102') then raise exception 'perfil parcial persistiu'; end if;
   if (select status from public.convites where id='00000000-0000-0000-0000-000000000302') <> 'ativo' or (select status from public.leads where id='00000000-0000-0000-0000-000000000202') <> 'convite_enviado' then raise exception 'falha deixou estado parcial'; end if;
   perform pg_sleep(0.7);
-  r := public.concluir_cadastro(repeat('d',64),'00000000-0000-0000-0000-000000000102', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true}'::jsonb);
+  r := public.concluir_cadastro(repeat('d',64),'00000000-0000-0000-0000-000000000102', '{"nome":"Teste Pessoa","email":"teste@example.test","whatsapp":"5579999999999","aceite_privacidade":true,"aceite_regras":true,"consentimentos":[{"tipo":"privacidade","versao":"v1","texto_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"tipo":"regras","versao":"v1","texto_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]}'::jsonb);
   if r->>'estado' <> 'expirado' then raise exception 'convite aceito após expiração dentro da transação: %',r; end if;
 end $$;
 rollback;

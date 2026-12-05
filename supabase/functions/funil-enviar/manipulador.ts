@@ -14,6 +14,7 @@ import { dataHora } from '../_shared/datas.ts'
 import { emailNovoInteressado } from '../_shared/emails/index.ts'
 import { enviarEmail } from '../_shared/resend.ts'
 import { carregarIdentidadeLegal } from '../_shared/identidade.ts'
+import { consentimentosAceitos } from '../_shared/versoes-legais.ts'
 import type { DependenciasResend } from '../_shared/resend.ts'
 import {
   calcularPontuacao,
@@ -319,6 +320,7 @@ export async function tratarFunilEnviar(req: Request, deps: DependenciasFunil): 
           : {}),
         observacoes,
       })
+      await repo.registrarConsentimentos(existente.id, consentimentosAceitos(['privacidade']))
       return respostaJson(montarResposta(qualificado, existente.codigo, dados, config), 200, cors)
     }
 
@@ -330,6 +332,8 @@ export async function tratarFunilEnviar(req: Request, deps: DependenciasFunil): 
       },
       deps.gerarCodigo ?? (() => gerarCodigo()),
     )
+    // Falha aqui devolve erro (500): o lead já gravado é completado no reenvio (cai na ficha existente).
+    await repo.registrarConsentimentos(criado.id, consentimentosAceitos(['privacidade']))
 
     if (qualificado && config.aviso_novo_lead) {
       await avisarNovoInteressado(deps, site, config, dados, criado.id, criado.codigo)

@@ -14,6 +14,7 @@ import { tratarFunilEnviar, hashDoIp, ipDaRequisicao } from './manipulador.ts'
 import type { DependenciasFunil } from './manipulador.ts'
 import { criarRepositorioEmMemoria } from './memoria.ts'
 import type { OpcoesDaMemoria } from './memoria.ts'
+import { consentimentosAceitos, VERSOES_LEGAIS } from '../_shared/versoes-legais.ts'
 import * as regras from './regras.ts'
 import { criarRepositorioFunil } from './repositorio.ts'
 import type { ClienteLike } from './repositorio.ts'
@@ -56,6 +57,7 @@ function montar(op: Opcoes = {}) {
     agora: () => relogio.agora,
     ...(op.config !== undefined ? { config: op.config } : {}),
     ...(op.falhaAoCriar ? { falhaAoCriar: true } : {}),
+    ...(op.falhaAoConsentir ? { falhaAoConsentir: true } : {}),
   })
   const chamadasResend: {
     url: string
@@ -801,6 +803,54 @@ describe('CORS, métodos e falhas', () => {
     const t = montar()
     const r = await t.enviar(pedido())
     assert.deepEqual(Object.keys(r.json).sort(), ['codigo', 'qualificado', 'whatsapp_url'])
+  })
+})
+
+describe('consentimento versionado (T-050)', () => {
+  const esperado = (leadId: string) => ({
+    titular_tipo: 'lead',
+    lead_id: leadId,
+    tipo: 'privacidade',
+    versao: VERSOES_LEGAIS.privacidade.versao,
+    texto_sha256: VERSOES_LEGAIS.privacidade.sha256,
+    acao: 'aceito',
+    origem: 'funil',
+  })
+  it('lead novo: grava o aceite da privacidade na versão vigente', async () => {
+    const t = montar()
+    assert.equal((await t.enviar(pedido())).status, 200)
+    assert.deepEqual(t.repositorio.consentimentos, [esperado(t.repositorio.leads[0]?.id ?? '')])
+    assert.ok(t.repositorio.leads[0]?.aceite_privacidade_em)
+  })
+  it('reenvio na mesma ficha: novo aceite, o histórico anterior fica', async () => {
+    const t = montar()
+    await t.enviar(pedido())
+    await t.enviar(pedido())
+    assert.equal(t.repositorio.leads.length, 1)
+    assert.equal(t.repositorio.consentimentos.length, 2)
+  })
+  it('falha ao gravar o consentimento: 500, sem aviso à Gabriela; o reenvio completa a ficha', async () => {
+    const t = montar({ falhaAoConsentir: true })
+    const r = await t.enviar(pedido())
+    assert.equal(r.status, 500)
+    assert.equal(t.chamadasResend.length, 0)
+    assert.equal(t.repositorio.leads.length, 1)
+    assert.equal(t.repositorio.consentimentos.length, 0)
+  })
+  it('repositório Supabase insere em consentimentos com origem funil', async () => {
+    const chamadas: { tabela: string; linhas: unknown }[] = []
+    const cliente = {
+      from: (tabela: string) => ({
+        insert: (linhas: unknown) => (chamadas.push({ tabela, linhas }), Promise.resolve({ data: null, error: null })),
+      }),
+    } as unknown as ClienteLike
+    await criarRepositorioFunil(cliente).registrarConsentimentos('lead-1', consentimentosAceitos(['privacidade']))
+    assert.equal(chamadas[0]?.tabela, 'consentimentos')
+    assert.deepEqual(chamadas[0]?.linhas, [esperado('lead-1')])
+    const ruim = {
+      from: () => ({ insert: () => Promise.resolve({ data: null, error: { message: 'x' } }) }),
+    } as unknown as ClienteLike
+    await assert.rejects(criarRepositorioFunil(ruim).registrarConsentimentos('l', consentimentosAceitos(['privacidade'])))
   })
 })
 

@@ -141,5 +141,18 @@ export function criarRepositorioFunil(cliente: ClienteLike): RepositorioFunil {
       const { error } = await cliente.from('emails_log').insert(linha)
       if (error) throw new Error('Não foi possível gravar em emails_log.')
     },
+
+    async registrarConsentimentos(leadId, itens) {
+      const { error } = await cliente.from('consentimentos').insert(
+        itens.map((i) => ({
+          titular_tipo: 'lead',
+          lead_id: leadId,
+          ...i,
+          acao: 'aceito',
+          origem: 'funil',
+        })),
+      )
+      if (error) throw new Error('Não foi possível gravar o consentimento.')
+    },
   }
 }

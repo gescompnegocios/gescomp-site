@@ -11,7 +11,7 @@ import { tituloDoTemaDoConvite } from '../convite-gerar/regras.ts'
 import { processarCadastro, type ServicosCadastro } from './processar.ts'
 import { prepararEmails } from './emails.ts'
 import { tratarCadastro } from './manipulador.ts'
-import { resultadoRpc } from './resultado-rpc.ts'
+import { gravarCadastro } from './gravar.ts'
 import { obterContaDaTentativa } from './tentativa.ts'
 
 declare const Deno: {
@@ -107,15 +107,7 @@ const servicos: ServicosCadastro = {
       },
     })
   },
-  async gravar(id, dados) {
-    const { token, senha: _senha, ...campos } = dados
-    const { data, error } = await cliente.rpc('concluir_cadastro', {
-      p_hash: await hashDoToken(token),
-      p_usuario: id,
-      p_dados: campos,
-    })
-    return resultadoRpc(data, error)
-  },
+  gravar: (id, dados) => gravarCadastro(cliente, id, dados),
   async consultar(id, token) {
     const { data, error } = await cliente
       .from('convites')

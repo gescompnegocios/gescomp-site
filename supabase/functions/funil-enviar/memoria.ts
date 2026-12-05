@@ -60,6 +60,8 @@ export interface OpcoesDaMemoria {
   config?: ConfigDoFunil | null
   /** Faz `criarLead` lançar este erro (simula falha do banco). */
   falhaAoCriar?: boolean
+  /** Faz `registrarConsentimentos` lançar (simula falha do banco). */
+  falhaAoConsentir?: boolean
 }
 
 const CONFIG_PADRAO: ConfigDoFunil = {
@@ -71,6 +73,8 @@ const CONFIG_PADRAO: ConfigDoFunil = {
 export interface RepositorioEmMemoria extends RepositorioFunil {
   leads: LinhaDeLead[]
   logs: LinhaLog[]
+  /** Linhas de `public.consentimentos` (só acréscimo). */
+  consentimentos: Record<string, string>[]
   config: ConfigDoFunil | null
 }
 
@@ -97,6 +101,7 @@ export function criarRepositorioEmMemoria(opcoes: OpcoesDaMemoria): RepositorioE
   const repo: RepositorioEmMemoria = {
     leads: [],
     logs: [],
+    consentimentos: [],
     config: opcoes.config === undefined ? { ...CONFIG_PADRAO } : opcoes.config,
 
     async buscarConfig() {
@@ -180,6 +185,15 @@ export function criarRepositorioEmMemoria(opcoes: OpcoesDaMemoria): RepositorioE
 
     async registrarLog(linha) {
       repo.logs.push(linha)
+    },
+
+    async registrarConsentimentos(leadId, itens) {
+      if (opcoes.falhaAoConsentir) throw new Error('Não foi possível gravar o consentimento.')
+      for (const i of itens) {
+        repo.consentimentos.push({
+          titular_tipo: 'lead', lead_id: leadId, ...i, acao: 'aceito', origem: 'funil',
+        })
+      }
     },
   }
   return repo
