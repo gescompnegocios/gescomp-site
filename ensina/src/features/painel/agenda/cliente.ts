@@ -17,7 +17,7 @@ const supabaseConfigurado = Boolean(
 
 /** A simulação está ligada nesta compilação? As telas mostram um aviso quando estiver. */
 export const AGENDA_SIMULADA: boolean =
-  import.meta.env.VITE_PAINEL_SIMULADO === 'true' && !supabaseConfigurado
+  import.meta.env.DEV && import.meta.env.VITE_PAINEL_SIMULADO === 'true' && !supabaseConfigurado
 
 const recusar = () =>
   Promise.reject(new ErroApiAgenda('configuracao', MENSAGENS_DE_ERRO.configuracao))

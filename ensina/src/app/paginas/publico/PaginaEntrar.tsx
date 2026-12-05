@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/Input'
 import { SkeletonTexto } from '@/components/ui/Skeleton'
 import { ROTAS } from '@/config/rotas'
 import { CampoDeSenha } from '@/features/auth/CampoDeSenha'
-import { AvisoDeSimulacao } from '@/features/auth/AvisoDeSimulacao'
 import { decidirTelaDeLogin } from '@/features/auth/guardas'
 import { destinoDoLogin } from '@/features/auth/redirecionamento'
 import { useSessao } from '@/features/auth/sessao-contexto'
@@ -48,9 +47,6 @@ export function PaginaEntrar() {
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-20">
       <div className="max-w-xl border-l-4 border-laranja pl-5 sm:pl-7 lg:self-start">
         <h1 className="text-h1">Entrar</h1>
-        <p className="hidden sm:block mt-4 text-lg text-texto-2">
-          Use o e-mail e a senha que você cadastrou para acessar a sua área na GESCOMP Ensina.
-        </p>
         {estado.tipo === 'sem-sessao' && estado.motivo === 'expirou' ? (
           <p role="status" className="mt-6 font-semibold text-texto">
             Sua sessão foi encerrada por segurança. Entre de novo para continuar.
@@ -109,7 +105,6 @@ export function PaginaEntrar() {
             </Link>
           </form>
         )}
-        <AvisoDeSimulacao />
       </div>
     </div>
   )

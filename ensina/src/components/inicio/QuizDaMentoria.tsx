@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MOMENTOS_MENTORIA, TEMAS_ABERTOS_MENTORIA } from '@/config/mentoria-quiz'
 import type { FormatoDeMentoria } from '@/config/pagina-inicial'
 import { formatarWhatsApp } from '@/lib/whatsapp'
+import { PREVIA_LOCAL_DA_MENTORIA } from '@/config/ambiente'
 import './quiz-da-mentoria.css'
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -72,7 +73,9 @@ export function QuizDaMentoria({
     })),
   ]
   const titulo = titulos[passo] ?? `Confira seu pedido, ${dados.nome.trim().split(/\s+/)[0]}.`
-  const dica = dicas[passo]
+  const compraLocal = PREVIA_LOCAL_DA_MENTORIA
+  const fimSemCompra = !compraLocal && (passo === 3 || (passo === 2 && !formatos.length))
+  const dica = fimSemCompra ? undefined : dicas[passo]
   const limparTransicao = () => window.clearTimeout(transicao.current)
   useEffect(() => {
     const pendente = transicao
@@ -137,18 +140,20 @@ export function QuizDaMentoria({
       >
         <form
           method="post"
-          action="/compra/iniciar"
+          action={compraLocal ? "/compra/iniciar" : undefined}
           noValidate
           onSubmit={(evento) => {
-            if (passo === 4 && escolhido) return
+            if (compraLocal && passo === 4 && escolhido) return
             evento.preventDefault()
-            if (passo === 3) revisar()
+            if (compraLocal && passo === 3) revisar()
           }}
         >
           <div className="q-top">
             <div className="q-row">
               <span aria-live="polite">
-                {passo < 3
+                {fimSemCompra
+                  ? 'Próximo passo'
+                  : passo < 3
                   ? 'Pergunta ' + (passo + 1) + ' de 3'
                   : passo === 3
                     ? 'Seus dados'
@@ -181,10 +186,18 @@ export function QuizDaMentoria({
           <div className="q-body" ref={corpo}>
             <div className="q-step" key={passo}>
               <h2 id="mentoria-pergunta" tabIndex={-1} ref={pergunta}>
-                {titulo}
+                {fimSemCompra ? "Fale com a GESCOMP sobre sua mentoria" : titulo}
               </h2>
               {dica && <p className="q-hint">{dica}</p>}
-              {passo < 3 && (
+              {fimSemCompra && (
+                <>
+                  <p className="q-hint">A compra online ainda não está disponível.</p>
+                  <a className="mentoria-botao" href="#rodape-mentoria" onClick={() => dialogo.current?.close()}>
+                    Ver canais de atendimento
+                  </a>
+                </>
+              )}
+              {passo < 3 && !fimSemCompra && (
                 <div className="q-opts" role="group" aria-labelledby="mentoria-pergunta">
                   {(opcoes[passo] ?? []).map(({ valor, texto }) => (
                     <button
@@ -200,7 +213,7 @@ export function QuizDaMentoria({
                   ))}
                 </div>
               )}
-              {passo === 3 &&
+              {compraLocal && passo === 3 &&
                 nomes.map((campo) => {
                   const config = campos[campo]
                   const id = 'mentoria-quiz-' + campo
@@ -234,7 +247,7 @@ export function QuizDaMentoria({
                     </div>
                   )
                 })}
-              {passo === 4 && escolhido && (
+              {compraLocal && passo === 4 && escolhido && (
                 <>
                   <dl className="q-sum">
                     <div>
@@ -309,7 +322,7 @@ export function QuizDaMentoria({
                   Voltar
                 </button>
               )}
-              {passo === 3 && (
+              {compraLocal && passo === 3 && (
                 <button type="submit" className="mentoria-botao">
                   Revisar pedido
                 </button>

@@ -244,7 +244,7 @@ export function PainelDeInteressados() {
       <Modal aberto={cadastroAberto} onFechar={() => { if (!salvando) setCadastroAberto(false) }} titulo="Cadastrar cliente">
         {cadastroAberto ? (
           <form className="space-y-4" onSubmit={cadastrar}>
-            <p className="text-sm text-texto-2">Para clientes que você já atende ou contatos do WhatsApp. Use dados fictícios nesta prévia. Salvar a ficha não cria uma cobrança nem envia mensagens.</p>
+            <p className="text-sm text-texto-2">Para clientes que você já atende ou contatos do WhatsApp. Salvar a ficha não cria uma cobrança nem envia mensagens.</p>
             <Input name="nome" rotulo="Nome completo" minLength={2} maxLength={120} autoComplete="off" required />
             <Input name="whatsapp" rotulo="WhatsApp com DDD" type="tel" value={telefone} onChange={(e) => setTelefone(formatarWhatsApp(e.target.value))} required />
             <Input name="email" rotulo="E-mail (opcional)" type="email" maxLength={254} />

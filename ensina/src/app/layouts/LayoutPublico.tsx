@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn'
 import { BotaoLink } from '@/components/ui/Button'
 import { Marca } from '@/components/Marca'
 import { RodapeDaMentoria } from '@/components/inicio/RodapeDaMentoria'
-import { NOME_DO_APP, PREVIA_LOCAL_DA_MENTORIA, SITE_PRINCIPAL_URL } from '@/config/ambiente'
+import { NOME_DO_APP, SITE_PRINCIPAL_URL } from '@/config/ambiente'
 import { ROTAS } from '@/config/rotas'
 import { useConfiguracaoPublica } from '@/features/contato/useWhatsAppDasMentorias'
 import { lerIdentidadePublica } from '@/features/contato/identidade-publica'
@@ -52,7 +52,7 @@ export function LayoutPublico() {
       {ehLogin ? (
         <RodapeDaMentoria />
       ) : (
-        !(ehPaginaInicial && PREVIA_LOCAL_DA_MENTORIA) && (
+        !ehPaginaInicial && (
           <footer className="border-t border-linha bg-superficie">
             <nav
               aria-label="Rodapé"

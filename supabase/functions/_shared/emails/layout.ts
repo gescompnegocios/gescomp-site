@@ -2,7 +2,7 @@
  * Layout base dos e-mails da GESCOMP Ensina: HTML e versão em texto a partir dos mesmos blocos.
  *
  * Compatível com Gmail (computador e celular) e Outlook (motor do Word):
- *  - só tabelas, CSS inline, nenhuma imagem externa, nenhuma fonte da web;
+ *  - só tabelas, CSS inline, logo HTTPS com texto alternativo, sem fontes da web;
  *  - largura 600 px (atributo `width`) que encolhe no celular (`max-width` + `width:100%`);
  *  - botão "à prova de Outlook": a cor de fundo e o espaçamento ficam na célula da tabela;
  *  - cores reais do site contábil (D-003): petróleo escuro #003F4A, laranja #F28A1E com texto
@@ -56,8 +56,9 @@ export interface ConteudoEmail {
   preheader: string
   blocos: Bloco[]
   /** Link do WhatsApp da Gabriela, para o rodapé de todos os e-mails. */
-  linkWhatsapp: string
+  linkWhatsapp?: string
   identidade?: IdentidadeEmail
+  logoUrl?: string
 }
 
 export interface EmailRenderizado {
@@ -202,7 +203,8 @@ function textoIdentidade(identidade?: IdentidadeEmail): string {
   return [limparLinha(identidade.nome), limparLinha(identidade.razaoSocial), 'CNPJ ' + limparLinha(identidade.cnpj)].join(' \u00b7 ')
 }
 
-export function rodapeTexto(linkWhatsapp: string, identidade?: IdentidadeEmail): string {
+export function rodapeTexto(linkWhatsapp?: string, identidade?: IdentidadeEmail): string {
+  if (!linkWhatsapp) return textoIdentidade(identidade)
   return textoIdentidade(identidade) + ' \u00b7 D\u00favidas? Fale com a Gabriela pelo WhatsApp: ' + urlSegura(linkWhatsapp)
 }
 
@@ -210,8 +212,13 @@ export function rodapeTexto(linkWhatsapp: string, identidade?: IdentidadeEmail):
 export function renderizarEmail(c: ConteudoEmail): EmailRenderizado {
   const assunto = limparLinha(c.assunto)
   const preheader = escaparHtml(limparLinha(c.preheader))
-  const whats = urlSegura(c.linkWhatsapp)
+  const whats = c.linkWhatsapp ? urlSegura(c.linkWhatsapp) : undefined
   const corpo = c.blocos.map(blocoParaHtml).join('\n')
+  const env = (globalThis as { Deno?: { env: { get(nome: string): string | undefined } } }).Deno?.env
+  const marcaConfigurada = c.logoUrl ?? env?.get('ENSINA_EMAIL_LOGO_URL') ??
+    (env?.get('SUPABASE_URL') === 'https://qoyvypeyqspdlkfermmd.supabase.co' ? 'https://qoyvypeyqspdlkfermmd.supabase.co/functions/v1/ensina-marca-email-hml/logo.png' : 'https://ensina.gescompnegocios.com.br/img/logo-email-gescomp-ensina.png')
+  const marcaUrl = marcaConfigurada ? urlSegura(marcaConfigurada) : undefined
+
 
   const html = [
     '<!DOCTYPE html>',
@@ -232,7 +239,7 @@ export function renderizarEmail(c: ConteudoEmail): EmailRenderizado {
     '<!--[if mso]><table role="presentation" width="600" align="center" border="0" cellpadding="0" cellspacing="0"><tr><td><![endif]-->',
     '<table role="presentation" width="600" border="0" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;">',
     // Topo com o nome do app (não há logotipo do Ensina no pacote; sem imagem externa).
-    `<tr><td bgcolor="${CORES.petroleoEscuro}" style="background-color:${CORES.petroleoEscuro};padding:20px 24px;border-radius:16px 16px 0 0;font-family:${FAMILIA_FONTE};font-size:22px;line-height:1.2;font-weight:bold;color:#FFFFFF;">GESCOMP <span style="color:${CORES.ambar};">Ensina</span></td></tr>`,
+    marcaUrl ? `<tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-top:4px solid #003F4A;padding:16px 24px"><img src="${escaparHtml(marcaUrl)}" width="180" height="60" alt="GESCOMP Ensina" style="display:block;width:180px;height:60px;max-width:100%;border:0"></td></tr>` : `<tr><td bgcolor="${CORES.petroleoEscuro}" style="background-color:${CORES.petroleoEscuro};padding:20px 24px;border-radius:16px 16px 0 0;font-family:${FAMILIA_FONTE};font-size:22px;line-height:1.2;font-weight:bold;color:#FFFFFF;">GESCOMP <span style="color:${CORES.ambar};">Ensina</span></td></tr>`,
     `<tr><td bgcolor="${CORES.laranja}" height="4" style="background-color:${CORES.laranja};font-size:0;line-height:0;height:4px;">&nbsp;</td></tr>`,
     // Conteúdo
     `<tr><td bgcolor="${CORES.superficie}" style="background-color:${CORES.superficie};padding:28px 24px 12px 24px;border-left:1px solid ${CORES.borda};border-right:1px solid ${CORES.borda};">`,
@@ -241,7 +248,7 @@ export function renderizarEmail(c: ConteudoEmail): EmailRenderizado {
     '</table>',
     '</td></tr>',
     // Rodapé
-    `<tr><td bgcolor="${CORES.superficie}" style="background-color:${CORES.superficie};padding:16px 24px 24px 24px;border:1px solid ${CORES.borda};border-top:1px solid ${CORES.linha};border-radius:0 0 16px 16px;font-family:${FAMILIA_FONTE};font-size:13px;line-height:1.5;color:${CORES.textoSecundario};">${escaparHtml(textoIdentidade(c.identidade))} · Dúvidas? Fale com a Gabriela pelo WhatsApp: <a href="${escaparHtml(whats)}" style="${estiloLink()}">${escaparHtml(whats)}</a></td></tr>`,
+    `<tr><td bgcolor="${CORES.superficie}" style="background-color:${CORES.superficie};padding:16px 24px 24px 24px;border:1px solid ${CORES.borda};border-top:1px solid ${CORES.linha};border-radius:0 0 16px 16px;font-family:${FAMILIA_FONTE};font-size:13px;line-height:1.5;color:${CORES.textoSecundario};">${escaparHtml(textoIdentidade(c.identidade))}${whats ? ` · Dúvidas? Fale com a Gabriela pelo WhatsApp: <a href="${escaparHtml(whats)}" style="${estiloLink()}">${escaparHtml(whats)}</a>` : ''}</td></tr>`,
     '</table>',
     '<!--[if mso]></td></tr></table><![endif]-->',
     '</td></tr>',

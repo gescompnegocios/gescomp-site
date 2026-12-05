@@ -71,6 +71,7 @@ export type OpcoesDaApiReal = {
   urlDoProjeto: string
   /** Chave pública (anon/publishable), opcional: segue no cabeçalho `apikey`. */
   chavePublica?: string
+  endpoint?: string
   fetch: FetchLike
   tempoLimiteMs?: number
 }
@@ -114,7 +115,7 @@ export function criarApiReal(opcoes: OpcoesDaApiReal): ApiFunil {
       let resposta: Awaited<ReturnType<FetchLike>>
       let texto: string
       try {
-        resposta = await opcoes.fetch(`${base}/functions/v1/funil-enviar`, {
+        resposta = await opcoes.fetch(opcoes.endpoint ?? `${base}/functions/v1/funil-enviar`, {
           method: 'POST',
           headers: cabecalhos,
           body: JSON.stringify(pedido),

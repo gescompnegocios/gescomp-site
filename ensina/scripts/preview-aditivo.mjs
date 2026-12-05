@@ -1,32 +1,44 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createInterface } from 'node:readline'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { criarPonteHml } from './ponte-checkout-hml.mjs'
 import { jornadaLocal } from './jornada-aditivo-local.mjs'
-import { createServer } from 'vite'
+import { build, createServer, preview } from 'vite'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { criarCheckoutLocal } from './checkout-local.mjs'
 import { criarApiDeTemasLocal, ROTA_ADMIN_TEMAS } from './api-temas-locais.mjs'
 import { LIMITE_VIDEO_VSL, conferirArquivoDaVsl } from '../src/lib/midia-vsl.ts'
 
-const porta = Number(process.env.GESCOMP_PREVIEW_PORT ?? 4288)
-if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('Porta inválida para a prévia.')
-const app = 'http://127.0.0.1:' + porta
-const provedor = 'http://localhost:' + porta
+const host = '127.0.0.1'
+const porta = Number(process.env.GESCOMP_PREVIEW_PORT ?? (process.argv.includes('--hml') ? 4298 : 4288))
+if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('Porta local da prévia inválida.')
+const app = `http://${host}:${porta}`
+const provedor = `http://localhost:${porta}`
 for (const chave of Object.keys(process.env)) {
   if (chave.startsWith('VITE_')) delete process.env[chave]
 }
+const senhaInformada = process.env.GESCOMP_ADMIN_TESTE
+if (senhaInformada !== undefined && senhaInformada.length < 12)
+  throw new Error('GESCOMP_ADMIN_TESTE deve ter 12 caracteres ou mais.')
 const checkout = criarCheckoutLocal(process.env.GESCOMP_CHECKOUT_DB)
+const ponte = process.argv.includes('--hml') ? criarPonteHml({
+  simulador:process.env.CHECKOUT_HML_SIMULATOR_TOKEN,
+  worker:process.env.CHECKOUT_HML_WORKER_TOKEN,
+}) : null
+if (ponte) checkout.sincronizarCatalogo(await ponte.catalogo())
+export const operarPrevia = comando => ponte ? ponte.operar(comando,checkout) : 'indisponivel'
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const html = (titulo, corpo) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow"><title>${titulo} · GESCOMP Ensina</title><style>body{margin:0;background:#003f4a;color:#003f4a;font:1rem/1.5 system-ui}main{max-width:34rem;margin:8vh auto;background:#fff6e8;padding:clamp(1rem,4vw,2rem);border-radius:14px}button,a{display:inline-block;margin:.35rem;padding:.65rem 1rem;border:0;border-radius:8px;background:#004950;color:#fff;font:inherit}button{cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid #bd5100;outline-offset:2px}</style><main><p>GESCOMP Ensina · Ambiente de teste</p><h1>${titulo}</h1>${corpo}</main></html>`
 const retorno = (id) => `${app}/compra/retorno/${id}`
 const idValido = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/
-// Senha vazia ou curta aceitaria qualquer tentativa local; sem a variável, a senha é aleatória a cada execução.
-const senhaInformada = process.env.GESCOMP_ADMIN_TESTE
-if (senhaInformada !== undefined && senhaInformada.length < 12)
-  throw new Error('GESCOMP_ADMIN_TESTE deve ter 12 caracteres ou mais (ou não definir a variável).')
 const admin = senhaInformada ?? randomBytes(32).toString('hex')
 const sessaoAdmin = randomBytes(32).toString('hex')
 const hash = (value) => createHash('sha256').update(value ?? '').digest()
-const iguais = (a,b) => timingSafeEqual(hash(a),hash(b))
-const conferirSenha = (value) => iguais(admin,value)
+const iguais = (a, b) => timingSafeEqual(hash(a), hash(b))
+const conferirSenha = (value) => iguais(admin, value)
 const cookie = (req, nome) => (req.headers.cookie ?? '').split(';').map(v=>v.trim())
   .find(v=>v.startsWith(nome+'='))?.slice(nome.length+1)
 const setCookie = (nome, valor, path, maxAge) => `${nome}=${valor}; HttpOnly; SameSite=Lax; Path=${path}; Max-Age=${maxAge}`
@@ -211,7 +223,7 @@ async function atender(req, res, pathname) {
     })))
   }
   if (pathname === '/compra/temas' && req.method === 'GET') return json(res,checkout.temas.ativos())
-  if (pathname.startsWith('/compra/painel')) return painel(req,res,pathname)
+  if (pathname.startsWith('/compra/painel') && !ponte) return painel(req,res,pathname)
   if (pathname === '/compra/video' && req.method === 'GET') {
     const midia = checkout.infoDaMidia()
     return json(res,{url:checkout.video(),revisao:midia?.revisao ?? null})
@@ -242,13 +254,26 @@ async function atender(req, res, pathname) {
     if (form && Number(form.get('visto')) !== checkout.precificar(form.get('formato'))?.centavos) {
       return resposta(res,409,html('Revise o preço atual','<a href="/#formatos">Voltar aos formatos</a>'))
     }
+    if (ponte && (form?.get('email')?.trim().toLowerCase() !== 'comprador-checkout@example.test' ||
+        form?.get('nome')?.trim() !== 'Pessoa Teste')) {
+      return resposta(res,422,html('Use somente a identidade fictícia do ensaio','<a href="/#formatos">Voltar aos formatos</a>'))
+    }
     const pedido = form && checkout.iniciar(form)
+    if (ponte && pedido) {
+      if (!await ponte.cotar(pedido,Number(form.get('formato')))) {
+        checkout.sincronizarCatalogo(await ponte.catalogo())
+        return resposta(res,409,html('Revise o preço atual','<a href="/#formatos">Voltar aos formatos</a>'))
+      }
+      return resposta(res,303,'',retorno(pedido.id))
+    }
     if (pedido) return resposta(res,303,'',`${provedor}/simulador-infinitepay/${pedido.id}`)
     return resposta(res,400,html('Revise o tema, o formato e os dados fictícios','<a href="/#formatos">Voltar aos formatos</a>'))
   }
   const id = pathname.split('/').at(-1)
-  const jornada = await atenderJornada(req,res,pathname)
-  if (jornada !== false) return jornada
+  if (!ponte) {
+    const jornada = await atenderJornada(req,res,pathname)
+    if (jornada !== false) return jornada
+  }
   if (!(simular || pathname.startsWith('/compra/retorno/')) ||
       !idValido.test(id) || !checkout.buscar(id)) {
     return resposta(res, 404, html('Pedido não encontrado', ''))
@@ -269,31 +294,76 @@ async function atender(req, res, pathname) {
     return resposta(res, 200, html('Checkout simulado', `<p>${moeda.format(pedido.centavos / 100)}</p><p>Use um resultado de teste. Nenhuma cobrança será criada.</p><form method="post">${controles}</form>`))
   }
   if (pedido.estado === 'confirmado') {
-    const convite = checkout.conviteDeTeste(id)
-    return resposta(res,200,html('Pagamento confirmado. Confira seu e-mail para criar sua conta',(convite ? '<a href="'+esc(convite)+'">Abrir convite de teste</a>' : '') + '<p>O convite fica na caixa de e-mail simulada.</p><ol><li>Pagamento confirmado.</li><li>Crie sua conta ou entre usando o convite.</li><li>Com acesso válido, combine o horário com a Gabriela.</li></ol>'))
+    const convite = ponte ? null : checkout.conviteDeTeste(id)
+    return resposta(res,200,html('Pagamento confirmado. Confira seu e-mail para criar sua conta',(convite ? '<a href="'+esc(convite)+'">Abrir convite de teste</a>' : '') + (ponte ? '<p>O processador de homologação cuida do envio sintético.</p>' : '<p>O convite fica na caixa de e-mail simulada.</p>') + '<ol><li>Pagamento confirmado.</li><li>Crie sua conta ou entre usando o convite.</li><li>Com acesso válido, combine o horário com a Gabriela.</li></ol>'))
   }
   const falhou = pedido.estado === 'falhou'
   return resposta(res, 200, html(falhou ? 'Pagamento não concluído' : 'Aguardando confirmação do pagamento',
     `<p>${falhou ? 'A simulação retornou uma falha.' : 'Depois de confirmado, enviaremos o link de acesso por e-mail.'}</p><a href="/#formatos">Voltar aos formatos</a>`))
 }
 
-const vite = await createServer({
-  // A prévia compartilha dependências somente leitura; não escreva .vite-temp na outra cópia.
-  configLoader: 'runner',
-  envDir: false,
-  cacheDir: process.env.TEMP + '/gescomp-aditivo-vite-preview-rafael-' + porta,
-  server: { host: '127.0.0.1', port: porta, strictPort: true },
-  plugins: [{
-    name: 'gescomp-checkout-isolado',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const { pathname } = new URL(req.url, app)
-        if (!pathname.startsWith('/compra/') && !pathname.startsWith('/simulador-infinitepay/')) return next()
-        void atender(req, res, pathname).catch(() => resposta(res, 500, html('Não foi possível consultar o pedido', '')))
-      })
-    },
-  }],
-  define: { 'import.meta.env.VITE_CHECKOUT_LOCAL': JSON.stringify('true'), 'import.meta.env.VITE_PAINEL_SIMULADO': JSON.stringify('true'), 'import.meta.env.VITE_AUTH_SIMULADA': JSON.stringify('true'), 'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(''), 'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('') },
-})
-await vite.listen()
-vite.printUrls()
+const raiz = fileURLToPath(new URL('..',import.meta.url))
+const definirPrevia = {
+  __GESCOMP_PREVIA_PRIVADA__: 'true',
+  ...(ponte ? {} : {
+    'import.meta.env.VITE_CHECKOUT_LOCAL': JSON.stringify('true'),
+    'import.meta.env.VITE_PAINEL_SIMULADO': JSON.stringify('true'),
+    'import.meta.env.VITE_AUTH_SIMULADA': JSON.stringify('true'),
+    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(''),
+    'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(''),
+  }),
+}
+function instalar(middlewares) {
+  middlewares.use((req,res,next) => {
+    if (ponte && (req.headers.host !== new URL(app).host ||
+        req.headers.forwarded || req.headers['x-forwarded-host'])) return resposta(res,403,'')
+    const { pathname } = new URL(req.url,app)
+    if (ponte) {
+      res.setHeader('X-Robots-Tag','noindex, nofollow')
+      res.setHeader('Cache-Control','no-store')
+      if (pathname.startsWith('/simulador-infinitepay/')) return resposta(res,404,'')
+    }
+    if (!pathname.startsWith('/compra/') && !pathname.startsWith('/simulador-infinitepay/')) return next()
+    void atender(req,res,pathname).catch(() => resposta(res,503,html('Não foi possível consultar o pedido','')))
+  })
+}
+
+async function abrirPrevia() {
+  const rede = { host,port:porta,strictPort:true }
+  // configLoader 'runner': a previa nao escreve .vite-temp na pasta compartilhada.
+  const base = {root:raiz,configLoader:'runner',envDir:false,cacheDir:join(tmpdir(),'gescomp-aditivo-vite-'+porta),define:definirPrevia}
+  if (!ponte) {
+    const servidor = await createServer({
+      ...base,server:rede,
+      plugins:[{name:'gescomp-checkout-local',configureServer:app => instalar(app.middlewares)}],
+    })
+    await servidor.listen()
+    return servidor
+  }
+
+  const outDir = await mkdtemp(join(tmpdir(),'gescomp-previa-privada-'))
+  try {
+    await build({...base,logLevel:'warn',build:{outDir,sourcemap:false,emptyOutDir:false}})
+    const servidor = await preview({
+      ...base,build:{outDir},preview:rede,
+      plugins:[{name:'gescomp-checkout-hml',configurePreviewServer:app => instalar(app.middlewares)}],
+    })
+    servidor.httpServer.once('close',() => { void rm(outDir,{recursive:true,force:true}) })
+    return servidor
+  } catch (erro) {
+    await rm(outDir,{recursive:true,force:true})
+    throw erro
+  }
+}
+
+export const vite = await abrirPrevia()
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  vite.printUrls()
+  if (ponte) {
+    const entrada = createInterface({ input:process.stdin })
+    for await (const linha of entrada) {
+      try { console.log(await operarPrevia(JSON.parse(linha))) }
+      catch { console.log('erro_temporario') }
+    }
+  }
+}

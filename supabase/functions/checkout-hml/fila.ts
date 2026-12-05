@@ -1,5 +1,5 @@
 import { montarPayloadResend, enviarEmail, type ConfigResend, type DependenciasResend } from '../_shared/resend.ts'
-import { escaparHtml } from '../_shared/texto.ts'
+import { renderizarEmail } from '../_shared/emails/layout.ts'
 import { hashDoToken, paraBase64Url } from '../_shared/token-convite.ts'
 
 export const DESTINO_RESEND_HML = 'delivered@resend.dev'
@@ -59,16 +59,23 @@ export async function drenarFila(fila: Fila, config: ConfigResend, fetch: Depend
   }
   const total = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' }).format(item.centavos / 100)
   const referencia = item.pedido.slice(0,8)
-  const resumo = `${item.formato} · ${total} · Referência ${referencia}`
-  const instrucoes = 'Depois de criar sua conta ou entrar, acesse sua área para combinar o horário com a Gabriela.'
-  const esc = escaparHtml
+  const email = renderizarEmail({
+    assunto: ASSUNTO,
+    preheader: 'Seu pedido de teste foi confirmado. Nenhuma cobrança foi feita.',
+    linkWhatsapp: '',
+    blocos: [
+      { tipo: 'titulo', texto: 'Compra de teste confirmada' },
+      { tipo: 'paragrafo', trechos: ['Este pedido é de homologação. Nenhuma cobrança foi feita.'] },
+      { tipo: 'lista', itens: [[{ negrito: 'Formato: ' }, item.formato], [{ negrito: 'Valor simulado: ' }, total], [{ negrito: 'Referência: ' }, referencia]] },
+      { tipo: 'botoes', botoes: [{ rotulo, url: destino }, ...(destino === login ? [] : [{ rotulo: 'Entrar na plataforma', url: login, principal: false }])] },
+      { tipo: 'paragrafo', trechos: ['Depois de criar sua conta ou entrar, acesse a Área do Aluno para ver os próximos passos.'] },
+    ],
+  })
   const entrada = {
-    tipo:'pagamento_confirmado_hml',
-    para:DESTINO_RESEND_HML,
-    assunto:ASSUNTO,
-    texto:`${resumo}\n\n${rotulo}: ${destino}\nEntrar na plataforma: ${login}\n\n${instrucoes}`,
-    html:`<main><h1>Pagamento confirmado</h1><p>${esc(resumo)}</p><p><a href="${esc(destino)}">${rotulo}</a></p>${destino === login ? '' : `<p>Já tem conta? <a href="${esc(login)}">Entrar na plataforma</a></p>`}<p>${instrucoes}</p></main>`,
-    chaveIdempotencia:item.chave,
+    tipo: 'pagamento_confirmado_hml',
+    para: DESTINO_RESEND_HML,
+    ...email,
+    chaveIdempotencia: item.chave,
   }
   const remetente = { from:config.from.trim(), replyTo:config.replyTo?.trim() || undefined }
   const payload = montarPayloadResend(entrada, remetente)

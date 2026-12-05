@@ -94,10 +94,13 @@ describe('modelos E1 a E10: conteúdo', () => {
         assert.match(html, /width="600"/)
         assert.match(html, /max-width:600px/)
         // tabelas e CSS inline, sem nada que o Gmail ou o Outlook removam ou bloqueiem
-        assert.doesNotMatch(html, /<style|<script|<link|<img|<iframe|<form|<video|@import|url\(/i)
+        const logoOficial = /<img src="https:\/\/ensina\.gescompnegocios\.com\.br\/img\/logo-email-gescomp-ensina\.png" width="180" height="60" alt="GESCOMP Ensina" style="display:block;width:180px;height:60px;max-width:100%;border:0">/
+        assert.match(html, logoOficial)
+        const corpoSemMarca = html.replace(logoOficial, '')
+        assert.doesNotMatch(corpoSemMarca, /<style|<script|<link|<img|<iframe|<form|<video|@import|url\(/i)
         assert.doesNotMatch(html, /\sclass=|\sid=/)
         // nenhum recurso externo carregado automaticamente (links clicáveis são outra coisa)
-        assert.doesNotMatch(html, /\ssrc=/i)
+        assert.doesNotMatch(corpoSemMarca, /\ssrc=/i)
         // nada de javascript: nos links
         assert.doesNotMatch(html, /href="\s*javascript:/i)
       })
@@ -273,7 +276,9 @@ describe('escape de texto de pessoas', () => {
       link_whatsapp: WHATSAPP_FICTICIO,
     })
     for (const e of [e2, e3]) {
-      assert.doesNotMatch(e.html, /<script|<img|onerror=alert\(2\)>/)
+      const logoOficial = /<img src="https:\/\/ensina\.gescompnegocios\.com\.br\/img\/logo-email-gescomp-ensina\.png" width="180" height="60" alt="GESCOMP Ensina" style="display:block;width:180px;height:60px;max-width:100%;border:0">/
+      assert.match(e.html, logoOficial)
+      assert.doesNotMatch(e.html.replace(logoOficial, ''), /<script|<img|onerror=alert\(2\)>/)
       assert.ok(e.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'))
       assert.ok(e.html.includes('&amp;'))
       assert.ok(e.html.includes('&#39;aspas&#39;'))

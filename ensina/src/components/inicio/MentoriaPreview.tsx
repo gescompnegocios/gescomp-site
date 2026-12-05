@@ -15,19 +15,12 @@ const rotulo = (n: number) => n + (n === 1 ? ' encontro' : ' encontros')
 const duvidas = [
   ['Preciso já trabalhar na área?', 'Não. A mentoria atende estudantes, recém-formados e profissionais que querem reforçar um assunto.'],
   ['Não sei qual tema escolher. E agora?', 'No quiz, marque “Ainda não sei”. Você pode conversar sobre isso com a Gabriela ao agendar.'],
-  ['Preciso assistir ao vídeo para continuar?', 'Não. Você pode abrir o quiz a qualquer momento.'],
-  ['O que acontece após a confirmação do pagamento?', 'Você recebe um link por e-mail. Depois, combina o horário com a Gabriela pelo WhatsApp.'],
+  ['Preciso assistir ao vídeo para continuar?', 'Não. Você pode abrir o questionário a qualquer momento.'],
+  ['O que acontece após a confirmação do pagamento?', 'Nas compras pelo site, você recebe um link por e-mail e combina o horário com a Gabriela.'],
   ['Não recebi o e-mail. E agora?', 'Confira o spam e as promoções. Se não estiver lá, fale com o suporte da GESCOMP Ensina.'],
   ['A mentoria substitui uma formação?', 'Não. Cada módulo é focado em uma etapa da rotina de escritório.'],
 ]
 type DepoimentoAutorizado = { autor: string; texto: string }
-const exemplos = [
-  'Espaço para um depoimento autorizado sobre o que mudou na prática.',
-  'Espaço para um depoimento autorizado sobre uma dúvida resolvida no encontro.',
-  'Espaço para um depoimento autorizado sobre o atendimento individual.',
-  'Espaço para um depoimento autorizado sobre a rotina com clientes.',
-].map(texto => ({ texto, autor: 'Exemplo de prévia · não é um depoimento real' }))
-
 function Depoimentos({ itens }: { itens: readonly DepoimentoAutorizado[] }) {
   const [pausada, pausar] = useState(false)
   const papeis = [
@@ -67,7 +60,6 @@ export function MentoriaPreview({ formatos, modulos, depoimentos = [] }: {
   const [escolhido, escolher] = useState(2)
   const [fixar, definirFixar] = useState(false)
   const selecionado = formatos.find(f => f.encontros === escolhido) ?? formatos[0]
-  const itens = depoimentos.length ? depoimentos : PREVIA_LOCAL_DA_MENTORIA ? exemplos : []
   const videoConfigurado = lerVideoDaVslPublico(
     configuracao, window.location.origin, PREVIA_LOCAL_DA_MENTORIA,
   )
@@ -120,7 +112,7 @@ export function MentoriaPreview({ formatos, modulos, depoimentos = [] }: {
         <p className="lede">Mentoria individual e ao vivo com a contadora Gabriela Vieira. Você escolhe o tema e aprende com situações reais do escritório.</p>
         <div className="act" data-reveal>
           <button className="btn" type="button" onClick={() => abrir()}>Quero minha mentoria</button>
-          <p className="micro">3 perguntas rápidas para montar sua mentoria.</p>
+          <p className="micro">Veja os temas e formatos da mentoria.</p>
         </div>
       </div>
 
@@ -129,7 +121,7 @@ export function MentoriaPreview({ formatos, modulos, depoimentos = [] }: {
           {video ? <video key={video} src={video} playsInline controls preload="metadata" aria-label="Vídeo da Gabriela explicando a mentoria" onError={() => marcarVideoComErro(video)} /> :
           <div className="ph">
             <p className="ph-q">“Quero te levar para a prática.”</p>
-            <p className="ph-who"><strong>Gabriela Vieira</strong><span>Vídeo da mentoria a confirmar</span></p>
+            <p className="ph-who"><strong>Gabriela Vieira</strong><span>Contadora e mentora</span></p>
           </div>}
         </div>
         {video && <figcaption>Assista com o som ligado.</figcaption>}
@@ -157,8 +149,8 @@ export function MentoriaPreview({ formatos, modulos, depoimentos = [] }: {
       <h2 id="como-t">Não é curso gravado. É um encontro ao vivo, só seu.</h2>
       <ol className="steps">
         <li><span className="n">1</span><h3>Escolha o tema e o pacote</h3><p>Responda ao quiz e confira o seu pedido.</p></li>
-        <li><span className="n">2</span><h3>Crie sua conta</h3><p>Após a confirmação do pagamento, o link chega por e-mail.</p></li>
-        <li><span className="n">3</span><h3>Agende com a Gabriela</h3><p>Da sua conta você vai direto para o WhatsApp dela marcar o horário.</p></li>
+        <li><span className="n">2</span><h3>Crie sua conta</h3><p>Quando comprar pelo site, você recebe o link de acesso por e-mail.</p></li>
+        <li><span className="n">3</span><h3>Agende com a Gabriela</h3><p>Combine com a Gabriela o melhor horário para o encontro.</p></li>
         <li><span className="n">4</span><h3>Encontro ao vivo</h3><p>Participe online. Checklists, resumos e suas anotações ficam com você.</p></li>
       </ol>
     </div>
@@ -232,7 +224,7 @@ export function MentoriaPreview({ formatos, modulos, depoimentos = [] }: {
     </aside>
   </div>
 </section>
-      <Depoimentos itens={itens} />
+      <Depoimentos itens={depoimentos} />
       <section className="band dark" id="investimento" aria-labelledby="inv-t">
   <div className="wrap inv">
     <div>
@@ -248,7 +240,7 @@ export function MentoriaPreview({ formatos, modulos, depoimentos = [] }: {
       </ul>
       <p className="agenda">Os encontros são individuais, por isso a agenda tem horários limitados.</p>
     </div>
-    <fieldset className="planos">
+    {formatos.length ? <fieldset className="planos">
       <legend className="vh">Quantidade de encontros</legend>
       {formatos.map(f => (
         <Fragment key={f.encontros}>
@@ -263,9 +255,9 @@ export function MentoriaPreview({ formatos, modulos, depoimentos = [] }: {
       ))}
       <div className="p-foot">
         <button className="btn full" type="button" disabled={!selecionado} onClick={() => selecionado && abrir('', String(selecionado.encontros))}>{selecionado ? 'Quero ' + rotulo(selecionado.encontros) : 'Formatos indisponíveis'}</button>
-        <p>Escolha o formato e revise o pedido no quiz.</p>
+        <p>Escolha o formato que faz sentido para você.</p>
       </div>
-    </fieldset>
+    </fieldset> : <div className="p-foot"><p>Consulte os temas e fale com a GESCOMP para saber mais sobre os formatos.</p><a className="btn full" href="#rodape-mentoria">Falar com a GESCOMP</a></div>}
   </div>
 </section>
       <section className="band" id="duvidas" aria-labelledby="faq-t">

@@ -14,8 +14,23 @@ import { criarApiCadastro, type Convite } from '@/features/cadastro/api'
 import { validarCadastro } from '@/features/cadastro/validacao'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
 import { formatarWhatsApp } from '@/lib/whatsapp'
+import { usarRotasPrivadas } from '@/lib/previa-privada'
 
 const api = criarApiCadastro(async (nome, corpo) => {
+  if (usarRotasPrivadas()) {
+    if (nome !== 'convite-validar' && nome !== 'cadastro-concluir') {
+      throw new Error('Serviço indisponível.')
+    }
+    const resposta = await fetch(`/api/t042/${nome}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      redirect: 'error',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+      signal: AbortSignal.timeout(15_000),
+    })
+    return resposta.json()
+  }
   const { obterSupabase } = await import('@/lib/supabase')
   const { data, error } = await obterSupabase().functions.invoke(nome, {
     body: corpo as Record<string, unknown>,

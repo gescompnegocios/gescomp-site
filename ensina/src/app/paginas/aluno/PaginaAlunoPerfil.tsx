@@ -1,3 +1,4 @@
+import { ExcluirConta } from '@/features/aluno/ExcluirConta'
 import { CamposMunicipio } from '@/components/ui/CamposMunicipio'
 import { estadoOficial, municipioOficial, validarMunicipio } from '@/lib/municipios'
 import { formatarWhatsApp, normalizarWhatsApp } from '@/lib/whatsapp'
@@ -211,6 +212,7 @@ export function PaginaAlunoPerfil() {
         <p className="mt-1 mb-6 text-sm text-texto-2">Informe a senha atual e escolha uma nova.</p>
         <FormularioTrocarSenha />
       </section>
+      {import.meta.env.VITE_EXCLUSAO_CONTA === "true" && <ExcluirConta />}
     </div>
   )
 }

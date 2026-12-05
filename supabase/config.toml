@@ -27,9 +27,6 @@ token_refresh = 150
 timebox = "12h"
 inactivity_timeout = "30m"
 
-[auth.email.template.recovery]
-subject = "Redefinir sua senha: GESCOMP Ensina"
-content_path = "./supabase/templates/recuperar-senha.html"
 
 [functions.lembretes]
 verify_jwt = false
@@ -57,3 +54,31 @@ verify_jwt = true
 # Credenciais internas separadas, verificadas no handler. Opt-in exclusivo de HML.
 [functions.checkout-hml]
 verify_jwt = false
+
+[auth.email.template.recovery]
+subject = "Redefinir sua senha | GESCOMP Ensina"
+content_path = "./supabase/templates/recuperar-senha.html"
+
+[auth.email.template.confirmation]
+subject = "Confirme seu e-mail | GESCOMP Ensina"
+content_path = "./supabase/templates/confirmar-email.html"
+
+[auth.email.template.invite]
+subject = "Seu convite para a GESCOMP Ensina"
+content_path = "./supabase/templates/convite.html"
+
+[auth.email.template.magic_link]
+subject = "Seu link de acesso | GESCOMP Ensina"
+content_path = "./supabase/templates/link-acesso.html"
+
+[auth.email.template.email_change]
+subject = "Confirme a alteração de e-mail | GESCOMP Ensina"
+content_path = "./supabase/templates/alterar-email.html"
+
+[auth.email.template.reauthentication]
+subject = "Seu código de segurança | GESCOMP Ensina"
+content_path = "./supabase/templates/codigo-seguranca.html"
+
+
+[functions.aluno-excluir-conta]
+verify_jwt = true

@@ -26,7 +26,10 @@ test('os servidores locais ficam presos ao loopback e não guardam senha fixa', 
     assert.doesNotMatch(codigo, /(senha|password|admin)\w*\s*[:=]\s*['"][^'"\s]{4,}['"]/i, nome)
   }
   const preview = readFileSync(new URL('preview-aditivo.mjs', pasta), 'utf8')
-  assert.match(preview, /server:\s*\{\s*host:\s*'127\.0\.0\.1'/)
+  assert.match(preview, /const host = '127\.0\.0\.1'/)
+  assert.match(preview, /const rede = \{ host,port:porta,strictPort:true \}/)
+  assert.match(preview, /server:rede/)
+  assert.match(preview, /preview:rede/)
   assert.match(preview, /req\.headers\.host !== new URL\(origem\)\.host/)
   assert.match(preview, /req\.method === 'POST' && req\.headers\.origin !== origem/)
   assert.match(preview, /HttpOnly; SameSite=Lax/)

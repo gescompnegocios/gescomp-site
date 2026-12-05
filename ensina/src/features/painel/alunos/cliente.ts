@@ -6,7 +6,7 @@ const configurado = Boolean(
   (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim(),
 )
 export const ALUNOS_SIMULADOS =
-  (import.meta.env.VITE_PAINEL_SIMULADO === 'true' ||
+  import.meta.env.DEV && (import.meta.env.VITE_PAINEL_SIMULADO === 'true' ||
     import.meta.env.VITE_AUTH_SIMULADA === 'true') &&
   !configurado
 const semConfig = async (): Promise<never> => {

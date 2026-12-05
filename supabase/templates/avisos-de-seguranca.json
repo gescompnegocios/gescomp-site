@@ -1,0 +1,37 @@
+[
+  {
+    "type": "password_changed",
+    "file": "aviso-senha-alterada",
+    "subject": "Sua senha foi alterada | GESCOMP Ensina"
+  },
+  {
+    "type": "email_changed",
+    "file": "aviso-email-alterado",
+    "subject": "Seu e-mail foi alterado | GESCOMP Ensina"
+  },
+  {
+    "type": "phone_changed",
+    "file": "aviso-telefone-alterado",
+    "subject": "Seu telefone foi alterado | GESCOMP Ensina"
+  },
+  {
+    "type": "identity_linked",
+    "file": "aviso-acesso-vinculado",
+    "subject": "Novo método de acesso vinculado | GESCOMP Ensina"
+  },
+  {
+    "type": "identity_unlinked",
+    "file": "aviso-acesso-removido",
+    "subject": "Método de acesso removido | GESCOMP Ensina"
+  },
+  {
+    "type": "mfa_factor_enrolled",
+    "file": "aviso-verificacao-adicionada",
+    "subject": "Novo método de verificação adicionado | GESCOMP Ensina"
+  },
+  {
+    "type": "mfa_factor_unenrolled",
+    "file": "aviso-verificacao-removida",
+    "subject": "Método de verificação removido | GESCOMP Ensina"
+  }
+]

@@ -15,6 +15,7 @@ import {
   enderecoDaMidia,
   enviarMidiaDaVsl,
   ErroDaMidiaDaPrevia,
+  MIDIA_HOSPEDADA_HML,
   useAcessoDaMidia,
   useMidiaDaVslPublica,
 } from './midia-vsl-previa'
@@ -70,7 +71,7 @@ function EnvioDaPrevia({ haConfigurado }: { haConfigurado: boolean }) {
   const escolheu = useRef<HTMLInputElement>(null)
   const objeto = rascunho?.objeto
   const atual = acesso.data?.midia
-  const videoSalvo = publico.data ?? (atual ? enderecoDaMidia(atual.revisao) : null)
+  const videoSalvo = MIDIA_HOSPEDADA_HML ? atual?.urlAdmin : publico.data ?? (atual ? enderecoDaMidia(atual.revisao) : null)
   const ocupado = operacao !== null
 
   useEffect(
@@ -133,6 +134,7 @@ function EnvioDaPrevia({ haConfigurado }: { haConfigurado: boolean }) {
     setAviso('')
     setErro('')
     if (!acesso.data?.autorizado) {
+      if (MIDIA_HOSPEDADA_HML) { setErro('Não foi possível confirmar a permissão de envio.'); return }
       setMostrarAcesso(true)
       return
     }
@@ -147,9 +149,9 @@ function EnvioDaPrevia({ haConfigurado }: { haConfigurado: boolean }) {
       ])
       if (!controle.signal.aborted) {
         cliente.setQueryData(CHAVE_DA_VSL_ADMIN, { autorizado: true, midia })
-        cliente.setQueryData(CHAVE_DA_VSL_PUBLICA, enderecoDaMidia(midia.revisao))
+        if (!MIDIA_HOSPEDADA_HML) cliente.setQueryData(CHAVE_DA_VSL_PUBLICA, enderecoDaMidia(midia.revisao))
         finalizarRascunho()
-        setAviso('Vídeo salvo. Ele já aparece na página da mentoria desta prévia.')
+        setAviso('Vídeo salvo. Confira como ele aparece na página da mentoria.')
       }
     } catch (e) {
       if (controle.signal.aborted) return
@@ -261,7 +263,7 @@ function EnvioDaPrevia({ haConfigurado }: { haConfigurado: boolean }) {
       )}
       {!erro && acesso.isError ? (
         <div className={classeDoErro}>
-          <p role="alert">Não foi possível consultar o envio nesta prévia.</p>
+          <p role="alert">Não foi possível consultar o envio do vídeo.</p>
           <Button variante="texto" className="mt-1" onClick={() => void acesso.refetch()}>
             Tentar novamente
           </Button>
@@ -428,7 +430,7 @@ export function VideoDaVsl({ config }: { config: Configuracoes }) {
       <p className="mt-1 max-w-prose text-sm text-texto-2">
         É o primeiro vídeo da página de vendas da mentoria. Os vídeos do questionário não mudam.
       </p>
-      {PREVIA_LOCAL_DA_MENTORIA ? (
+      {PREVIA_LOCAL_DA_MENTORIA || MIDIA_HOSPEDADA_HML ? (
         <EnvioDaPrevia haConfigurado={!!config.video_apresentacao_url} />
       ) : (
         <div className="mt-5">

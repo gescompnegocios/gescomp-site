@@ -17,7 +17,7 @@ const supabaseConfigurado = Boolean(
 
 /** A simulação está ligada nesta compilação? A tela mostra um aviso quando estiver. */
 export const PAINEL_SIMULADO: boolean =
-  (import.meta.env.VITE_PAINEL_SIMULADO === 'true' ||
+  import.meta.env.DEV && (import.meta.env.VITE_PAINEL_SIMULADO === 'true' ||
     import.meta.env.VITE_AUTH_SIMULADA === 'true') &&
   !supabaseConfigurado
 

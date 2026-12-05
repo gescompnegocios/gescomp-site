@@ -23,7 +23,7 @@ import { ALUNOS_SIMULADOS, obterApiAlunos } from './cliente'
 import type { Aluno } from './tipos'
 import { PainelDeMateriais } from '../materiais/PainelDeMateriais'
 // Só na demonstração: fora dela o código de teste nem entra no pacote publicado.
-const ReembolsosDeTeste = ALUNOS_SIMULADOS
+const ReembolsosDeTeste = import.meta.env.DEV && ALUNOS_SIMULADOS
   ? lazy(() => import('./ReembolsosDeTeste').then((m) => ({ default: m.ReembolsosDeTeste })))
   : null
 

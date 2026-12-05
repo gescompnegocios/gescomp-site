@@ -63,7 +63,8 @@ begin
   for r in select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
              and p.proname not in ('agendar_encontro','agendar_encontro_admin','remarcar_encontro_admin',
-               'horarios_livres','resumo_painel','config_publica','is_admin','aluno_ativo','gerar_codigo_lead') loop
+               'horarios_livres','resumo_painel','config_publica','is_admin','aluno_ativo','gerar_codigo_lead',
+               'cancelar_encontro_aluno') loop
     raise exception 'Usuário logado executa função fora da lista permitida: %', r.proname;
   end loop;
 

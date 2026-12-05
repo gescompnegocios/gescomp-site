@@ -1,6 +1,36 @@
 import { useQuery } from '@tanstack/react-query'
 import { PREVIA_LOCAL_DA_MENTORIA } from '@/config/ambiente'
-import type { TipoDoVideoDaVsl } from '@/lib/midia-vsl'
+import { conferirArquivoDaVsl, type TipoDoVideoDaVsl } from '@/lib/midia-vsl'
+import { obterSupabase } from '@/lib/supabase'
+
+const BUCKET_HML = 'vsl-homologacao'
+export const MIDIA_HOSPEDADA_HML =
+  (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/[/]+$/, '') ===
+  'https://qoyvypeyqspdlkfermmd.supabase.co'
+
+async function midiaHospedada(): Promise<MidiaSalva | null> {
+  const bucket = obterSupabase().storage.from(BUCKET_HML)
+  const { data, error } = await bucket.list('principal', {
+    limit: 1, sortBy: { column: 'created_at', order: 'desc' },
+  })
+  if (error) throw error
+  const salvo = data?.[0]
+  if (!salvo) return null
+  return assinarMidiaHospedada(salvo.name, Number(salvo.metadata?.size ?? 0))
+}
+
+async function assinarMidiaHospedada(nome: string, tamanho: number): Promise<MidiaSalva> {
+  const { data, error } = await obterSupabase().storage.from(BUCKET_HML)
+    .createSignedUrl('principal/' + nome, 900)
+  if (error || !data?.signedUrl) throw error ?? new Error('O vídeo não pôde ser aberto.')
+  return {
+    nome: null,
+    tipo: nome.endsWith('.mp4') ? 'video/mp4' : 'video/webm',
+    tamanho,
+    revisao: null,
+    urlAdmin: data.signedUrl,
+  }
+}
 
 const API = '/compra/painel/api/vsl'
 const CAMINHO_DO_VIDEO = '/compra/midia'
@@ -12,6 +42,7 @@ export type MidiaSalva = {
   tamanho: number
   nome: string | null
   revisao: string | null
+  urlAdmin?: string
 }
 export type AcessoDaMidia = { autorizado: boolean; midia: MidiaSalva | null }
 
@@ -56,6 +87,11 @@ export function useAcessoDaMidia() {
   return useQuery({
     queryKey: CHAVE_DA_VSL_ADMIN,
     queryFn: async ({ signal }): Promise<AcessoDaMidia> => {
+      if (MIDIA_HOSPEDADA_HML) {
+        const { data: { user }, error } = await obterSupabase().auth.getUser()
+        if (error || !user) throw new Error('Entre novamente para acessar o vídeo.')
+        return { autorizado: true, midia: await midiaHospedada() }
+      }
       const resposta = await requisitar(API, { signal })
       if (resposta.status === 401) return { autorizado: false, midia: null }
       return { autorizado: true, midia: await respostaDaMidia(resposta) }
@@ -67,7 +103,7 @@ export function useAcessoDaMidia() {
 export function useMidiaDaVslPublica() {
   return useQuery({
     queryKey: CHAVE_DA_VSL_PUBLICA,
-    enabled: PREVIA_LOCAL_DA_MENTORIA,
+    enabled: PREVIA_LOCAL_DA_MENTORIA || MIDIA_HOSPEDADA_HML,
     queryFn: async ({ signal }): Promise<string | null> => {
       const resposta = await requisitar('/compra/video', { signal })
       if (!resposta.ok) throw new Error('Não foi possível carregar o vídeo.')
@@ -87,6 +123,18 @@ export async function autorizarEnvioDaPrevia(
 }
 
 export async function enviarMidiaDaVsl(arquivo: File, signal: AbortSignal): Promise<MidiaSalva> {
+  if (MIDIA_HOSPEDADA_HML) {
+    const validacao = await conferirArquivoDaVsl(arquivo)
+    if (!validacao.valido) throw new ErroDaMidiaDaPrevia('Selecione um vídeo MP4 ou WebM válido.', 400)
+    signal.throwIfAborted()
+    const tipo = validacao.tipo
+    const nome = crypto.randomUUID() + (tipo === 'video/mp4' ? '.mp4' : '.webm')
+    const { error } = await obterSupabase().storage.from(BUCKET_HML).upload('principal/' + nome, arquivo, {
+      contentType: tipo, upsert: false, cacheControl: '0',
+    })
+    if (error) throw error
+    return assinarMidiaHospedada(nome, arquivo.size)
+  }
   const corpo = new FormData()
   corpo.append('video', arquivo)
   const midia = await respostaDaMidia(

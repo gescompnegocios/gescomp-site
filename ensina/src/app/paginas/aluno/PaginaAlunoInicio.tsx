@@ -27,6 +27,7 @@ import {
 } from '@/lib/ics'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
 import { useFormatosPublicos } from '@/features/catalogo/hooks'
+import { CancelarEncontro } from '@/features/aluno/CancelarEncontro'
 import { saldoDeEncontros } from '@/features/aluno/saldo'
 import { CHAVE_DOS_ALUNOS_SIMULADOS } from '@/features/painel/alunos/chave-simulada'
 
@@ -120,7 +121,7 @@ const botaoNoCartao = classesDoBotao(
   'border-agua/65! px-4! text-sm! text-white! hover:bg-petroleo!',
 )
 // Só na demonstração: fora dela o código de teste nem entra no pacote publicado.
-const MinhasComprasDeTeste = AUTH_SIMULADA
+const MinhasComprasDeTeste = import.meta.env.DEV && AUTH_SIMULADA
   ? lazy(() =>
       import('@/features/aluno/MinhasComprasDeTeste').then((m) => ({
         default: m.MinhasComprasDeTeste,
@@ -452,6 +453,9 @@ export function PaginaAlunoInicio() {
                   >
                     Preciso remarcar
                   </BotaoWhatsAppDaGabriela>
+                  {!AUTH_SIMULADA && import.meta.env.VITE_EXCLUSAO_CONTA === "true" && agora < inicio && (
+                    <CancelarEncontro id={agendado.id} inicio={agendado.inicio} className="border-agua/65! px-4! text-sm! text-white! hover:bg-petroleo!" aoCancelar={() => setTentativa((n) => n + 1)} />
+                  )}
                 </div>
                 {!calendario && (
                   <p className="mt-3 text-sm text-agua">
@@ -525,6 +529,9 @@ export function PaginaAlunoInicio() {
                                 {formatarDataHora(e.inicio)}
                               </time>
                               <Badge tom={selo.tom}>{selo.rotulo}</Badge>
+                              {!AUTH_SIMULADA && import.meta.env.VITE_EXCLUSAO_CONTA === "true" && e.id !== agendado?.id && e.status === "agendado" && Date.parse(e.inicio) > agora && (
+                                <CancelarEncontro id={e.id} inicio={e.inicio} aoCancelar={() => setTentativa((n) => n + 1)} />
+                              )}
                             </li>
                           )
                         })}

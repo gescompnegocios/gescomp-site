@@ -21,6 +21,6 @@ export function conferirArquivoDaVsl(arquivo: Pick<File, 'name' | 'size' | 'type
     return { valido: false, erro: 'Escolha um arquivo MP4 ou WebM.' }
   if (arquivo.size <= 0) return { valido: false, erro: 'O arquivo está vazio.' }
   if (arquivo.size > LIMITE_VIDEO_VSL)
-    return { valido: false, erro: 'O vídeo ultrapassa o limite de 12 MB desta prévia.' }
+    return { valido: false, erro: 'O vídeo ultrapassa o limite de 12 MB.' }
   return { valido: true, tipo }
 }

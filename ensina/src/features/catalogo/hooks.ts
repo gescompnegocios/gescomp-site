@@ -15,7 +15,7 @@ async function clienteDoCatalogo(): Promise<SupabaseClient<Database>> {
   return obterSupabase()
 }
 
-export function useFormatosPublicos() {
+export function useFormatosPublicos(usarFormatosDeExemplo = true) {
   const { data } = useQuery({
     queryKey: CHAVE_FORMATOS_PUBLICOS,
     enabled: catalogoConfigurado || checkoutLocal,
@@ -23,7 +23,7 @@ export function useFormatosPublicos() {
     queryFn: async ({ signal }) => {
       if (checkoutLocal) {
         const resposta = await fetch('/compra/catalogo', { signal })
-        if (!resposta.ok) throw new Error('Catálogo de teste indisponível.')
+        if (!resposta.ok) throw new Error('Não foi possível carregar os formatos.')
         return lerFormatosPublicos(await resposta.json())
       }
       const cliente = await clienteDoCatalogo()
@@ -36,7 +36,7 @@ export function useFormatosPublicos() {
       return lerFormatosPublicos(linhas)
     },
   })
-  return data ?? (checkoutLocal ? [] : FORMATOS)
+  return data ?? (!checkoutLocal && usarFormatosDeExemplo ? FORMATOS : [])
 }
 
 export function useTemasPublicos() {
