@@ -47,6 +47,7 @@ test('aviso da renúncia em português claro, com singular e plural', () => {
 test('a frase é exata (só espaços nas pontas são ignorados)', () => {
   assert.equal(TEXTO_DA_RENUNCIA, 'RENUNCIO AOS MEUS CRÉDITOS')
   assert.equal(fraseConfere(' RENUNCIO AOS MEUS CRÉDITOS '), true)
+  assert.equal(fraseConfere('RENUNCIO AOS MEUS CRÉDITOS'.normalize('NFD')), true)
   for (const errada of ['', 'renuncio aos meus créditos', 'RENUNCIO AOS MEUS CREDITOS', 'RENUNCIO']) assert.equal(fraseConfere(errada), false)
 })
 

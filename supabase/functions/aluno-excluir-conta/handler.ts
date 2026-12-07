@@ -63,7 +63,8 @@ export async function tratarExclusao(req: Request, deps: Deps): Promise<Response
       confirmacao === false || versao === false) return json(400, 'confirmacao')
     if (!await deps.podeTentar(aluno.id)) return json(429, 'limite')
     if (!await deps.confirmarSenha(aluno.id, aluno.email, corpo.senha)) return json(403, 'senha')
-    const estado = await deps.excluir(aluno.id, aluno.email, { modalidade, confirmacao, versao })
+    // NFC: o É digitado pode chegar decomposto (E + acento) e a comparação no banco é byte a byte
+    const estado = await deps.excluir(aluno.id, aluno.email, { modalidade, confirmacao: confirmacao?.normalize('NFC') ?? null, versao })
     if (estado === 'excluida' || estado === 'em_analise') return json(200, estado)
     return json(409, RECUSAS.has(estado) ? estado : 'acesso')
   } catch {

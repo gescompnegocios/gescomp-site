@@ -44,6 +44,8 @@ test('repassa a modalidade, a frase e a versão ao servidor, sem aceitar outros 
   const r = await chama({ ...dados, modalidade: 'renuncia', confirmacao: 'RENUNCIO AOS MEUS CRÉDITOS', versao: 'renuncia-v1' }, { excluir })
   assert.equal(r.status, 200)
   assert.deepEqual(recebido, { modalidade: 'renuncia', confirmacao: 'RENUNCIO AOS MEUS CRÉDITOS', versao: 'renuncia-v1' })
+  await chama({ ...dados, modalidade: 'renuncia', confirmacao: 'RENUNCIO AOS MEUS CRÉDITOS'.normalize('NFD'), versao: 'renuncia-v1' }, { excluir })
+  assert.equal((recebido as { confirmacao: string }).confirmacao, 'RENUNCIO AOS MEUS CRÉDITOS', 'chega ao banco em NFC')
   await chama(dados, { excluir })
   assert.deepEqual(recebido, { modalidade: null, confirmacao: null, versao: null })
   for (const ruim of [{ modalidade: 'outra' }, { modalidade: 7 }, { confirmacao: 1 }, { confirmacao: 'x'.repeat(101) },

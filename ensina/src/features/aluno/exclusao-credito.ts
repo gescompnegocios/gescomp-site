@@ -70,7 +70,7 @@ export const exigeFrase = (s: SituacaoDaExclusao, escolha: ModalidadeDaExclusao)
 export const avisoDaRenuncia = (n: number) =>
   `Você perde ${creditosPorExtenso(n)}, sem reembolso. Essa ação não pode ser desfeita.`
 
-export const fraseConfere = (digitado: string) => digitado.trim() === TEXTO_DA_RENUNCIA
+export const fraseConfere = (digitado: string) => digitado.normalize('NFC').trim() === TEXTO_DA_RENUNCIA
 
 /** Corpo enviado à Edge. A frase e a versão só vão quando há renúncia; o servidor confere tudo de novo. */
 export function corpoDoPedido(
@@ -82,7 +82,7 @@ export function corpoDoPedido(
     confirmar: true,
     senha,
     modalidade: credito.escolha,
-    ...(credito.renuncia ? { confirmacao: credito.frase.trim(), versao: VERSAO_DA_RENUNCIA } : {}),
+    ...(credito.renuncia ? { confirmacao: credito.frase.normalize('NFC').trim(), versao: VERSAO_DA_RENUNCIA } : {}),
   }
 }
 
