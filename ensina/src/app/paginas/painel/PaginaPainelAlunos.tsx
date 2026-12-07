@@ -1,4 +1,5 @@
 import { PedidosDeExclusao } from '@/features/painel/alunos/PedidosDeExclusao'
+import { AlunosInativos } from '@/features/painel/alunos/AlunosInativos'
 import { lazy, Suspense } from 'react'
 import { ALUNOS_SIMULADOS } from '@/features/painel/alunos/cliente'
 import { PainelDeAlunos } from '@/features/painel/alunos/PainelDeAlunos'
@@ -17,6 +18,7 @@ export function PaginaPainelAlunos() {
     <>
       <PainelDeAlunos />
       {import.meta.env.VITE_EXCLUSAO_CONTA === "true" && !ALUNOS_SIMULADOS && <PedidosDeExclusao />}
+      {import.meta.env.VITE_EXCLUSAO_CONTA === "true" && !ALUNOS_SIMULADOS && <AlunosInativos />}
       {ReembolsosDeTeste && (
         <Suspense fallback={null}>
           <ReembolsosDeTeste />

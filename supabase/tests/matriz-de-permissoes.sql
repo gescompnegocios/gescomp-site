@@ -65,7 +65,7 @@ begin
              and p.proname not in ('agendar_encontro','agendar_encontro_admin','remarcar_encontro_admin',
                'horarios_livres','resumo_painel','config_publica','is_admin','aluno_ativo','gerar_codigo_lead',
                'cancelar_encontro_aluno','excluir_lead','registrar_acao_admin','responder_pedido_titular',
-               'concluir_exclusao_aluno') loop
+               'concluir_exclusao_aluno','alunos_inativos','excluir_aluno_inativo','apagar_minha_data_nascimento') loop
     raise exception 'Usuário logado executa função fora da lista permitida: %', r.proname;
   end loop;
 
@@ -207,6 +207,10 @@ from (values
   ($$select 1 from public.exclusoes_conta_pendentes$$, 'ok'),
   ($$select public.concluir_exclusao_aluno('00000000-0000-4000-8000-000000000303', 'anonimizar')$$, 'ok'),
   ($$select public.concluir_exclusao_aluno('00000000-0000-4000-8000-000000000303', 'excluir')$$, 'ok'),
+  -- Alunos inativos há mais de 90 dias (T-069): só o admin lista e exclui; o núcleo da lista não é chamável pela API
+  ($$select count(*) from public.alunos_inativos()$$, 'ok'),
+  ($$select public.excluir_aluno_inativo('00000000-0000-4000-8000-000000000303')$$, 'ok'),
+  ($$select count(*) from public.alunos_inativos_interno(null)$$, 'nada'),
   ($$insert into public.exclusoes_conta_pendentes (aluno_id) values ('00000000-0000-4000-8000-000000000302')$$, 'nada'),
   ($$update public.exclusoes_conta_pendentes set concluida_em = now()$$, 'nada'),
   ($$delete from public.exclusoes_conta_pendentes$$, 'nada'),

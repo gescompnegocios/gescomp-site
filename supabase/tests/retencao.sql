@@ -50,12 +50,15 @@ create function pg_temp.contagens() returns text language sql as $$
     || (select count(*) from public.emails_log where assunto is not null) $$;
 
 do $$ declare antes text := pg_temp.contagens(); r jsonb; begin
-  -- 1. Tudo NULL (padrão): nada acontece.
-  if exists (select 1 from public.configuracoes where retencao_tentativas_dias is not null or retencao_emails_log_dias is not null
-      or retencao_leads_nao_convertidos_dias is not null or retencao_ip_hash_dias is not null) then
-    raise exception 'prazos deveriam nascer NULL'; end if;
+  -- 1. Desde a T-069 os prazos nascem ligados (ver retencao-padrao.sql). Aqui eles são desligados (NULL) para
+  --    testar cada categoria sozinha; com tudo NULL, nada acontece.
+  if (select (retencao_tentativas_dias, retencao_emails_log_dias, retencao_leads_nao_convertidos_dias, retencao_ip_hash_dias,
+              retencao_pedidos_titular_dias) from public.configuracoes) is distinct from row(30, 365, 365, 365, 1825) then
+    raise exception 'prazos padrão errados'; end if;
+  update public.configuracoes set retencao_tentativas_dias = null, retencao_emails_log_dias = null,
+    retencao_leads_nao_convertidos_dias = null, retencao_ip_hash_dias = null, retencao_pedidos_titular_dias = null;
   r := public.limpar_dados_vencidos();
-  if r <> '{"emails_log":0,"ip_hash":0,"leads_excluidos":0,"leads_recusados":0,"cadastro_tentativas":0}'::jsonb then
+  if r <> '{"emails_log":0,"ip_hash":0,"leads_excluidos":0,"leads_recusados":0,"cadastro_tentativas":0,"pedidos_titular":0}'::jsonb then
     raise exception 'desligada devolveu %', r; end if;
   if pg_temp.contagens() <> antes then raise exception 'desligada alterou dados: % -> %', antes, pg_temp.contagens(); end if;
 
