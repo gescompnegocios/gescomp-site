@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/Select'
 import { SkeletonTexto } from '@/components/ui/Skeleton'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
 import { formatarData } from '@/lib/datas'
+import { FAIXAS_ETARIAS, ROTULO_DA_FAIXA, idadeEmAnos, resumoPorFaixa } from '@/lib/idade'
 import { TEMAS } from '@/config/funil'
 import { rotuloDaOpcao } from '../interessados/ficha'
 import { ALUNOS_SIMULADOS, obterApiAlunos } from './cliente'
@@ -18,6 +19,10 @@ import { filtrarAlunos } from './operacoes'
 import type { Aluno } from './tipos'
 
 const proximo = (valor: string | null) => (valor && formatarData(valor)) || '—'
+const idadeDe = (a: Aluno) => {
+  const idade = idadeEmAnos(a.data_nascimento)
+  return idade === null ? null : `${idade} anos`
+}
 
 export function PainelDeAlunos() {
   useTituloDaPagina('Alunos')
@@ -42,6 +47,7 @@ export function PainelDeAlunos() {
   useEffect(() => {
     void carregar()
   }, [carregar])
+  const faixas = useMemo(() => resumoPorFaixa((alunos ?? []).map((a) => a.data_nascimento)), [alunos])
   const filtrados = useMemo(
     () => filtrarAlunos(alunos ?? [], busca, status),
     [alunos, busca, status],
@@ -90,6 +96,22 @@ export function PainelDeAlunos() {
           <strong>Modo de demonstração:</strong> fichas fictícias em memória; nada é lido ou gravado
           no banco.
         </p>
+      )}
+      {!!alunos?.length && (
+        <section aria-labelledby="faixa-etaria" className="mt-6 rounded-card border border-linha bg-superficie p-4">
+          <h2 id="faixa-etaria" className="text-h3">Faixa etária dos alunos</h2>
+          <p className="mt-1 text-sm text-texto-2">
+            Estatística interna, a partir da data de nascimento informada (opcional) no cadastro.
+          </p>
+          <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+            {FAIXAS_ETARIAS.map((f) => (
+              <div key={f}>
+                <dt className="text-texto-2">{ROTULO_DA_FAIXA[f]}</dt>
+                <dd className="text-lg font-semibold tabular-nums">{faixas[f]}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       )}
       <div className="mt-6 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)]">
         <Input
@@ -165,6 +187,7 @@ export function PainelDeAlunos() {
                       <div className="min-w-0">
                         <p className="font-semibold break-words text-petroleo-escuro">{a.nome}</p>
                         <p className="mt-0.5 text-sm break-all text-texto-2">{a.email}</p>
+                        {idadeDe(a) && <p className="text-sm text-texto-2">{idadeDe(a)}</p>}
                       </div>
                       <ChevronRight
                         className="mt-0.5 size-5 shrink-0 text-petroleo"
@@ -231,6 +254,7 @@ export function PainelDeAlunos() {
                           <span className="min-w-0 break-words">{a.nome}</span>
                         </Link>
                         <span className="mt-1 block text-sm break-all text-texto-2">{a.email}</span>
+                        {idadeDe(a) && <span className="block text-sm text-texto-2">{idadeDe(a)}</span>}
                       </td>
                       <td className="px-3 py-3 break-words">
                         {rotuloDaOpcao(TEMAS, a.tema) ?? '—'}

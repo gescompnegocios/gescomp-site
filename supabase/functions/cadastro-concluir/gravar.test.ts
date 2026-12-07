@@ -8,7 +8,7 @@ const dados: DadosCadastro = {
   token: 'a'.repeat(43), nome: 'Pessoa Fictícia', whatsapp: '5579900000001', email: 'p@example.test',
   senha: 'senha-de-teste-123', aceite_regras: true, aceite_privacidade: true,
   declaracao_maioridade: true,
-  cpf: '', data_nascimento: '', situacao: '', instituicao: '', crc: '', expectativa: '',
+  data_nascimento: '', situacao: '', instituicao: '', crc: '', expectativa: '',
 }
 const ID = '00000000-0000-4000-8000-000000000001'
 

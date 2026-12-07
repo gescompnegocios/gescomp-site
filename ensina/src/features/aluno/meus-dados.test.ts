@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  formatarCpf,
   formatarNascimento,
   jsonDosMeusDados,
   MENSAGEM_DA_EXPORTACAO_FALHOU,
@@ -16,6 +15,7 @@ const EU = 'aluno-eu'
 const OUTRA = 'aluno-outra'
 const tabelas: Record<string, Record<string, unknown>[]> = {
   alunos: [
+    // cpf fica aqui só para provar que o arquivo não o leva mesmo se alguma linha o trouxesse (T-069)
     { id: EU, nome: 'Eu Mesmo', cpf: '12345678901', data_nascimento: '1990-03-05' },
     { id: OUTRA, nome: 'Outra Pessoa', cpf: '99999999999', data_nascimento: '1985-01-01' },
   ],
@@ -68,7 +68,8 @@ describe('reunirMeusDados', () => {
     const { cliente } = clienteFalso()
     const dados = await reunirMeusDados(cliente, EU, new Date('2026-12-07T15:00:00Z'))
     assert.equal(dados.perfil.nome, 'Eu Mesmo')
-    assert.equal(dados.perfil.cpf, '12345678901')
+    assert.equal('cpf' in dados.perfil, false)
+    assert.equal(dados.perfil.data_nascimento, '1990-03-05')
     assert.deepEqual(dados.contratacoes.map((c) => c.id), ['c-eu'])
     assert.deepEqual(dados.encontros.map((e) => e.id), ['e-eu'])
     assert.deepEqual(dados.materiais.map((m) => m.id), ['m-eu'])
@@ -126,9 +127,7 @@ describe('formatos', () => {
     assert.equal(nomeDoArquivoDeDados(new Date('2026-12-07T15:00:00Z')), 'meus-dados-gescomp-2026-12-07.json')
     assert.equal(nomeDoArquivoDeDados(new Date('2026-12-08T01:30:00Z')), 'meus-dados-gescomp-2026-12-07.json')
   })
-  it('CPF e nascimento em leitura', () => {
-    assert.equal(formatarCpf('12345678901'), '123.456.789-01')
-    assert.equal(formatarCpf('abc'), 'abc')
+  it('nascimento em leitura', () => {
     assert.equal(formatarNascimento('1990-03-05'), '05/03/1990')
     assert.equal(formatarNascimento('lixo'), '')
   })

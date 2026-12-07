@@ -21,6 +21,8 @@ async function carregar(): Promise<ApiAlunos> {
   if (!configurado)
     return {
       listar: semConfig,
+      listarInativos: semConfig,
+      excluirInativo: semConfig,
       buscar: semConfig,
       atualizar: semConfig,
       salvarNota: semConfig,

@@ -34,7 +34,7 @@ it('recusa dados inválidos e não aceita só o aceite de um dos documentos', ()
 it('preserva informações opcionais do aluno e recusa textos excessivos', () => {
   const r = validarDados({
     ...valido,
-    cpf: '12345678900',
+    cpf: '12345678900', // T-069: o CPF não é mais coletado; se vier, é descartado
     data_nascimento: '2000-01-01',
     situacao: 'estudante',
     instituicao: 'Faculdade',
@@ -42,7 +42,11 @@ it('preserva informações opcionais do aluno e recusa textos excessivos', () =>
     expectativa: 'Aprender',
   })
   assert.equal(r.ok, true)
-  if (r.ok) assert.equal(r.dados.expectativa, 'Aprender')
+  if (r.ok) {
+    assert.equal(r.dados.expectativa, 'Aprender')
+    assert.equal('cpf' in r.dados, false)
+    assert.equal(JSON.stringify(r.dados).includes('12345678900'), false)
+  }
   assert.equal(validarDados({ ...valido, expectativa: 'a'.repeat(2001) }).ok, false)
 })
 it('rejeita data inexistente sem lançar exceção', () => {

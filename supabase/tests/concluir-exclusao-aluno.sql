@@ -34,13 +34,13 @@ insert into public.leads (id, codigo, nome, whatsapp, email, cidade, uf, dificul
  ('00000000-0000-4000-8000-000000000b02','GE-A002','Xavier Souza','5511990000a02','xavier@example.test','Aracaju','SE','dificuldade X','obs X','iphashx','{"a":"1"}'),
  ('00000000-0000-4000-8000-000000000b03','GE-A003','Yara Lima','5511990000a03','yara@example.test','Maceió','AL','dificuldade Y','obs Y','iphashy','{"a":"2"}'),
  ('00000000-0000-4000-8000-000000000b04','GE-A004','Zeca Rocha','5511990000a04','zeca@example.test','Recife','PE','dificuldade Z','obs Z','iphashz','{"a":"3"}');
-insert into public.alunos (id, lead_id, nome, email, whatsapp, cpf, data_nascimento, cidade, uf, situacao, instituicao, crc, expectativa) values
- ('00000000-0000-4000-8000-000000000a02','00000000-0000-4000-8000-000000000b02','Xavier Souza','xavier@example.test','5511990000a02','11111111111','2000-01-01','Aracaju','SE','estudante','UFS','crc-x','quer X'),
- ('00000000-0000-4000-8000-000000000a03','00000000-0000-4000-8000-000000000b03','Yara Lima','yara@example.test','5511990000a03','22222222222','1999-02-02','Maceió','AL','atuando','UFAL','crc-y','quer Y'),
- ('00000000-0000-4000-8000-000000000a04','00000000-0000-4000-8000-000000000b04','Zeca Rocha','zeca@example.test','5511990000a04','33333333333','1998-03-03','Recife','PE','atuando','UFPE','crc-z','quer Z'),
- ('00000000-0000-4000-8000-000000000a05',null,'Sara Dias','sara@example.test','5511990000a05',null,null,null,null,null,null,null,null),
- ('00000000-0000-4000-8000-000000000a06',null,'Fabio Reis','fabio@example.test','5511990000a06',null,null,null,null,null,null,null,null),
- ('00000000-0000-4000-8000-000000000a07',null,'Eva Costa','eva@example.test','5511990000a07',null,null,null,null,null,null,null,null);
+insert into public.alunos (id, lead_id, nome, email, whatsapp, data_nascimento, cidade, uf, situacao, instituicao, crc, expectativa) values
+ ('00000000-0000-4000-8000-000000000a02','00000000-0000-4000-8000-000000000b02','Xavier Souza','xavier@example.test','5511990000a02','2000-01-01','Aracaju','SE','estudante','UFS','crc-x','quer X'),
+ ('00000000-0000-4000-8000-000000000a03','00000000-0000-4000-8000-000000000b03','Yara Lima','yara@example.test','5511990000a03','1999-02-02','Maceió','AL','atuando','UFAL','crc-y','quer Y'),
+ ('00000000-0000-4000-8000-000000000a04','00000000-0000-4000-8000-000000000b04','Zeca Rocha','zeca@example.test','5511990000a04','1998-03-03','Recife','PE','atuando','UFPE','crc-z','quer Z'),
+ ('00000000-0000-4000-8000-000000000a05',null,'Sara Dias','sara@example.test','5511990000a05',null,null,null,null,null,null,null),
+ ('00000000-0000-4000-8000-000000000a06',null,'Fabio Reis','fabio@example.test','5511990000a06',null,null,null,null,null,null,null),
+ ('00000000-0000-4000-8000-000000000a07',null,'Eva Costa','eva@example.test','5511990000a07',null,null,null,null,null,null,null);
 insert into public.alunos_notas (aluno_id, texto) values
  ('00000000-0000-4000-8000-000000000a03','nota privada de Yara'),('00000000-0000-4000-8000-000000000a04','nota privada de Zeca');
 insert into public.convites (id, lead_id, token_hash, encontros_total, valor, status, observacao, expira_em, aluno_id) values
@@ -151,7 +151,7 @@ declare y constant uuid := '00000000-0000-4000-8000-000000000a03';
 begin
   -- Ficha e perfil sem dado pessoal; acesso desativado.
   if exists (select 1 from public.alunos where id = y and (nome <> 'Aluno anonimizado' or email like '%yara%' or whatsapp like '%a03%'
-       or cpf is not null or data_nascimento is not null or cidade is not null or uf is not null or situacao is not null
+       or data_nascimento is not null or cidade is not null or uf is not null or situacao is not null
        or instituicao is not null or crc is not null or expectativa is not null or ativo)) then raise exception 'ficha de Y ainda com dado pessoal ou ativa'; end if;
   if exists (select 1 from public.perfis where id = y and (nome <> 'Aluno anonimizado' or email like '%yara%')) then raise exception 'perfil de Y'; end if;
   if exists (select 1 from public.alunos_notas where aluno_id = y) then raise exception 'nota de Y ficou'; end if;
@@ -207,7 +207,7 @@ end $$;
 do $$
 declare z constant uuid := '00000000-0000-4000-8000-000000000a04';
 begin
-  if exists (select 1 from public.alunos where id = z and (nome <> 'Zeca Rocha' or email <> 'zeca@example.test' or cpf <> '33333333333'
+  if exists (select 1 from public.alunos where id = z and (nome <> 'Zeca Rocha' or email <> 'zeca@example.test'
        or cidade <> 'Recife' or not ativo)) then raise exception 'ficha de Z alterada'; end if;
   if (select email from public.leads where id = '00000000-0000-4000-8000-000000000b04') <> 'zeca@example.test' then raise exception 'lead de Z'; end if;
   if (select observacao from public.contratacoes where id = '00000000-0000-4000-8000-000000000d04') <> 'obs contratação Zeca' then raise exception 'contratação de Z'; end if;

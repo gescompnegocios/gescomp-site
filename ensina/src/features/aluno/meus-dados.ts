@@ -24,7 +24,7 @@ export const AVISO_DO_ARQUIVO =
 
 const COLUNAS = {
   alunos:
-    'nome,email,whatsapp,cpf,data_nascimento,cidade,uf,situacao,instituicao,crc,expectativa,ativo,aceite_privacidade_em,aceite_regras_em,criado_em',
+    'nome,email,whatsapp,data_nascimento,cidade,uf,situacao,instituicao,crc,expectativa,ativo,aceite_privacidade_em,aceite_regras_em,criado_em',
   contratacoes:
     'id,tema_slug,tema_outro,encontros_total,valor,forma_pagamento,pago_em,observacao,status,prazo_agendamento,concluida_em,criado_em',
   encontros: 'id,contratacao_id,numero,inicio,fim,status,link_reuniao,remarcacoes,criado_em',
@@ -93,12 +93,6 @@ export const jsonDosMeusDados = (dados: DadosExportados): string => JSON.stringi
 export function nomeDoArquivoDeDados(agora: Date = new Date()): string {
   const [d, m, a] = formatarData(agora).split('/')
   return `meus-dados-gescomp-${a}-${m}-${d}.json`
-}
-
-/** CPF 000.000.000-00 só se tiver 11 dígitos; senão devolve como está. */
-export function formatarCpf(cpf: string): string {
-  const n = cpf.replace(/\D/g, '')
-  return n.length === 11 ? n.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : cpf
 }
 
 /** Data de nascimento (aaaa-mm-dd do banco) em dd/mm/aaaa, sem passar por fuso. */

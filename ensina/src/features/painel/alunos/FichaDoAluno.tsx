@@ -17,6 +17,7 @@ import { useAvisos } from '@/components/ui/toast-contexto'
 import { OPCOES_POR_CAMPO, type CampoDeEscolha, TEMAS } from '@/config/funil'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
 import { formatarData, formatarDataHora } from '@/lib/datas'
+import { idadeEmAnos } from '@/lib/idade'
 import { seloDaContratacao, seloDoEncontro, rotuloDaFormaDePagamento } from '@/lib/rotulos'
 import { rotuloDaOpcao } from '../interessados/ficha'
 import { ALUNOS_SIMULADOS, obterApiAlunos } from './cliente'
@@ -159,6 +160,7 @@ function Ficha({ id }: { id: string }) {
             </a>{' '}
             · <span className="break-all">{aluno.email}</span> ·{' '}
             {aluno.ativo ? 'Acesso ativo' : 'Acesso desativado'}
+            {idadeEmAnos(aluno.data_nascimento) !== null && ` · ${idadeEmAnos(aluno.data_nascimento)} anos`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

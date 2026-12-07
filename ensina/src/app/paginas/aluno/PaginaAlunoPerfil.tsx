@@ -1,5 +1,10 @@
 import { BaixarMeusDados } from '@/features/aluno/BaixarMeusDados'
-import { formatarCpf, formatarNascimento } from '@/features/aluno/meus-dados'
+import { formatarNascimento } from '@/features/aluno/meus-dados'
+import {
+  apagarDataDeNascimento,
+  MENSAGEM_DE_NASCIMENTO_APAGADO,
+  TEXTO_FINALIDADE_NASCIMENTO,
+} from '@/features/aluno/data-nascimento'
 import { ExcluirConta } from '@/features/aluno/ExcluirConta'
 import { CamposMunicipio } from '@/components/ui/CamposMunicipio'
 import { estadoOficial, municipioOficial, validarMunicipio } from '@/lib/municipios'
@@ -18,8 +23,9 @@ export function PaginaAlunoPerfil() {
   useTituloDaPagina('Meus dados')
   const { usuario, perfil, recarregarPerfil } = useSessao()
   const [dados, setDados] = useState<Dados | null>(null)
-  const [somenteLeitura, setSomenteLeitura] = useState({ cpf: '', nascimento: '' })
+  const [somenteLeitura, setSomenteLeitura] = useState({ nascimento: '' })
   const [ocupado, setOcupado] = useState(false)
+  const [confirmandoNascimento, setConfirmandoNascimento] = useState(false)
   const [errosDeLocal, setErrosDeLocal] = useState<ReturnType<typeof validarMunicipio>>({})
   const [aviso, setAviso] = useState<{
     tipo: 'leitura' | 'gravacao' | 'sucesso'
@@ -36,18 +42,20 @@ export function PaginaAlunoPerfil() {
           (x) => x.email.toLowerCase() === usuario.email.toLowerCase(),
         )
         if (!a) throw new Error()
-        if (ativo)
+        if (ativo) {
           setDados({
             nome: a.nome,
             whatsapp: formatarWhatsApp(a.whatsapp),
             cidade: a.cidade ?? '',
             uf: a.uf ?? '',
           })
+          setSomenteLeitura({ nascimento: a.data_nascimento ? formatarNascimento(a.data_nascimento) : '' })
+        }
       } else {
         const { obterSupabase } = await import('@/lib/supabase')
         const { data, error } = await obterSupabase()
           .from('alunos')
-          .select('nome,whatsapp,cidade,uf,cpf,data_nascimento')
+          .select('nome,whatsapp,cidade,uf,data_nascimento')
           .eq('id', usuario.id)
           .single()
         if (error || !data) throw new Error()
@@ -59,7 +67,6 @@ export function PaginaAlunoPerfil() {
             uf: data.uf ?? '',
           })
           setSomenteLeitura({
-            cpf: data.cpf ? formatarCpf(String(data.cpf)) : '',
             nascimento: data.data_nascimento ? formatarNascimento(String(data.data_nascimento)) : '',
           })
         }
@@ -72,6 +79,32 @@ export function PaginaAlunoPerfil() {
       ativo = false
     }
   }, [usuario, tentativa])
+  async function apagarNascimento() {
+    if (!usuario || ocupado) return
+    setOcupado(true)
+    setAviso(null)
+    try {
+      if (AUTH_SIMULADA) {
+        const { obterAlunosSimulados, salvarAlunosSimulados } = await obterEstadoDoAlunoSimulado()
+        const alunos = obterAlunosSimulados()
+        const indice = alunos.findIndex((a) => a.email.toLowerCase() === usuario.email.toLowerCase())
+        if (indice >= 0) {
+          alunos[indice] = { ...alunos[indice]!, data_nascimento: null }
+          salvarAlunosSimulados(alunos)
+        }
+      } else {
+        const { obterSupabase } = await import('@/lib/supabase')
+        await apagarDataDeNascimento(obterSupabase())
+      }
+      setSomenteLeitura({ nascimento: '' })
+      setConfirmandoNascimento(false)
+      setAviso({ tipo: 'sucesso', texto: MENSAGEM_DE_NASCIMENTO_APAGADO })
+    } catch (erro) {
+      setAviso({ tipo: 'gravacao', texto: erro instanceof Error ? erro.message : 'Não foi possível apagar agora.' })
+    } finally {
+      setOcupado(false)
+    }
+  }
   async function salvar(e: FormEvent) {
     e.preventDefault()
     if (!usuario || !dados || ocupado) return
@@ -136,11 +169,28 @@ export function PaginaAlunoPerfil() {
           Conta
         </h2>
         <p className="mt-3 break-all">E-mail: {perfil?.email}</p>
-        {somenteLeitura.cpf && <p className="mt-1">CPF: {somenteLeitura.cpf}</p>}
-        {somenteLeitura.nascimento && <p className="mt-1">Data de nascimento: {somenteLeitura.nascimento}</p>}
-        <p className="mt-1 text-sm text-texto-2">
-          Para alterar o e-mail, o CPF ou a data de nascimento, fale com a GESCOMP.
-        </p>
+        {somenteLeitura.nascimento && (
+          <div className="mt-1">
+            <p>Data de nascimento: {somenteLeitura.nascimento}</p>
+            <p className="text-sm text-texto-2">{TEXTO_FINALIDADE_NASCIMENTO}</p>
+            {confirmandoNascimento ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Confirmar a exclusão da data de nascimento">
+                <span className="text-sm">Apagar a data de nascimento do seu cadastro?</span>
+                <Button variante="perigo" disabled={ocupado} onClick={() => void apagarNascimento()}>
+                  Sim, apagar
+                </Button>
+                <Button variante="contorno" disabled={ocupado} onClick={() => setConfirmandoNascimento(false)}>
+                  Cancelar
+                </Button>
+              </div>
+            ) : (
+              <Button variante="contorno" className="mt-2" disabled={ocupado} onClick={() => setConfirmandoNascimento(true)}>
+                Apagar data de nascimento
+              </Button>
+            )}
+          </div>
+        )}
+        <p className="mt-1 text-sm text-texto-2">Para alterar o e-mail, fale com a GESCOMP.</p>
         {aviso &&
           (aviso.tipo === 'sucesso' ? (
             <p

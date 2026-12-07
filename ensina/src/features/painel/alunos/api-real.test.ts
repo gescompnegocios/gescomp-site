@@ -123,3 +123,47 @@ test('exclusão recusada mostra o motivo em português; resposta de outro modo, 
   const negado = clienteRpc({ data: null, error: { message: 'Apenas o administrador', code: '42501' } })
   await assert.rejects(criarApiReal(negado.cliente).concluirExclusao('x', 'excluir'), /Sem permissão/)
 })
+
+test('lista os inativos pela função alunos_inativos e ignora linhas sem id ou nome', async () => {
+  const r = clienteRpc({
+    data: [
+      { aluno_id: 'a1', nome: 'Aluno Um', ultima_atividade: '2026-07-01T10:00:00Z', dias_sem_atividade: 159 },
+      { aluno_id: '', nome: 'Sem id', ultima_atividade: null, dias_sem_atividade: 100 },
+    ],
+    error: null,
+  })
+  const inativos = await criarApiReal(r.cliente).listarInativos()
+  assert.deepEqual(r.chamadas, [['alunos_inativos', {}]])
+  assert.deepEqual(inativos, [{ id: 'a1', nome: 'Aluno Um', ultima_atividade: '2026-07-01T10:00:00Z', dias_sem_atividade: 159 }])
+})
+
+test('exclui inativo pela função excluir_aluno_inativo, só com o id; recusas viram frase em português', async () => {
+  const ok = clienteRpc({ data: 'anonimizado', error: null })
+  assert.equal(await criarApiReal(ok.cliente).excluirInativo('a1'), 'anonimizado')
+  assert.deepEqual(ok.chamadas, [['excluir_aluno_inativo', { p_aluno: 'a1' }]])
+  const tenta = (data: unknown) => criarApiReal(clienteRpc({ data, error: null }).cliente).excluirInativo('x')
+  await assert.rejects(tenta('nao_inativo'), /voltou a ter acesso/)
+  await assert.rejects(tenta('creditos'), /encontros pagos/)
+  await assert.rejects(tenta('nao_encontrado'), /não existe mais/)
+  await assert.rejects(tenta('algo_novo'), /Tente novamente/)
+  const negado = clienteRpc({ data: null, error: { message: 'Apenas o administrador', code: '42501' } })
+  await assert.rejects(criarApiReal(negado.cliente).excluirInativo('x'), /Sem permissão/)
+})
+
+test('a lista de alunos pede a data de nascimento (para idade e faixa) e a planilha não leva CPF nem nascimento', async () => {
+  let campos = ''
+  const cliente = {
+    from: () => ({
+      select: (s: string) => {
+        campos = s
+        return { order: async () => ({ data: [{ id: 'a', nome: 'N', email: 'e@example.test', whatsapp: '1', data_nascimento: '1990-03-05', ativo: true }], error: null }) }
+      },
+    }),
+  } as unknown as ClienteAlunos
+  const [aluno] = await criarApiReal(cliente).listar()
+  assert.ok(campos.split(',').includes('data_nascimento'))
+  assert.ok(!/cpf/i.test(campos))
+  assert.equal(aluno?.data_nascimento, '1990-03-05')
+  const csv = gerarCsv([aluno!])
+  assert.doesNotMatch(csv, /cpf|1990|05\/03/i)
+})

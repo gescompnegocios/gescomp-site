@@ -21,7 +21,6 @@ export type Database = {
           ativo: boolean
           atualizado_em: string
           cidade: string | null
-          cpf: string | null
           crc: string | null
           criado_em: string
           data_nascimento: string | null
@@ -41,7 +40,6 @@ export type Database = {
           ativo?: boolean
           atualizado_em?: string
           cidade?: string | null
-          cpf?: string | null
           crc?: string | null
           criado_em?: string
           data_nascimento?: string | null
@@ -61,7 +59,6 @@ export type Database = {
           ativo?: boolean
           atualizado_em?: string
           cidade?: string | null
-          cpf?: string | null
           crc?: string | null
           criado_em?: string
           data_nascimento?: string | null

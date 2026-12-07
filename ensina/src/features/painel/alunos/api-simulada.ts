@@ -43,6 +43,16 @@ export function criarApiSimulada(opcoes: OpcoesDaApiAlunosSimulada = {}): ApiAlu
       await esperar()
       return ler()
     },
+    async listarInativos() {
+      // Demonstração: ninguém passa de 90 dias sem acesso nas fichas fictícias.
+      await esperar()
+      return []
+    },
+    async excluirInativo(id) {
+      await esperar()
+      achar(ler(), id)
+      return 'excluido'
+    },
     async buscar(id) {
       await esperar()
       return ler().find((a) => a.id === id) ?? null

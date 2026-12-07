@@ -37,6 +37,8 @@ export type Aluno = {
   whatsapp: string
   cidade: string | null
   uf: string | null
+  /** aaaa-mm-dd; opcional. Só serve para mostrar a idade e a faixa etária no painel (T-069). */
+  data_nascimento: string | null
   tema: string
   formato: string
   progresso: string
@@ -49,6 +51,13 @@ export type Aluno = {
   encontros: Encontro[]
   materiais: Material[]
   nota: string
+}
+/** Aluno sem acesso nem agendamento há mais de 90 dias, sem crédito livre e sem encontro marcado (`alunos_inativos`). */
+export type AlunoInativo = {
+  id: string
+  nome: string
+  ultima_atividade: string
+  dias_sem_atividade: number
 }
 export type DadosEditaveis = Pick<Aluno, 'nome' | 'email' | 'whatsapp' | 'cidade' | 'uf'>
 export type NovaContratacao = Pick<

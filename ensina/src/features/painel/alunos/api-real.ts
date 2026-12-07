@@ -1,7 +1,12 @@
-import { ErroApiAlunos, MOTIVOS_DA_EXCLUSAO_DE_ALUNO, type ApiAlunos } from './api.ts'
+import {
+  ErroApiAlunos,
+  MOTIVOS_DA_EXCLUSAO_DE_ALUNO,
+  MOTIVOS_DA_EXCLUSAO_DE_INATIVO,
+  type ApiAlunos,
+} from './api.ts'
 import { MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA } from '../interessados/api.ts'
 import { progressoDaContratacao } from './operacoes.ts'
-import type { Aluno, DadosEditaveis, NovaContratacao } from './tipos.ts'
+import type { Aluno, AlunoInativo, DadosEditaveis, NovaContratacao } from './tipos.ts'
 
 type Resposta = { data: unknown; error: { message: string; code?: string } | null }
 type Query = PromiseLike<Resposta> & {
@@ -89,6 +94,7 @@ function normalizar(l: Linha): Aluno | null {
     whatsapp,
     cidade: s(l.cidade),
     uf: s(l.uf),
+    data_nascimento: s(l.data_nascimento),
     tema,
     formato: primeiro
       ? `${primeiro.encontros_total} ${primeiro.encontros_total === 1 ? 'encontro' : 'encontros'}`
@@ -137,7 +143,7 @@ export function criarApiReal(cliente: ClienteAlunos): ApiAlunos {
       cliente
         .from('alunos')
         .select(
-          'id,nome,email,whatsapp,cidade,uf,ativo,criado_em,lead:leads(tema_slug,tema_outro,dificuldade,perfil,crc_situacao),contratacoes(id,tema_slug,tema_outro,encontros_total,valor,forma_pagamento,pago_em,status,criado_em,encontros(id,contratacao_id,numero,inicio,fim,status,link_reuniao),materiais(id,contratacao_id,encontro_id,titulo,arquivo_path,nome_arquivo,mime,tamanho_bytes,criado_em)),alunos_notas(texto)',
+          'id,nome,email,whatsapp,cidade,uf,data_nascimento,ativo,criado_em,lead:leads(tema_slug,tema_outro,dificuldade,perfil,crc_situacao),contratacoes(id,tema_slug,tema_outro,encontros_total,valor,forma_pagamento,pago_em,status,criado_em,encontros(id,contratacao_id,numero,inicio,fim,status,link_reuniao),materiais(id,contratacao_id,encontro_id,titulo,arquivo_path,nome_arquivo,mime,tamanho_bytes,criado_em)),alunos_notas(texto)',
         )
         .order('nome', { ascending: true }),
     )
@@ -147,6 +153,22 @@ export function criarApiReal(cliente: ClienteAlunos): ApiAlunos {
   }
   return {
     listar,
+    async listarInativos() {
+      const dados = await executar(() => cliente.rpc('alunos_inativos', {}))
+      return arr(dados).flatMap((l): AlunoInativo[] => {
+        const id = s(l.aluno_id),
+          nome = s(l.nome)
+        return id && nome
+          ? [{ id, nome, ultima_atividade: s(l.ultima_atividade) ?? '', dias_sem_atividade: Number(l.dias_sem_atividade) || 0 }]
+          : []
+      })
+    },
+    async excluirInativo(id) {
+      const resposta = await executar(() => cliente.rpc('excluir_aluno_inativo', { p_aluno: id }))
+      if (resposta === 'excluido' || resposta === 'anonimizado') return resposta
+      const motivo = typeof resposta === 'string' ? MOTIVOS_DA_EXCLUSAO_DE_INATIVO[resposta] : undefined
+      throw new ErroApiAlunos(motivo ?? 'Não foi possível concluir agora. Tente novamente.')
+    },
     async buscar(id) {
       return (await listar()).find((a) => a.id === id) ?? null
     },

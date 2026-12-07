@@ -12,6 +12,7 @@ import { useSessao } from '@/features/auth/sessao-contexto'
 import { BotaoWhatsAppDaGabriela } from '@/features/contato/BotaoWhatsAppDaGabriela'
 import { criarApiCadastro, type Convite } from '@/features/cadastro/api'
 import { validarCadastro } from '@/features/cadastro/validacao'
+import { TEXTO_FINALIDADE_NASCIMENTO } from '@/features/aluno/data-nascimento'
 import { comAvisoDeTextoLivre } from '@/config/aviso-texto-livre'
 import { DECLARACAO_MAIORIDADE } from '@/config/textos'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
@@ -49,7 +50,6 @@ const vazio = {
   aceiteRegras: false,
   aceitePrivacidade: false,
   declaracaoMaioridade: false,
-  cpf: '',
   data_nascimento: '',
   situacao: '',
   instituicao: '',
@@ -115,7 +115,6 @@ function CadastroComToken({ token }: { token: string }) {
         aceite_regras: dados.aceiteRegras,
         aceite_privacidade: dados.aceitePrivacidade,
         declaracao_maioridade: dados.declaracaoMaioridade,
-        cpf: dados.cpf,
         data_nascimento: dados.data_nascimento,
         situacao: dados.situacao,
         instituicao: dados.instituicao,
@@ -264,13 +263,8 @@ function CadastroComToken({ token }: { token: string }) {
           autoComplete="email"
         />
         <Input
-          rotulo="CPF (opcional)"
-          value={dados.cpf}
-          onChange={(e) => alterar('cpf', e.target.value)}
-          inputMode="numeric"
-        />
-        <Input
           rotulo="Data de nascimento (opcional)"
+          ajuda={TEXTO_FINALIDADE_NASCIMENTO}
           type="date"
           value={dados.data_nascimento}
           onChange={(e) => alterar('data_nascimento', e.target.value)}

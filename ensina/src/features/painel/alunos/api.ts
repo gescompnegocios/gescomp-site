@@ -1,6 +1,7 @@
-import type { Aluno, DadosEditaveis, NovaContratacao } from './tipos.ts'
+import type { Aluno, AlunoInativo, DadosEditaveis, NovaContratacao } from './tipos.ts'
 
 export type ModoDaExclusao = 'excluir' | 'anonimizar'
+export type ModoConcluidoDaExclusao = 'excluido' | 'anonimizado'
 
 /** Motivos de recusa de `concluir_exclusao_aluno` (o servidor devolve o código; a tela mostra a frase). */
 export const MOTIVOS_DA_EXCLUSAO_DE_ALUNO: Record<string, string> = {
@@ -15,8 +16,23 @@ export const MOTIVOS_DA_EXCLUSAO_DE_ALUNO: Record<string, string> = {
   nao_encontrado: 'Este pedido não existe mais. A lista foi atualizada.',
 }
 
+/** Motivos de recusa de `excluir_aluno_inativo` (T-069): os da exclusão comum mais "voltou a ter atividade". */
+export const MOTIVOS_DA_EXCLUSAO_DE_INATIVO: Record<string, string> = {
+  ...MOTIVOS_DA_EXCLUSAO_DE_ALUNO,
+  nao_inativo:
+    'Este aluno voltou a ter acesso, crédito ou encontro marcado e não pode mais ser excluído por aqui. A lista foi atualizada.',
+  nao_encontrado: 'Este aluno não existe mais. A lista foi atualizada.',
+}
+
 export interface ApiAlunos {
   listar(): Promise<Aluno[]>
+  /** Alunos inativos há mais de 90 dias (função `alunos_inativos`, só admin). */
+  listarInativos(): Promise<AlunoInativo[]>
+  /**
+   * Exclui os dados e a conta de um aluno inativo (função `excluir_aluno_inativo`, só admin): apaga tudo se não há
+   * histórico a guardar; senão anonimiza. Devolve o que foi feito; lança `ErroApiAlunos` se o servidor recusar.
+   */
+  excluirInativo(id: string): Promise<ModoConcluidoDaExclusao>
   buscar(id: string): Promise<Aluno | null>
   atualizar(id: string, dados: DadosEditaveis): Promise<void>
   salvarNota(id: string, texto: string): Promise<void>

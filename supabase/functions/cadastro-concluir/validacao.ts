@@ -17,7 +17,6 @@ export type DadosCadastro = {
   aceite_regras: true
   aceite_privacidade: true
   declaracao_maioridade: true
-  cpf: string
   data_nascimento: string
   situacao: string
   instituicao: string
@@ -56,7 +55,6 @@ export function validarDados(
     return { ok: false }
   if (v.declaracao_maioridade !== true) return { ok: false, erro: MSG_DECLARACAO_OBRIGATORIA }
   const opcionais = [
-    'cpf',
     'data_nascimento',
     'situacao',
     'instituicao',
@@ -67,14 +65,12 @@ export function validarDados(
     if (v[chave] !== undefined && typeof v[chave] !== 'string') return { ok: false }
   const texto = (chave: (typeof opcionais)[number]) =>
     typeof v[chave] === 'string' ? (v[chave] as string).trim() : ''
-  const cpf = texto('cpf').replace(/\D/g, ''),
-    data_nascimento = texto('data_nascimento'),
+  const data_nascimento = texto('data_nascimento'),
     situacao = texto('situacao'),
     instituicao = limparLinha(texto('instituicao')),
     crc = limparLinha(texto('crc')),
     expectativa = limparBloco(texto('expectativa'))
   if (
-    (cpf && cpf.length !== 11) ||
     (data_nascimento &&
       (!/^\d{4}-\d{2}-\d{2}$/.test(data_nascimento) ||
         !Number.isFinite(Date.parse(data_nascimento)) ||
@@ -99,7 +95,6 @@ export function validarDados(
       aceite_regras: true,
       aceite_privacidade: true,
       declaracao_maioridade: true,
-      cpf,
       data_nascimento,
       situacao,
       instituicao,

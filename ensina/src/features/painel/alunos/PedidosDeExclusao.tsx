@@ -17,7 +17,7 @@ const TEXTOS: Record<ModoDaExclusao, { titulo: string; explicacao: string; botao
   anonimizar: {
     titulo: 'Anonimizar',
     explicacao:
-      'Tira nome, e-mail, WhatsApp, CPF, nascimento e cidade, bloqueia o acesso e guarda só o histórico de pagamento e de encontros, sem dado pessoal.',
+      'Tira nome, e-mail, WhatsApp, nascimento e cidade, bloqueia o acesso e guarda só o histórico de pagamento e de encontros, sem dado pessoal.',
     botao: 'Anonimizar aluno',
     pronto: 'Aluno anonimizado.',
   },
