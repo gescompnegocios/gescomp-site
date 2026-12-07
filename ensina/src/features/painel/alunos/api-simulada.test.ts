@@ -24,3 +24,16 @@ describe('API simulada de alunos', () => {
     assert.equal(await api.buscar(aluno.id), null)
   })
 })
+
+describe('API simulada de alunos: concluir exclusão', () => {
+  it('é um no-op coerente: confere a ficha e não apaga nem altera nada', async () => {
+    const api = criarApiSimulada({ atrasoMs: 0 })
+    const antes = await api.listar()
+    const alvo = antes[0]
+    assert.ok(alvo)
+    await api.concluirExclusao(alvo.id, 'anonimizar')
+    await api.concluirExclusao(alvo.id, 'excluir')
+    assert.deepEqual(await api.listar(), antes)
+    await assert.rejects(api.concluirExclusao('nao-existe', 'excluir'), /não encontrado/)
+  })
+})

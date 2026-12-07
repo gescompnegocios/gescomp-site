@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { ErroApiAlunos } from './api.ts'
 import { criarApiReal, type ClienteAlunos } from './api-real.ts'
 import { gerarCsv } from './csv.ts'
 
@@ -88,4 +89,37 @@ test('lista e exporta o progresso da contratacao mais recente, sem somar outra c
   assert.equal(aluno.tema, 'Tema recente')
   assert.equal(aluno.progresso, '1 de 2')
   assert.match(gerarCsv([aluno]), /Tema recente;2 encontros;270;27\/11\/2026;1 de 2;ativo/)
+})
+
+function clienteRpc(r: { data: unknown; error: { message: string; code?: string } | null }) {
+  const chamadas: unknown[][] = []
+  const cliente = {
+    rpc: async (...args: unknown[]) => {
+      chamadas.push(args)
+      return r
+    },
+  } as unknown as ClienteAlunos
+  return { cliente, chamadas }
+}
+
+test('conclui a exclusão pela função concluir_exclusao_aluno, só com id e modo', async () => {
+  const exclui = clienteRpc({ data: 'excluido', error: null })
+  await criarApiReal(exclui.cliente).concluirExclusao('aluno-1', 'excluir')
+  assert.deepEqual(exclui.chamadas, [['concluir_exclusao_aluno', { p_pedido: 'aluno-1', p_modo: 'excluir' }]])
+  const anonimiza = clienteRpc({ data: 'anonimizado', error: null })
+  await criarApiReal(anonimiza.cliente).concluirExclusao('aluno-2', 'anonimizar')
+  assert.deepEqual(anonimiza.chamadas, [['concluir_exclusao_aluno', { p_pedido: 'aluno-2', p_modo: 'anonimizar' }]])
+})
+
+test('exclusão recusada mostra o motivo em português; resposta de outro modo, estranha ou sem permissão também falham', async () => {
+  const tenta = (data: unknown, modo: 'excluir' | 'anonimizar' = 'excluir') =>
+    criarApiReal(clienteRpc({ data, error: null }).cliente).concluirExclusao('x', modo)
+  await assert.rejects(tenta('creditos'), /encontros pagos/)
+  await assert.rejects(tenta('encontro_agendado'), /encontro marcado/)
+  await assert.rejects(tenta('tem_historico'), /Anonimizar/)
+  await assert.rejects(tenta('anonimizado'), ErroApiAlunos) // resposta do outro modo não conta como sucesso
+  await assert.rejects(tenta('algo_novo'), /Tente novamente/)
+  await assert.rejects(tenta(null), ErroApiAlunos)
+  const negado = clienteRpc({ data: null, error: { message: 'Apenas o administrador', code: '42501' } })
+  await assert.rejects(criarApiReal(negado.cliente).concluirExclusao('x', 'excluir'), /Sem permissão/)
 })

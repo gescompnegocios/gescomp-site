@@ -108,6 +108,11 @@ export function criarApiSimulada(opcoes: OpcoesDaApiAlunosSimulada = {}): ApiAlu
       achar(alunos, id)
       gravar(alunos.filter((a) => a.id !== id))
     },
+    async concluirExclusao(id) {
+      // Demonstração: confere que a ficha existe e não muda nada.
+      await esperar()
+      achar(ler(), id)
+    },
     async registrarExportacao() {
       // Demonstração: nada é gravado no servidor.
     },

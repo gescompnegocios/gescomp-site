@@ -1,4 +1,4 @@
-import { ErroApiAlunos, type ApiAlunos } from './api.ts'
+import { ErroApiAlunos, MOTIVOS_DA_EXCLUSAO_DE_ALUNO, type ApiAlunos } from './api.ts'
 import { MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA } from '../interessados/api.ts'
 import { progressoDaContratacao } from './operacoes.ts'
 import type { Aluno, DadosEditaveis, NovaContratacao } from './tipos.ts'
@@ -208,6 +208,14 @@ export function criarApiReal(cliente: ClienteAlunos): ApiAlunos {
     },
     async excluirLocal() {
       throw new ErroApiAlunos('Exclusão habilitada somente para fichas simuladas.')
+    },
+    async concluirExclusao(id, modo) {
+      const resposta = await executar(() =>
+        cliente.rpc('concluir_exclusao_aluno', { p_pedido: id, p_modo: modo }),
+      )
+      if (resposta === (modo === 'excluir' ? 'excluido' : 'anonimizado')) return
+      const motivo = typeof resposta === 'string' ? MOTIVOS_DA_EXCLUSAO_DE_ALUNO[resposta] : undefined
+      throw new ErroApiAlunos(motivo ?? 'Não foi possível concluir agora. Tente novamente.')
     },
     async registrarExportacao(quantidade) {
       // Qualquer falha (rede, permissão, servidor) vira a mesma frase: sem registro, não há exportação.

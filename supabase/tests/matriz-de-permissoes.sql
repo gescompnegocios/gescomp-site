@@ -64,7 +64,8 @@ begin
            where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
              and p.proname not in ('agendar_encontro','agendar_encontro_admin','remarcar_encontro_admin',
                'horarios_livres','resumo_painel','config_publica','is_admin','aluno_ativo','gerar_codigo_lead',
-               'cancelar_encontro_aluno','excluir_lead','registrar_acao_admin','responder_pedido_titular') loop
+               'cancelar_encontro_aluno','excluir_lead','registrar_acao_admin','responder_pedido_titular',
+               'concluir_exclusao_aluno') loop
     raise exception 'Usuário logado executa função fora da lista permitida: %', r.proname;
   end loop;
 
@@ -128,6 +129,9 @@ insert into public.consentimentos (titular_tipo, aluno_user_id, tipo, versao, te
  ('aluno','00000000-0000-4000-8000-000000000303','privacidade','v1',repeat('a',64),'aceito','cadastro');
 insert into public.registro_acoes_admin (ator, acao, detalhes) values
  ('00000000-0000-4000-8000-000000000301','exportar_csv_leads','{"linhas": 2}');
+
+-- Fila de exclusão de conta (T-043): B pediu; tem encontro marcado, então a conclusão (T-067) é recusada sem mudar nada.
+insert into public.exclusoes_conta_pendentes (aluno_id) values ('00000000-0000-4000-8000-000000000303');
 
 insert into public.pedidos_titular (id, nome, email, tipo) values
  ('00000000-0000-4000-8000-000000007301','Titular Ficticio','titular@example.test','exclusao');
@@ -199,6 +203,13 @@ from (values
   ($$update public.pedidos_titular set status = 'respondido'$$, 'nada'),
   ($$delete from public.pedidos_titular$$, 'nada'),
   ($$select public.titular_pedido_criar('Xx', 'x@example.test', 'outro')$$, 'nada'),
+  -- Fila de exclusão de conta (T-043) e conclusão pelo admin (T-067): só o admin lê a fila e conclui; ninguém escreve nela pela API
+  ($$select 1 from public.exclusoes_conta_pendentes$$, 'ok'),
+  ($$select public.concluir_exclusao_aluno('00000000-0000-4000-8000-000000000303', 'anonimizar')$$, 'ok'),
+  ($$select public.concluir_exclusao_aluno('00000000-0000-4000-8000-000000000303', 'excluir')$$, 'ok'),
+  ($$insert into public.exclusoes_conta_pendentes (aluno_id) values ('00000000-0000-4000-8000-000000000302')$$, 'nada'),
+  ($$update public.exclusoes_conta_pendentes set concluida_em = now()$$, 'nada'),
+  ($$delete from public.exclusoes_conta_pendentes$$, 'nada'),
   -- Retenção (T-055): rotina só do servidor; o núcleo da exclusão não é chamável pela API
   ($$select public.limpar_dados_vencidos()$$, 'nada'),
   ($$select public.excluir_lead_interno('00000000-0000-4000-8000-000000004301')$$, 'nada'),
