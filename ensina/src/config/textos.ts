@@ -42,6 +42,12 @@ export type DocumentoLegal = {
   secoes: readonly SecaoDeTexto[]
 }
 
+/**
+ * Declaração de maioridade (T-052): só maiores de 18 anos. O texto é gravado com o consentimento
+ * `maior_de_idade`; mudou o texto? Troque versão e sha256 em `supabase/functions/_shared/versoes-legais.ts`.
+ */
+export const DECLARACAO_MAIORIDADE = 'Declaro que tenho 18 anos ou mais.'
+
 /* ------------------------------------------------------------------------------------------ */
 /* Regras da mentoria                                                                          */
 /* ------------------------------------------------------------------------------------------ */

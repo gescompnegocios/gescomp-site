@@ -12,6 +12,7 @@ import { useSessao } from '@/features/auth/sessao-contexto'
 import { BotaoWhatsAppDaGabriela } from '@/features/contato/BotaoWhatsAppDaGabriela'
 import { criarApiCadastro, type Convite } from '@/features/cadastro/api'
 import { validarCadastro } from '@/features/cadastro/validacao'
+import { DECLARACAO_MAIORIDADE } from '@/config/textos'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
 import { formatarWhatsApp } from '@/lib/whatsapp'
 import { usarRotasPrivadas } from '@/lib/previa-privada'
@@ -46,6 +47,7 @@ const vazio = {
   confirmacao: '',
   aceiteRegras: false,
   aceitePrivacidade: false,
+  declaracaoMaioridade: false,
   cpf: '',
   data_nascimento: '',
   situacao: '',
@@ -111,6 +113,7 @@ function CadastroComToken({ token }: { token: string }) {
         senha: dados.senha,
         aceite_regras: dados.aceiteRegras,
         aceite_privacidade: dados.aceitePrivacidade,
+        declaracao_maioridade: dados.declaracaoMaioridade,
         cpf: dados.cpf,
         data_nascimento: dados.data_nascimento,
         situacao: dados.situacao,
@@ -270,6 +273,7 @@ function CadastroComToken({ token }: { token: string }) {
           type="date"
           value={dados.data_nascimento}
           onChange={(e) => alterar('data_nascimento', e.target.value)}
+          erro={erros.data_nascimento}
         />
         <Select
           rotulo="Formação e situação"
@@ -340,6 +344,12 @@ function CadastroComToken({ token }: { token: string }) {
           checked={dados.aceitePrivacidade}
           onChange={(e) => alterar('aceitePrivacidade', e.target.checked)}
           erro={erros.aceitePrivacidade}
+        />
+        <Checkbox
+          rotulo={DECLARACAO_MAIORIDADE}
+          checked={dados.declaracaoMaioridade}
+          onChange={(e) => alterar('declaracaoMaioridade', e.target.checked)}
+          erro={erros.declaracaoMaioridade}
         />
         <AvisoLegal contexto="cadastro" />
         {erroGeral && (

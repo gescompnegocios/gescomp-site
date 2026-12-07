@@ -4,6 +4,7 @@
  * `supabase/functions/funil-enviar/validacao.ts` e é quem vale.
  */
 import { z } from '../../lib/zod.ts'
+import { MSG_DECLARACAO_OBRIGATORIA } from '../../lib/maioridade.ts'
 import { MENSAGEM_CIDADE_UF, municipioOficial } from '../../lib/municipios.ts'
 import {
   CRC_SITUACOES,
@@ -106,6 +107,9 @@ export const esquemaDoFunil = z
     aceite_privacidade: z.boolean().refine((v) => v === true, {
       message: 'Para enviar, é preciso aceitar a política de privacidade.',
     }),
+    declaracao_maioridade: z.boolean().refine((v) => v === true, {
+      message: MSG_DECLARACAO_OBRIGATORIA,
+    }),
     /** Campo isca (honeypot): fica escondido; pessoas não o preenchem. */
     site_empresa: z.string(),
   })
@@ -130,6 +134,7 @@ export const VALORES_INICIAIS: FormularioDoFunil = {
   cidade: '',
   uf: '',
   aceite_privacidade: false,
+  declaracao_maioridade: false,
   site_empresa: '',
 }
 
@@ -141,7 +146,7 @@ export const CAMPOS_DO_PASSO: readonly (readonly (keyof FormularioDoFunil)[])[] 
   ['dificuldade'],
   ['quando'],
   ['investimento'],
-  ['nome', 'whatsapp', 'email', 'cidade', 'uf', 'aceite_privacidade'],
+  ['nome', 'whatsapp', 'email', 'cidade', 'uf', 'aceite_privacidade', 'declaracao_maioridade'],
 ]
 
 /** Valida só os campos dados e devolve `{ campo: mensagem }` (vazio se estiver tudo certo). */

@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/Input'
 import { CamposMunicipio } from '@/components/ui/CamposMunicipio'
 import { classesDoControle } from '@/components/ui/campo-classes'
 import { ROTAS } from '@/config/rotas'
+import { DECLARACAO_MAIORIDADE } from '@/config/textos'
 import {
   DIFICULDADE_MAXIMA,
   OPCOES_POR_CAMPO,
@@ -238,6 +239,11 @@ export function PassoDeContato({ form }: { form: Formulario }) {
         }
         erro={e.aceite_privacidade?.message}
         {...registrar(form, 'aceite_privacidade')}
+      />
+      <Checkbox
+        rotulo={DECLARACAO_MAIORIDADE}
+        erro={e.declaracao_maioridade?.message}
+        {...registrar(form, 'declaracao_maioridade')}
       />
       {/* Campo isca: fora da tela, fora da ordem de tabulação e escondido de leitores de tela. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">

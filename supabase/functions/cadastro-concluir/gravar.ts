@@ -12,7 +12,7 @@ export interface RpcLike {
 }
 
 /**
- * Chama `concluir_cadastro` (uma transação). Os consentimentos de privacidade e regras, na versão
+ * Chama `concluir_cadastro` (uma transação). Os consentimentos de privacidade, regras e maioridade, na versão
  * vigente, vão junto: se a gravação falhar, o cadastro inteiro é desfeito (o erro sobe).
  */
 export async function gravarCadastro(
@@ -24,7 +24,7 @@ export async function gravarCadastro(
   const { data, error } = await cliente.rpc('concluir_cadastro', {
     p_hash: await hashDoToken(token),
     p_usuario: id,
-    p_dados: { ...campos, consentimentos: consentimentosAceitos(['privacidade', 'regras']) },
+    p_dados: { ...campos, consentimentos: consentimentosAceitos(['privacidade', 'regras', 'maior_de_idade']) },
   })
   return resultadoRpc(data, error)
 }

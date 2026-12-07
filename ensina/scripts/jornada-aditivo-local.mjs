@@ -21,6 +21,7 @@ export function jornadaLocal(checkout, { html, resposta, formulario, esc, resumo
         <form method="post"><label>Nome de teste <input name="nome" required maxlength="120"></label>${senha}
         <label><input type="checkbox" name="regras" required> Aceito as regras de teste</label>
         <label><input type="checkbox" name="privacidade" required> Aceito o uso de dados fictícios</label>
+        <label><input type="checkbox" name="maioridade" required> Declaro que tenho 18 anos ou mais</label>
         <button>Criar conta</button></form><a href="/compra/entrar/${token}">Já tenho conta</a>`))
     }
     if (pathname === '/compra/entrar' || pathname.startsWith('/compra/entrar/')) {

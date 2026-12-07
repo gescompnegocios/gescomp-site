@@ -8,10 +8,14 @@ import type { Atribuicao } from '../../lib/atribuicao.ts'
 import { municipioOficial } from '../../lib/municipios.ts'
 import { digitosDoWhatsApp, type FormularioDoFunil } from './validacao.ts'
 
-export type PedidoDoFunil = Omit<FormularioDoFunil, 'whatsapp' | 'aceite_privacidade'> & {
+export type PedidoDoFunil = Omit<
+  FormularioDoFunil,
+  'whatsapp' | 'aceite_privacidade' | 'declaracao_maioridade'
+> & {
   /** Só dígitos com DDD (o servidor acrescenta o 55). */
   whatsapp: string
   aceite_privacidade: true
+  declaracao_maioridade: true
   utm: Atribuicao
 }
 
@@ -52,6 +56,7 @@ export function montarPedido(valores: FormularioDoFunil, utm: Atribuicao): Pedid
     cidade: municipioOficial(valores.uf, valores.cidade) ?? valores.cidade,
     whatsapp: digitosDoWhatsApp(valores.whatsapp),
     aceite_privacidade: true,
+    declaracao_maioridade: true,
     utm,
   }
 }

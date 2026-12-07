@@ -1,6 +1,7 @@
 /** Testes da validação do formulário do funil (navegador): entradas boas e ruins, XSS, máscara. */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { MSG_DECLARACAO_OBRIGATORIA } from '../../lib/maioridade.ts'
 import {
   CAMPOS_DO_PASSO,
   VALORES_INICIAIS,
@@ -25,6 +26,7 @@ const VALIDO: FormularioDoFunil = {
   cidade: 'Aracaju',
   uf: 'SE',
   aceite_privacidade: true,
+  declaracao_maioridade: true,
   site_empresa: '',
 }
 
@@ -54,6 +56,7 @@ describe('formulário completo', () => {
       'cidade',
       'uf',
       'aceite_privacidade',
+      'declaracao_maioridade',
     ] as const) {
       assert.ok(e[campo], `esperava erro em ${campo}`)
     }
@@ -176,5 +179,12 @@ describe('e-mail, cidade, UF e aceite', () => {
       erros({ aceite_privacidade: false }).aceite_privacidade,
       'Para enviar, é preciso aceitar a política de privacidade.',
     )
+  })
+  it('declaração de maioridade é obrigatória e a recusa orienta quem tem menos de 18 anos', () => {
+    const msg = erros({ declaracao_maioridade: false }).declaracao_maioridade
+    assert.equal(msg, MSG_DECLARACAO_OBRIGATORIA)
+    assert.match(msg ?? '', /maiores de 18 anos/)
+    assert.match(msg ?? '', /junto com o responsável/)
+    assert.equal(erros({}).declaracao_maioridade, undefined)
   })
 })

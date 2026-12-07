@@ -41,6 +41,7 @@ const BASE = {
   cidade: 'Aracaju',
   uf: 'SE',
   aceite_privacidade: true,
+  declaracao_maioridade: true,
   utm: { utm_source: 'instagram', fbclid: 'AbC123', referrer: 'https://l.instagram.com/x?y=1' },
 } as const
 
@@ -590,6 +591,11 @@ describe('validação no servidor', () => {
     await recusado({ aceite_privacidade: 'true' }, 'aceite_privacidade')
     await recusado({ aceite_privacidade: undefined }, 'aceite_privacidade')
   })
+  it('declaração de maioridade (T-052): obrigatória e só com true', async () => {
+    await recusado({ declaracao_maioridade: false }, 'declaracao_maioridade')
+    await recusado({ declaracao_maioridade: 'true' }, 'declaracao_maioridade')
+    await recusado({ declaracao_maioridade: undefined }, 'declaracao_maioridade')
+  })
   it('opções que não existem e tipos errados', async () => {
     await recusado({ perfil: 'hacker' }, 'perfil')
     await recusado({ crc_situacao: '' }, 'crc_situacao')
@@ -807,27 +813,36 @@ describe('CORS, métodos e falhas', () => {
 })
 
 describe('consentimento versionado (T-050)', () => {
-  const esperado = (leadId: string) => ({
+  const esperadoDe = (leadId: string, tipo: 'privacidade' | 'maior_de_idade') => ({
     titular_tipo: 'lead',
     lead_id: leadId,
-    tipo: 'privacidade',
-    versao: VERSOES_LEGAIS.privacidade.versao,
-    texto_sha256: VERSOES_LEGAIS.privacidade.sha256,
+    tipo,
+    versao: VERSOES_LEGAIS[tipo].versao,
+    texto_sha256: VERSOES_LEGAIS[tipo].sha256,
     acao: 'aceito',
     origem: 'funil',
   })
-  it('lead novo: grava o aceite da privacidade na versão vigente', async () => {
+  const esperado = (leadId: string) => esperadoDe(leadId, 'privacidade')
+  it('lead novo: grava o aceite da privacidade e a declaração de maioridade (T-052) na versão vigente', async () => {
     const t = montar()
     assert.equal((await t.enviar(pedido())).status, 200)
-    assert.deepEqual(t.repositorio.consentimentos, [esperado(t.repositorio.leads[0]?.id ?? '')])
+    const id = t.repositorio.leads[0]?.id ?? ''
+    assert.deepEqual(t.repositorio.consentimentos, [esperado(id), esperadoDe(id, 'maior_de_idade')])
     assert.ok(t.repositorio.leads[0]?.aceite_privacidade_em)
+  })
+  it('sem a declaração de maioridade: 400, nada gravado', async () => {
+    const t = montar()
+    const r = await t.enviar(pedido({ declaracao_maioridade: false }))
+    assert.equal(r.status, 400)
+    assert.equal(t.repositorio.leads.length, 0)
+    assert.equal(t.repositorio.consentimentos.length, 0)
   })
   it('reenvio na mesma ficha: novo aceite, o histórico anterior fica', async () => {
     const t = montar()
     await t.enviar(pedido())
     await t.enviar(pedido())
     assert.equal(t.repositorio.leads.length, 1)
-    assert.equal(t.repositorio.consentimentos.length, 2)
+    assert.equal(t.repositorio.consentimentos.length, 4)
   })
   it('falha ao gravar o consentimento: 500, sem aviso à Gabriela; o reenvio completa a ficha', async () => {
     const t = montar({ falhaAoConsentir: true })

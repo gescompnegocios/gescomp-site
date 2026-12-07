@@ -5,6 +5,8 @@ import type { Resultado } from './cadastro.ts'
 export interface DependenciasHttp {
   publicSiteUrl: string | undefined
   permitir?(req: Request): Promise<boolean>
+  /** Relógio (só os testes trocam). */
+  agora?(): Date
   processar(
     dados: DadosCadastro,
   ): Promise<{ estado: Resultado | 'email_existente'; emailEnviado: boolean }>
@@ -31,8 +33,10 @@ export async function tratarCadastro(req: Request, deps: DependenciasHttp): Prom
     } catch {
       return respostaJson({ erro: 'Pedido inválido.' }, 400, cors)
     }
-    const validacao = validarDados(corpo)
-    if (!validacao.ok) return respostaJson({ erro: 'Confira os dados do cadastro.' }, 400, cors)
+    const validacao = validarDados(corpo, deps.agora?.())
+    if (!validacao.ok) {
+      return respostaJson({ erro: validacao.erro ?? 'Confira os dados do cadastro.' }, 400, cors)
+    }
     const resultado = await deps.processar(validacao.dados)
     return respostaJson(resultado, 200, cors)
   } catch {

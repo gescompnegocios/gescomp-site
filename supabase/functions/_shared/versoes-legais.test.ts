@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { describe, it } from 'node:test'
-import { PRIVACIDADE, REGRAS } from '../../../ensina/src/config/textos.ts'
+import { DECLARACAO_MAIORIDADE, PRIVACIDADE, REGRAS } from '../../../ensina/src/config/textos.ts'
 import { consentimentosAceitos, VERSOES_LEGAIS } from './versoes-legais.ts'
 
 const sha = (doc: unknown) => createHash('sha256').update(JSON.stringify(doc), 'utf8').digest('hex')
 
 describe('versões legais', () => {
-  for (const [tipo, doc] of [['privacidade', PRIVACIDADE], ['regras', REGRAS]] as const) {
+  for (const [tipo, doc] of [
+    ['privacidade', PRIVACIDADE],
+    ['regras', REGRAS],
+    ['maior_de_idade', DECLARACAO_MAIORIDADE],
+  ] as const) {
     it(`${tipo}: o hash registrado é o do texto atual (mudou o texto? troque versão e sha256)`, () => {
       assert.equal(
         VERSOES_LEGAIS[tipo].sha256,

@@ -10,6 +10,7 @@ const dados = {
   senha: 'senha123',
   aceite_regras: true,
   aceite_privacidade: true,
+  declaracao_maioridade: true,
 }
 function pedido() {
   return new Request('https://local.test', {

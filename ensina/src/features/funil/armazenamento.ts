@@ -65,8 +65,8 @@ export function lerRascunho(
   const valores: FormularioDoFunil = { ...VALORES_INICIAIS }
   for (const chave of Object.keys(VALORES_INICIAIS) as (keyof FormularioDoFunil)[]) {
     const valor = (v as Record<string, unknown>)[chave]
-    if (chave === 'aceite_privacidade') {
-      if (typeof valor === 'boolean') valores.aceite_privacidade = valor
+    if (chave === 'aceite_privacidade' || chave === 'declaracao_maioridade') {
+      if (typeof valor === 'boolean') valores[chave] = valor
     } else if (typeof valor === 'string' && chave !== 'site_empresa') {
       valores[chave] = valor.slice(0, 600) as never
     }

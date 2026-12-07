@@ -3,6 +3,7 @@
  * confiado: tipos, tamanhos, listas de opções e formato são conferidos aqui, mesmo que o
  * formulário já tenha validado. Mensagens em português, pensadas para serem mostradas à pessoa.
  */
+import { MSG_DECLARACAO_OBRIGATORIA } from '../_shared/maioridade.ts'
 import { emailValido, limparBloco, limparLinha } from '../_shared/texto.ts'
 import { MENSAGEM_CIDADE_UF, municipioOficial } from '../_shared/municipios.ts'
 import {
@@ -222,6 +223,10 @@ export function validarPedido(bruto: unknown): ResultadoValidacao {
 
   if (corpo['aceite_privacidade'] !== true) {
     erros['aceite_privacidade'] = 'Para enviar, é preciso aceitar a política de privacidade.'
+  }
+
+  if (corpo['declaracao_maioridade'] !== true) {
+    erros['declaracao_maioridade'] = MSG_DECLARACAO_OBRIGATORIA
   }
 
   if (Object.keys(erros).length > 0) return { ok: false, erros }

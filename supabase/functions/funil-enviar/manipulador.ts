@@ -320,7 +320,7 @@ export async function tratarFunilEnviar(req: Request, deps: DependenciasFunil): 
           : {}),
         observacoes,
       })
-      await repo.registrarConsentimentos(existente.id, consentimentosAceitos(['privacidade']))
+      await repo.registrarConsentimentos(existente.id, consentimentosAceitos(['privacidade', 'maior_de_idade']))
       return respostaJson(montarResposta(qualificado, existente.codigo, dados, config), 200, cors)
     }
 
@@ -333,7 +333,7 @@ export async function tratarFunilEnviar(req: Request, deps: DependenciasFunil): 
       deps.gerarCodigo ?? (() => gerarCodigo()),
     )
     // Falha aqui devolve erro (500): o lead já gravado é completado no reenvio (cai na ficha existente).
-    await repo.registrarConsentimentos(criado.id, consentimentosAceitos(['privacidade']))
+    await repo.registrarConsentimentos(criado.id, consentimentosAceitos(['privacidade', 'maior_de_idade']))
 
     if (qualificado && config.aviso_novo_lead) {
       await avisarNovoInteressado(deps, site, config, dados, criado.id, criado.codigo)

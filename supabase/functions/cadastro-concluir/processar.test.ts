@@ -9,6 +9,7 @@ const dados = {
   senha: 'senha123',
   aceite_regras: true as const,
   aceite_privacidade: true as const,
+  declaracao_maioridade: true as const,
   cpf: '',
   data_nascimento: '',
   situacao: '',

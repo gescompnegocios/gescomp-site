@@ -43,6 +43,7 @@ export function criarAcessoLocal(db) {
         token, nome:form.get('nome'), email:r.email, senha:form.get('senha'),
         whatsapp:'11900000000', aceite_regras:form.get('regras')==='on',
         aceite_privacidade:form.get('privacidade')==='on',
+        declaracao_maioridade:form.get('maioridade')==='on',
       })
       if (!dados.ok) return null
       const resultado = await processarCadastro(dados.dados, {

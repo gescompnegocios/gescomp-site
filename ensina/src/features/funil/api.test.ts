@@ -26,6 +26,7 @@ const VALIDO: FormularioDoFunil = {
   cidade: 'Aracaju',
   uf: 'SE',
   aceite_privacidade: true,
+  declaracao_maioridade: true,
 }
 const pedido = (p: Partial<FormularioDoFunil> = {}): PedidoDoFunil =>
   montarPedido({ ...VALIDO, ...p }, { utm_source: 'instagram' })
@@ -35,6 +36,7 @@ describe('montarPedido', () => {
     const p = pedido()
     assert.equal(p.whatsapp, '79900000000')
     assert.equal(p.aceite_privacidade, true)
+    assert.equal(p.declaracao_maioridade, true)
     assert.deepEqual(p.utm, { utm_source: 'instagram' })
   })
 })

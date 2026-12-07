@@ -1,3 +1,9 @@
+import {
+  ehMenorDe18,
+  hojeEmSaoPaulo,
+  MSG_DECLARACAO_OBRIGATORIA,
+  MSG_MENOR_DE_IDADE,
+} from '../_shared/maioridade.ts'
 import { formatoDeTokenValido } from '../_shared/token-convite.ts'
 import { emailValido, limparLinha, limparBloco } from '../_shared/texto.ts'
 import { normalizarWhatsApp } from '../funil-enviar/validacao.ts'
@@ -10,6 +16,7 @@ export type DadosCadastro = {
   senha: string
   aceite_regras: true
   aceite_privacidade: true
+  declaracao_maioridade: true
   cpf: string
   data_nascimento: string
   situacao: string
@@ -17,7 +24,11 @@ export type DadosCadastro = {
   crc: string
   expectativa: string
 }
-export function validarDados(bruto: unknown): { ok: false } | { ok: true; dados: DadosCadastro } {
+/** `agora` só muda em testes: a idade é conferida na data de hoje em America/Sao_Paulo. */
+export function validarDados(
+  bruto: unknown,
+  agora: Date = new Date(),
+): { ok: false; erro?: string } | { ok: true; dados: DadosCadastro } {
   if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return { ok: false }
   const v = bruto as Record<string, unknown>
   if (
@@ -43,6 +54,7 @@ export function validarDados(bruto: unknown): { ok: false } | { ok: true; dados:
     v.aceite_privacidade !== true
   )
     return { ok: false }
+  if (v.declaracao_maioridade !== true) return { ok: false, erro: MSG_DECLARACAO_OBRIGATORIA }
   const opcionais = [
     'cpf',
     'data_nascimento',
@@ -73,6 +85,9 @@ export function validarDados(bruto: unknown): { ok: false } | { ok: true; dados:
     expectativa.length > 2000
   )
     return { ok: false }
+  if (data_nascimento && ehMenorDe18(data_nascimento, hojeEmSaoPaulo(agora))) {
+    return { ok: false, erro: MSG_MENOR_DE_IDADE }
+  }
   return {
     ok: true,
     dados: {
@@ -83,6 +98,7 @@ export function validarDados(bruto: unknown): { ok: false } | { ok: true; dados:
       senha: v.senha,
       aceite_regras: true,
       aceite_privacidade: true,
+      declaracao_maioridade: true,
       cpf,
       data_nascimento,
       situacao,
