@@ -40,6 +40,10 @@ function clienteFalso(resposta: {
       chamadas.push({ metodo: 'from', args: [tabela] })
       return consulta
     },
+    rpc(funcao: string, args: object) {
+      chamadas.push({ metodo: 'rpc', args: [funcao, args] })
+      return Promise.resolve(resposta)
+    },
   } as unknown as ClienteDeLeads
   return { cliente, chamadas }
 }
@@ -76,6 +80,33 @@ describe('API real (cliente falso)', () => {
       assert.ok(e instanceof ErroApiInteressados)
       assert.equal(e.codigo, 'permissao')
       assert.doesNotMatch(e.message, /row-level|policy/)
+      return true
+    })
+  })
+
+  it('exclui pela função excluir_lead, só com o id, e aceita só "excluido"', async () => {
+    const { cliente, chamadas } = clienteFalso({ data: 'excluido', error: null })
+    await criarApiReal(cliente).excluirDefinitivamente('id-1')
+    assert.deepEqual(chamadas, [{ metodo: 'rpc', args: ['excluir_lead', { p_lead_id: 'id-1' }] }])
+  })
+
+  it('exclusão recusada traduz o motivo; erro de permissão e resposta estranha também', async () => {
+    const recusa = (data: unknown) =>
+      criarApiReal(clienteFalso({ data, error: null }).cliente).excluirDefinitivamente('x')
+    await assert.rejects(recusa('aluno_ativo'), (e: unknown) => {
+      assert.ok(e instanceof ErroApiInteressados)
+      assert.equal(e.codigo, 'recusado')
+      assert.match(e.message, /exclusão de conta do aluno/)
+      return true
+    })
+    await assert.rejects(recusa('email_agendado'), /e-mail agendado/)
+    await assert.rejects(recusa('algo_novo'), ErroApiInteressados)
+    await assert.rejects(recusa(null), ErroApiInteressados)
+    const negado = clienteFalso({ data: null, error: { message: 'Apenas o administrador', code: '42501' } })
+    await assert.rejects(criarApiReal(negado.cliente).excluirDefinitivamente('x'), (e: unknown) => {
+      assert.ok(e instanceof ErroApiInteressados)
+      assert.equal(e.codigo, 'permissao')
+      assert.match(e.message, /excluir/)
       return true
     })
   })
@@ -118,6 +149,21 @@ describe('API simulada', () => {
     assert.equal(depois.status, 'perdido')
     const relida = (await api.listar()).find((l) => l.id === primeira.id)
     assert.equal(relida?.observacoes, 'teste')
+  })
+
+  it('exclui a ficha da lista (e recusa quem já se cadastrou)', async () => {
+    const api = nova()
+    const leads = await api.listar()
+    const comum = leads.find((l) => l.status !== 'cadastrado')
+    const cadastrado = leads.find((l) => l.status === 'cadastrado')
+    assert.ok(comum && cadastrado)
+    await api.excluirDefinitivamente(comum.id)
+    const depois = await api.listar()
+    assert.equal(depois.length, leads.length - 1)
+    assert.ok(!depois.some((l) => l.id === comum.id))
+    await assert.rejects(api.excluirDefinitivamente(cadastrado.id), ErroApiInteressados)
+    await assert.rejects(api.excluirDefinitivamente(comum.id), ErroApiInteressados)
+    assert.equal((await api.listar()).length, leads.length - 1)
   })
 
   it('a marca [falhar] faz a gravação falhar (para ver a reversão)', async () => {

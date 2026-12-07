@@ -9,6 +9,7 @@
 import {
   ErroApiInteressados,
   MENSAGENS_DE_ERRO,
+  MOTIVOS_DA_EXCLUSAO,
   mudancasPermitidas,
   type ApiInteressados,
 } from './api.ts'
@@ -185,6 +186,17 @@ export function criarApiSimulada(opcoes: OpcoesDaApiSimulada = {}): ApiInteressa
         lembrete: ficha.email ? 'agendado' : 'sem_email',
         avisos: [],
       }
+    },
+
+    async excluirDefinitivamente(leadId) {
+      await esperar()
+      const i = fichas.findIndex((l) => l.id === leadId)
+      if (i < 0) throw new ErroApiInteressados('recusado', MOTIVOS_DA_EXCLUSAO.nao_encontrado ?? '')
+      if (fichas[i]?.status === 'cadastrado')
+        throw new ErroApiInteressados('recusado', MOTIVOS_DA_EXCLUSAO.aluno_ativo ?? '')
+      const [removida] = fichas.splice(i, 1)
+      for (let k = convites.length - 1; k >= 0; k--) if (convites[k]?.lead_id === leadId) convites.splice(k, 1)
+      if (removida?.canal_cadastro === 'manual') salvarManuais()
     },
 
     async cancelarConvite(leadId) {

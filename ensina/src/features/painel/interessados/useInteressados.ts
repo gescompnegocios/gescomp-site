@@ -16,7 +16,7 @@ export function useInteressados() {
 }
 
 /** Mensagem pronta para mostrar quando uma gravação falha (nunca o texto técnico). */
-function mensagemDeErro(erro: Error): string {
+export function mensagemDeErro(erro: Error): string {
   if (erro.name === 'ErroApiInteressados' || erro.name === 'MudancaNaoPermitida')
     return erro.message
   return MENSAGENS_DE_ERRO.desconhecido
@@ -61,6 +61,15 @@ export function useGerarConvite() {
   return useMutation({
     mutationFn: async (pedido: PedidoDeConvite) =>
       (await obterApiInteressados()).gerarConvite(pedido),
+    onSettled: () => cliente.invalidateQueries({ queryKey: CHAVE_DOS_INTERESSADOS }),
+  })
+}
+
+/** Exclusão definitiva (LGPD): a ficha some da lista; erro e recusa chegam com frase pronta em português. */
+export function useExcluirInteressado() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: async (leadId: string) => (await obterApiInteressados()).excluirDefinitivamente(leadId),
     onSettled: () => cliente.invalidateQueries({ queryKey: CHAVE_DOS_INTERESSADOS }),
   })
 }

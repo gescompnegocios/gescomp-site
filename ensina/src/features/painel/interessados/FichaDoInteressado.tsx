@@ -1,7 +1,9 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Button, BotaoLinkExterno } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
+import { useAvisos } from '@/components/ui/toast-contexto'
 import { formatarDataHora } from '@/lib/datas'
 import { cn } from '@/lib/cn'
 import { LinkDeCadastro } from './LinkDeCadastro'
@@ -10,7 +12,7 @@ import { SeloDeStatus } from './SeloDeStatus'
 import { ROTULO_DO_STATUS, STATUS_ESCOLHIVEIS, podeMudarStatus, statusEhDoSistema } from './status'
 import { formatarTelefone } from './texto'
 import type { Lead, StatusDoLead } from './tipos'
-import { useAtualizarInteressado } from './useInteressados'
+import { mensagemDeErro, useAtualizarInteressado, useExcluirInteressado } from './useInteressados'
 
 const LIMITE_DAS_ANOTACOES = 5000
 
@@ -193,7 +195,59 @@ function Anotacoes({ lead }: { lead: Lead }) {
   )
 }
 
-export function FichaDoInteressado({ lead }: { lead: Lead }) {
+/** Exclusão definitiva (LGPD): pede para digitar EXCLUIR; ao concluir, fecha a ficha e avisa na página. */
+function ExcluirDefinitivamente({ lead, aoExcluir }: { lead: Lead; aoExcluir: () => void }) {
+  const { mutate, isPending } = useExcluirInteressado()
+  const { mostrar } = useAvisos()
+  const [aberto, setAberto] = useState(false)
+  const [texto, setTexto] = useState('')
+  const [erro, setErro] = useState('')
+
+  function excluir() {
+    setErro('')
+    mutate(lead.id, {
+      onSuccess: () => {
+        mostrar({ titulo: 'Interessado excluído', descricao: `A ficha de ${lead.nome} foi apagada definitivamente.`, tipo: 'sucesso' })
+        aoExcluir()
+      },
+      onError: (e) => setErro(mensagemDeErro(e)),
+    })
+  }
+
+  return (
+    <div>
+      <p className="text-sm text-texto-2">
+        Apaga a ficha, os links de cadastro e os consentimentos desta pessoa. O e-mail dela é retirado do
+        registro de envios. Não dá para desfazer.
+      </p>
+      {aberto ? (
+        <section
+          aria-labelledby="excluir-interessado-titulo"
+          className="mt-4 max-w-lg rounded-card border-2 border-erro bg-superficie p-5"
+        >
+          <h4 id="excluir-interessado-titulo" className="text-h3">Excluir {lead.nome}?</h4>
+          <p className="mt-2 text-sm text-texto-2">Digite EXCLUIR para confirmar.</p>
+          <Input rotulo="Confirmação" value={texto} onChange={(e) => setTexto(e.target.value)} autoComplete="off" />
+          {erro ? <p role="alert" className="mt-2 text-sm font-semibold text-erro">{erro}</p> : null}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variante="perigo" disabled={texto !== 'EXCLUIR'} carregando={isPending} onClick={excluir}>
+              Excluir definitivamente
+            </Button>
+            <Button variante="contorno" disabled={isPending} onClick={() => { setAberto(false); setTexto(''); setErro('') }}>
+              Cancelar
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <Button className="mt-3" variante="contorno" onClick={() => setAberto(true)}>
+          Excluir definitivamente
+        </Button>
+      )}
+    </div>
+  )
+}
+
+export function FichaDoInteressado({ lead, aoExcluir }: { lead: Lead; aoExcluir: () => void }) {
   const { mutate } = useAtualizarInteressado()
   const link = linkDoWhatsApp(lead)
   const respostas = respostasDoFunil(lead)
@@ -327,6 +381,10 @@ export function FichaDoInteressado({ lead }: { lead: Lead }) {
         ) : (
           <p className="text-texto-2">Acesso direto ou sem campanha identificada.</p>
         )}
+      </Secao>
+
+      <Secao titulo="Excluir esta pessoa (LGPD)">
+        <ExcluirDefinitivamente key={lead.id} lead={lead} aoExcluir={aoExcluir} />
       </Secao>
     </div>
   )

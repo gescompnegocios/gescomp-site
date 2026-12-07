@@ -8,6 +8,7 @@
 import {
   ErroApiInteressados,
   MENSAGENS_DE_ERRO,
+  MOTIVOS_DA_EXCLUSAO,
   mudancasPermitidas,
   type ApiInteressados,
 } from './api.ts'
@@ -41,6 +42,7 @@ export interface FuncoesDoCliente {
 
 export interface ClienteDeLeads {
   from(tabela: string): ConsultaDeLeads
+  rpc(funcao: string, args: object): PromiseLike<RespostaDoBanco>
   functions: FuncoesDoCliente
 }
 
@@ -226,6 +228,19 @@ export function criarApiReal(cliente: ClienteDeLeads): ApiInteressados {
       const resultado = lerResultadoDoCancelamento(dados)
       if (!resultado) throw new ErroApiInteressados('desconhecido', MENSAGENS_DE_ERRO.desconhecido)
       return resultado
+    },
+
+    async excluirDefinitivamente(leadId) {
+      const resposta = await executar(() => cliente.rpc('excluir_lead', { p_lead_id: leadId })).catch(
+        (erro: unknown) => {
+          if (erro instanceof ErroApiInteressados && erro.codigo === 'permissao')
+            throw new ErroApiInteressados('permissao', 'Sem permissão para excluir. Saia e entre de novo no painel.')
+          throw erro
+        },
+      )
+      if (resposta === 'excluido') return
+      const motivo = typeof resposta === 'string' ? MOTIVOS_DA_EXCLUSAO[resposta] : undefined
+      throw new ErroApiInteressados('recusado', motivo ?? MENSAGENS_DE_ERRO.desconhecido)
     },
   }
 }

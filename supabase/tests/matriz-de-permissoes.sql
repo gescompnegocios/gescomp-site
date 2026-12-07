@@ -64,7 +64,7 @@ begin
            where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
              and p.proname not in ('agendar_encontro','agendar_encontro_admin','remarcar_encontro_admin',
                'horarios_livres','resumo_painel','config_publica','is_admin','aluno_ativo','gerar_codigo_lead',
-               'cancelar_encontro_aluno') loop
+               'cancelar_encontro_aluno','excluir_lead') loop
     raise exception 'Usuário logado executa função fora da lista permitida: %', r.proname;
   end loop;
 
@@ -178,6 +178,8 @@ from (values
   ($$update public.consentimentos set versao = 'v2'$$, 'nada'),
   ($$delete from public.consentimentos$$, 'nada'),
   -- Funções internas: ninguém pelo navegador, nem o admin
+  -- Exclusão de interessado (T-054): só o admin (o gatilho de consentimentos permite o DELETE só na cascata)
+  ($$select public.excluir_lead('00000000-0000-4000-8000-000000004301')$$, 'ok'),
   ($$select public.recalcular_contratacao('00000000-0000-4000-8000-000000001302')$$, 'nada'),
   ($$select public.agendar_encontro_aluno_interno('00000000-0000-4000-8000-000000001302', now() + interval '2 days')$$, 'nada'),
   ($$select public.concluir_cadastro('x', '00000000-0000-4000-8000-000000000302', '{}'::jsonb)$$, 'nada'),

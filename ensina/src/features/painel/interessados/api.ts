@@ -34,6 +34,17 @@ export const MENSAGENS_DE_ERRO: Record<CodigoDeErroInteressados, string> = {
   desconhecido: 'Não foi possível concluir agora. Tente novamente em instantes.',
 }
 
+/** Motivos de recusa de `excluir_lead` (o servidor devolve o código; a tela mostra a frase). */
+export const MOTIVOS_DA_EXCLUSAO: Record<string, string> = {
+  aluno_ativo:
+    'Este interessado já é aluno com conta ativa. Os dados dele saem pela exclusão de conta do aluno.',
+  email_agendado:
+    'Há um e-mail agendado para este interessado. Cancele o link de cadastro e tente de novo.',
+  pedido_checkout:
+    'Há um pedido de pagamento ligado a este interessado. Esses dados precisam de análise antes de serem apagados.',
+  nao_encontrado: 'Este interessado não existe mais. A lista foi atualizada.',
+}
+
 export interface ApiInteressados {
   /** Todas as fichas, das mais recentes para as mais antigas. Lança `ErroApiInteressados`. */
   listar(): Promise<Lead[]>
@@ -48,6 +59,11 @@ export interface ApiInteressados {
   gerarConvite(pedido: PedidoDeConvite): Promise<ConviteGerado>
   /** Cancela o link ativo; a ficha volta para "em conversa". */
   cancelarConvite(leadId: string): Promise<ResultadoDoCancelamento>
+  /**
+   * Exclusão definitiva (LGPD, função `excluir_lead`, só admin): apaga a ficha, os links, os consentimentos e
+   * anonimiza o e-mail no registro de envios. Recusa (`ErroApiInteressados` 'recusado') se já for aluno ativo.
+   */
+  excluirDefinitivamente(leadId: string): Promise<void>
 }
 
 /** Só estes campos viajam no `update` (o resto da ficha o painel nunca altera). */

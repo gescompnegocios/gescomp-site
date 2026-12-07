@@ -263,7 +263,7 @@ export function PainelDeInteressados() {
         titulo={fichaAberta?.nome ?? 'Ficha'}
         lado="direita-larga"
       >
-        {fichaAberta ? <FichaDoInteressado key={fichaAberta.id} lead={fichaAberta} /> : null}
+        {fichaAberta ? <FichaDoInteressado key={fichaAberta.id} lead={fichaAberta} aoExcluir={fecharFicha} /> : null}
       </Sheet>
     </div>
   )
