@@ -8,7 +8,7 @@
 import type { ConteudoPixel } from '@/lib/pixel-nucleo'
 import { NOME_DO_APP, SITE_URL } from './ambiente'
 import { ROTAS } from './rotas'
-import { METADADOS_PRIVACIDADE, METADADOS_REGRAS } from './metadados-legais'
+import { METADADOS_COOKIES, METADADOS_PRIVACIDADE, METADADOS_REGRAS } from './metadados-legais'
 
 export const DESCRICAO_PADRAO =
   'Mentoria contábil individual, ao vivo pelo Zoom, para quem terminou Ciências Contábeis e quer segurança para atender os primeiros clientes.'
@@ -56,6 +56,11 @@ const PUBLICAS: Record<string, RotaPublica> = {
   [ROTAS.privacidade]: {
     titulo: `${METADADOS_PRIVACIDADE.titulo} · ${NOME_DO_APP}`,
     descricao: METADADOS_PRIVACIDADE.descricao,
+    rastrear: true,
+  },
+  [ROTAS.cookies]: {
+    titulo: `${METADADOS_COOKIES.titulo} · ${NOME_DO_APP}`,
+    descricao: METADADOS_COOKIES.descricao,
     rastrear: true,
   },
   // Formulário de direitos do titular (LGPD): pode ser achado, mas o Pixel não conta a visita.

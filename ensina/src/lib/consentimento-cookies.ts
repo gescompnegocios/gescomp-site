@@ -3,8 +3,11 @@
  * Sem escolha válida, o Meta Pixel fica desligado. Funções puras recebem o armazenamento por
  * parâmetro (testáveis no Node); `consentimentoDoNavegador` é a instância usada pelo app.
  *
- * Ao mudar o texto da política de cookies, troque VERSAO_COOKIES: quem escolheu antes é perguntado de novo.
+ * A versão da escolha é a da política de cookies (`VERSOES_LEGAIS.cookies`): ao mudar o texto dela e trocar
+ * essa versão, quem escolheu antes é perguntado de novo. A escolha NÃO vai para o servidor.
  */
+import { VERSOES_LEGAIS } from '../../../supabase/functions/_shared/versoes-legais.ts'
+
 export type EscolhaDeCookies = 'aceito' | 'recusado'
 
 export type RegistroDaEscolha = { escolha: EscolhaDeCookies; versao: string; em: string }
@@ -15,7 +18,7 @@ export type ArmazenamentoDeEscolha = {
   removeItem(chave: string): void
 }
 
-export const VERSAO_COOKIES = 'cookies-2026-12-07'
+export const VERSAO_COOKIES = VERSOES_LEGAIS.cookies.versao
 export const CHAVE_DA_ESCOLHA = 'gescomp-ensina:cookies'
 
 /** Escolha vigente, ou null se não houver, estiver corrompida ou for de uma versão antiga. */

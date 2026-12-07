@@ -513,3 +513,10 @@ A separação de rotas reduziu o arquivo principal minificado de 741.275 para ap
 
 - Antes de publicar, execute `node ensina/verificar-build-real.mjs` na raiz do repositório. O caminho para o diretório de build pode ser informado como argumento. A checagem procura nos arquivos JavaScript e mapas de código os indicadores conhecidos de simulação e chaves privadas do Supabase e do Resend. Em caso de achado, informa apenas o arquivo e retorna código 1.
 - A checagem reprovou o build anterior que incluía o estado simulado e aprovou a prévia corrigida. Também passou por cinco casos sintéticos, incluindo diretório ausente, conta fictícia e chave privada fictícia sem revelar o valor no erro.
+
+## T-057 · Textos legais no app e trava de publicação (07/12/2026)
+
+- /privacidade, /regras e a nova /cookies mostram as minutas v0.4 (seções, listas e cartões no lugar das tabelas, referências no fim). Cada página exibe "Versão X · atualizada em dd/mm/aaaa", lida de `supabase/functions/_shared/versoes-legais.ts`: é a mesma versão gravada com o aceite. A escolha de cookies no navegador usa a versão da política de cookies. "Saiba mais" da faixa e o rodapé levam a /cookies.
+- Os campos de texto livre do aluno (funil: dificuldade e outro tema; cadastro; agendamento; pedido do titular) mostram "Não escreva dados sensíveis (saúde, religião, etc.) nem dados de outras pessoas.", ligado ao campo por `aria-describedby`.
+- **Antes de QUALQUER deploy, execute `npm run verificar:textos-legais` dentro de `ensina/`.** Ele varre os textos legais e sai com código 1, listando arquivo e contagem, se sobrar algum marcador `[A DEFINIR]`, `[CONFIRMAR]` ou `[PREENCHER]`. Propositalmente não faz parte de `npm test` nem de `build`. Enquanto as minutas tiverem pendências, ele falha e a publicação está bloqueada.
+- Ao mudar um texto legal: troque versão, data e sha256 em `versoes-legais.ts` (o teste `versoes-legais.test.ts` mostra o hash novo).

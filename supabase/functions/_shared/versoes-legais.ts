@@ -1,25 +1,41 @@
 /**
- * Fonte única das versões vigentes dos textos legais gravadas em `public.consentimentos` (T-050).
- * O texto vive em `ensina/src/config/textos.ts`; `sha256` é o SHA-256 (hex) de `JSON.stringify(DOCUMENTO)`.
+ * Fonte única das versões vigentes dos textos legais (T-050, T-057).
+ * - `versao` e `sha256` são gravados em `public.consentimentos` quando alguém aceita o texto.
+ * - `versao` e `atualizadoEm` também são o que a página mostra ("Versão X · atualizada em dd/mm/aaaa"):
+ *   `ensina/src/config/textos*.ts` importa este arquivo, então o que se vê é o que fica gravado.
+ * O texto vive em `ensina/src/config/textos*.ts`; `sha256` é o SHA-256 (hex) de `JSON.stringify(DOCUMENTO)`.
  * `versoes-legais.test.ts` recalcula o hash e FALHA se o texto mudar sem esta tabela mudar:
- * ao alterar um texto, troque `versao` e `sha256` aqui (o teste mostra o hash novo).
+ * ao alterar um texto, troque `versao`, `atualizadoEm` e `sha256` aqui (o teste mostra o hash novo).
  *
- * Só existem as versões dos textos que o produto já tem. `cookies` (banner) é aceito pela tabela,
- * mas só entra aqui quando houver texto próprio.
+ * `cookies` existe só para a página /cookies e para a versão da escolha guardada no navegador
+ * (`ensina/src/lib/consentimento-cookies.ts`); a escolha de cookies NÃO é enviada ao servidor.
+ *
+ * Este arquivo não importa nada: o navegador e a Edge Function usam a mesma cópia.
  */
-export type TipoVersionado = 'privacidade' | 'regras' | 'maior_de_idade'
+export type TipoVersionado = 'privacidade' | 'regras' | 'cookies' | 'maior_de_idade'
 
-export const VERSOES_LEGAIS: Record<TipoVersionado, { versao: string; sha256: string }> = {
+export const VERSOES_LEGAIS: Record<
+  TipoVersionado,
+  { versao: string; sha256: string; atualizadoEm: string }
+> = {
   privacidade: {
-    versao: 'minuta-2026-12-07',
-    sha256: 'bbc0c45b2345032143edb6fc4185f050f3896c82523df41831597ec68f0bb572',
+    versao: '0.4-minuta',
+    atualizadoEm: '07/12/2026',
+    sha256: '3715302a7e07451b869bd2e2f0baf37f9abf2e5bf892ffda86deccc1b70bcb58',
   },
   regras: {
-    versao: 'minuta-2026-11-19',
-    sha256: 'a688227370f2bf98b02bc01eba530077634a0c11132f6e9651a7f0a9b94eb55e',
+    versao: '0.4-minuta',
+    atualizadoEm: '07/12/2026',
+    sha256: 'fd481af14594db73f4c6e59ad6ca11c262db3f0371e8c20d40e013e69b9fbf13',
+  },
+  cookies: {
+    versao: '0.4-minuta',
+    atualizadoEm: '07/12/2026',
+    sha256: '5566c262e6e6ea47cea8af7b8409522f118b0cb7bf0078bf0a7c876a9fd1a75f',
   },
   maior_de_idade: {
     versao: 'v1-2026-12-07',
+    atualizadoEm: '07/12/2026',
     sha256: '171f1b027a199f49bb54171e716642ddd8b3b4911fb841132913c875081e203f',
   },
 }

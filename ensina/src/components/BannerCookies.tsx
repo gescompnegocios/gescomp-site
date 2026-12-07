@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { ROTAS } from '@/config/rotas'
 import { seoDaRota } from '@/config/seo'
@@ -47,13 +47,9 @@ export function BannerCookies() {
           <p className="mt-1 text-base text-texto-2">
             Usamos o Meta Pixel (Facebook e Instagram) para medir os anúncios da mentoria, mas só se
             você aceitar. Recusando, nada é enviado à Meta e o site funciona do mesmo jeito.{' '}
-            {/* Link comum (recarrega a página) para o navegador rolar até a seção. */}
-            <a
-              href={`${ROTAS.privacidade}#secao-pixel-e-cookies`}
-              className="font-semibold underline"
-            >
+            <Link to={ROTAS.cookies} className="font-semibold underline">
               Saiba mais
-            </a>
+            </Link>
           </p>
         </div>
         <div className="flex shrink-0 flex-col gap-3 min-[420px]:flex-row">

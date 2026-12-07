@@ -12,6 +12,7 @@ import { useSessao } from '@/features/auth/sessao-contexto'
 import { BotaoWhatsAppDaGabriela } from '@/features/contato/BotaoWhatsAppDaGabriela'
 import { criarApiCadastro, type Convite } from '@/features/cadastro/api'
 import { validarCadastro } from '@/features/cadastro/validacao'
+import { comAvisoDeTextoLivre } from '@/config/aviso-texto-livre'
 import { DECLARACAO_MAIORIDADE } from '@/config/textos'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
 import { formatarWhatsApp } from '@/lib/whatsapp'
@@ -298,6 +299,7 @@ function CadastroComToken({ token }: { token: string }) {
         />
         <Textarea
           rotulo="O que você espera da mentoria?"
+          ajuda={comAvisoDeTextoLivre()}
           value={dados.expectativa}
           onChange={(e) => alterar('expectativa', e.target.value)}
         />

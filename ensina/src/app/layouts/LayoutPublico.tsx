@@ -65,6 +65,9 @@ export function LayoutPublico() {
               <Link to={ROTAS.privacidade} className="inline-flex min-h-12 items-center">
                 Privacidade
               </Link>
+              <Link to={ROTAS.cookies} className="inline-flex min-h-12 items-center">
+                Cookies
+              </Link>
               <Link to={ROTAS.seusDireitos} className="inline-flex min-h-12 items-center">
                 Seus direitos (LGPD)
               </Link>

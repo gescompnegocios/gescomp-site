@@ -10,6 +10,7 @@ export const ROTAS = {
   regras: '/regras',
   privacidade: '/privacidade',
   seusDireitos: '/privacidade/seus-direitos',
+  cookies: '/cookies',
   aluno: {
     inicio: '/aluno',
     agendar: '/aluno/agendar',

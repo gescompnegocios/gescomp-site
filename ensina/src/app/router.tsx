@@ -73,6 +73,12 @@ export const roteador = createBrowserRouter([
             }),
           },
           {
+            path: ROTAS.cookies,
+            lazy: async () => ({
+              Component: (await import('./paginas/publico/PaginaCookies')).PaginaCookies,
+            }),
+          },
+          {
             path: ROTAS.seusDireitos,
             lazy: async () => ({
               Component: (await import('./paginas/publico/PaginaSeusDireitos')).PaginaSeusDireitos,

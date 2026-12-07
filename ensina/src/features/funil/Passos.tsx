@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
 import { CamposMunicipio } from '@/components/ui/CamposMunicipio'
 import { classesDoControle } from '@/components/ui/campo-classes'
+import { AVISO_TEXTO_LIVRE, comAvisoDeTextoLivre, ID_AVISO_DIFICULDADE } from '@/config/aviso-texto-livre'
 import { ROTAS } from '@/config/rotas'
 import { DECLARACAO_MAIORIDADE } from '@/config/textos'
 import {
@@ -126,6 +127,7 @@ export function PassoDeEscolha({
             rotulo="Qual assunto? (opcional)"
             maxLength={TEMA_OUTRO_MAXIMO}
             autoComplete="off"
+            ajuda={comAvisoDeTextoLivre()}
             erro={form.formState.errors.tema_outro?.message}
             {...registrar(form, 'tema_outro')}
           />
@@ -149,11 +151,14 @@ export function PassoDeTexto({
   const texto = useWatch({ control: form.control, name: 'dificuldade' })
   return (
     <div>
+      <p id={ID_AVISO_DIFICULDADE} className="mb-2 text-base text-texto-2">
+        {AVISO_TEXTO_LIVRE}
+      </p>
       <textarea
         rows={6}
         maxLength={DIFICULDADE_MAXIMA}
         aria-labelledby={idDoTitulo}
-        aria-describedby={`dica-dificuldade${erro ? ' erro-dificuldade' : ''}`}
+        aria-describedby={`${ID_AVISO_DIFICULDADE} dica-dificuldade${erro ? ' erro-dificuldade' : ''}`}
         aria-invalid={erro ? true : undefined}
         placeholder={exemplo}
         className={cn(classesDoControle, 'min-h-40 resize-y py-3 text-lg')}

@@ -28,6 +28,8 @@
     "src/lib/ics.ts",
     "src/lib/ics.test.ts",
     "scripts/emails-preview.ts",
+    "scripts/verificar-textos-legais.ts",
+    "src/lib/verificar-textos-legais.test.ts",
     "src/config/modulos.ts",
     "src/config/funil.ts",
     "src/config/funil.test.ts",

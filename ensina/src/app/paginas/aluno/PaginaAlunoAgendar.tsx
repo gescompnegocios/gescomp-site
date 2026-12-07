@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BotaoLink, Button } from '@/components/ui/Button'
+import { comAvisoDeTextoLivre } from '@/config/aviso-texto-livre'
 import { ROTAS } from '@/config/rotas'
 import { classesDoBotao } from '@/components/ui/botao-classes'
 import { Select } from '@/components/ui/Select'
@@ -467,6 +468,7 @@ export function PaginaAlunoAgendar() {
                           rotulo="Qual assunto?"
                           required
                           maxLength={LIMITE_DO_ASSUNTO}
+                          ajuda={comAvisoDeTextoLivre()}
                           value={campos.outro}
                           onChange={(e) => mudarCampo('outro', e.currentTarget.value)}
                           erro={errosDosCampos.outro}
@@ -474,7 +476,7 @@ export function PaginaAlunoAgendar() {
                       )}
                       <Textarea
                         rotulo="Dúvida para a Gabriela (opcional)"
-                        ajuda="Ela poderá ler a dúvida ao abrir este encontro na agenda."
+                        ajuda={comAvisoDeTextoLivre('Ela poderá ler a dúvida ao abrir este encontro na agenda.')}
                         rows={3}
                         maxLength={LIMITE_DA_DUVIDA}
                         value={campos.duvida}

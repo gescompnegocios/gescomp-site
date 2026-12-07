@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
+import { comAvisoDeTextoLivre } from '@/config/aviso-texto-livre'
 import { ROTAS } from '@/config/rotas'
 import { BotaoWhatsAppDaGabriela } from '@/features/contato/BotaoWhatsAppDaGabriela'
 import { CONTEUDO_SEUS_DIREITOS as C, TIPOS_DE_PEDIDO } from '@/features/titular/conteudo'
@@ -77,6 +78,19 @@ export function PaginaSeusDireitos() {
         </div>
       </section>
 
+      <section aria-labelledby="exclusao" className="mt-10 border-t border-linha pt-8">
+        <h2 id="exclusao" className="text-h3">
+          {C.exclusao.titulo}
+        </h2>
+        <ul className="mt-4 list-disc space-y-2 pl-6 text-lg marker:text-petroleo-vibrante">
+          {C.exclusao.itens.map((i) => (
+            <li key={i}>{i}</li>
+          ))}
+        </ul>
+        <h3 className="mt-6 text-lg font-semibold">{C.canal.titulo}</h3>
+        <p className="mt-2 text-lg">{C.canal.texto}</p>
+      </section>
+
       <section aria-labelledby="pedido" className="mt-10 border-t border-linha pt-8">
         <h2 id="pedido" className="text-h3">
           {C.formulario.titulo}
@@ -126,6 +140,7 @@ export function PaginaSeusDireitos() {
             </Select>
             <Textarea
               rotulo="Conte mais (opcional)"
+              ajuda={comAvisoDeTextoLivre()}
               maxLength={LIMITE_DA_DESCRICAO}
               value={dados.descricao}
               erro={erros.descricao}

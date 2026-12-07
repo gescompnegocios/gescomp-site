@@ -51,6 +51,7 @@ export function RodapeDaMentoria({ naVsl = false }: { naVsl?: boolean }) {
       <nav className="wrap links-legais" aria-label="Links legais">
         <Link to={ROTAS.regras}>Regras da mentoria</Link>
         <Link to={ROTAS.privacidade}>Privacidade</Link>
+        <Link to={ROTAS.cookies}>Cookies</Link>
         <Link to={ROTAS.seusDireitos}>Seus direitos (LGPD)</Link>
         <BotaoPreferenciasDeCookies />
       </nav>

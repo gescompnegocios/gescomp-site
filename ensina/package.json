@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "emails:preview": "node scripts/emails-preview.ts",
+    "verificar:textos-legais": "node scripts/verificar-textos-legais.ts",
     "test:funcoes": "npm --prefix ../supabase test",
     "test:banco": "node ../supabase/tests/rodar-sql-local.mjs",
     "verificar:dist": "node scripts/verificar-dist.mjs"
