@@ -8,6 +8,7 @@
 import { lerCorpoLimitado } from '../_shared/corpo.ts'
 import { cabecalhosCors, origemDoSite, respostaJson, responderOpcoes } from '../_shared/cors.ts'
 import { CAMPO_ISCA, hashDoIp, ipDaRequisicao } from '../funil-enviar/manipulador.ts'
+import { avisarNovoPedido, type DependenciasDoAviso } from './aviso.ts'
 
 export const TIPOS_DE_PEDIDO = [
   'confirmacao_acesso',
@@ -31,6 +32,14 @@ export interface PedidoDoTitular {
   descricao: string | null
 }
 
+export interface PedidoGravado {
+  protocolo: string
+  novo: boolean
+  /** Datas ISO devolvidas pelo banco. */
+  criadoEm: string
+  prazoEm: string
+}
+
 export interface DependenciasTitular {
   /** Variável PUBLIC_SITE_URL. */
   publicSiteUrl: string | undefined
@@ -41,8 +50,10 @@ export interface DependenciasTitular {
     contar(chave: string, desdeMs: number): Promise<number>
     registrar(chave: string): Promise<void>
   }
-  /** Grava o pedido (RPC `titular_pedido_criar`) e devolve o protocolo. */
-  criarPedido(pedido: PedidoDoTitular): Promise<string>
+  /** Grava o pedido (RPC `titular_pedido_registrar`). `novo: false` = repetição das últimas 24 h (sem aviso). */
+  criarPedido(pedido: PedidoDoTitular): Promise<PedidoGravado>
+  /** Aviso à Gabriela (T-071). Sem isto, nenhum e-mail é enviado. */
+  aviso?: DependenciasDoAviso
   agora?: () => Date
 }
 
@@ -120,7 +131,18 @@ export async function tratarTitularPedido(req: Request, deps: DependenciasTitula
     }
     await deps.limite.registrar(chave)
 
-    const protocolo = await deps.criarPedido(validacao.pedido)
+    const gravado = await deps.criarPedido(validacao.pedido)
+    const { protocolo } = gravado
+    // Só pedido novo avisa a Gabriela; o aviso nunca lança, então não muda a resposta ao titular.
+    if (gravado.novo && deps.aviso) {
+      await avisarNovoPedido(deps.aviso, {
+        tipo: validacao.pedido.tipo,
+        protocolo,
+        criadoEm: gravado.criadoEm,
+        prazoEm: gravado.prazoEm,
+        site: origemDoSite(deps.publicSiteUrl) ?? '',
+      })
+    }
     return respostaJson({ ok: true, protocolo }, 200, cors)
   } catch (e) {
     // Sem detalhes: o erro pode conter dados da pessoa ou do banco.

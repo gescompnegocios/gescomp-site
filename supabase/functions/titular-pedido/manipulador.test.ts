@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import type { LinhaLog } from '../_shared/resend.ts'
 import {
   LIMITE_DE_PEDIDOS_POR_HORA,
   tratarTitularPedido,
@@ -24,7 +25,7 @@ function montar(sobras: Partial<DependenciasTitular> = {}) {
     },
     criarPedido: async (p) => {
       gravados.push(p)
-      return 'A1B2C3D4'
+      return { protocolo: 'A1B2C3D4', novo: true, criadoEm: '2026-12-07T15:00:00Z', prazoEm: '2026-12-22T15:00:00Z' }
     },
     ...sobras,
   }
@@ -126,5 +127,114 @@ describe('tratarTitularPedido', () => {
     const r = await tratarTitularPedido(pedido(valido), falha.deps)
     assert.equal(r.status, 500)
     assert.doesNotMatch(await r.text(), /maria|detalhe/)
+  })
+})
+
+describe('aviso por e-mail à Gabriela (T-071)', () => {
+  type Chamada = { url: string; corpo: string }
+  function comAviso(opcoes: { novo?: boolean; resposta?: { ok: boolean; status: number }; destinatario?: string | null } = {}) {
+    const chamadas: Chamada[] = []
+    const logs: LinhaLog[] = []
+    const base = montar()
+    const resposta = opcoes.resposta ?? { ok: true, status: 200 }
+    const deps: DependenciasTitular = {
+      ...base.deps,
+      criarPedido: async (p) => {
+        base.gravados.push(p)
+        return { protocolo: 'A1B2C3D4', novo: opcoes.novo ?? true, criadoEm: '2026-12-07T15:00:00Z', prazoEm: '2026-12-22T15:00:00Z' }
+      },
+      aviso: {
+        destinatario: async () => (opcoes.destinatario === undefined ? 'gabriela@example.test' : opcoes.destinatario),
+        resend: {
+          config: { apiKey: 're_chave_secreta', from: 'GESCOMP <ensina@example.test>' },
+          fetch: async (url, init) => {
+            chamadas.push({ url, corpo: init.body })
+            return { ...resposta, text: async () => (resposta.ok ? '{"id":"abc"}' : '{"message":"chave re_chave_secreta recusada"}') }
+          },
+          registrarLog: async (l) => void logs.push(l),
+        },
+      },
+    }
+    return { deps, chamadas, logs }
+  }
+
+  it('pedido novo: envia um e-mail só com tipo, protocolo, data, prazo e link do painel', async () => {
+    const { deps, chamadas, logs } = comAviso()
+    const r = await tratarTitularPedido(pedido({ ...valido, descricao: 'meu segredo detalhado' }), deps)
+    assert.equal(r.status, 200)
+    assert.deepEqual(await r.json(), { ok: true, protocolo: 'A1B2C3D4' })
+    assert.equal(chamadas.length, 1)
+    const enviado = JSON.parse(chamadas[0]?.corpo ?? '{}') as { to: string[]; subject: string; html: string; text: string }
+    assert.deepEqual(enviado.to, ['gabriela@example.test'])
+    assert.equal(enviado.subject, 'Novo pedido de privacidade — protocolo A1B2C3D4')
+    for (const parte of [enviado.html, enviado.text]) {
+      assert.match(parte, /Correção de dados/)
+      assert.match(parte, /A1B2C3D4/)
+      assert.match(parte, /07\/12\/2026/)
+      assert.match(parte, /22\/12\/2026/)
+      assert.match(parte, new RegExp(`${SITE}/painel/pedidos-titular`))
+      assert.doesNotMatch(parte, /Maria|maria@|example\.test\/?maria|corrigir meu nome|segredo detalhado/i)
+    }
+    assert.equal(logs.length, 1)
+    assert.equal(logs[0]?.tipo, 'novo_pedido_titular')
+    assert.equal(logs[0]?.status, 'enviado')
+    assert.equal(logs[0]?.para, 'gabriela@example.test')
+    assert.doesNotMatch(JSON.stringify(logs), /Maria|maria@|segredo detalhado/i)
+  })
+
+  it('repetição do mesmo pedido em 24 h: responde 200 e não envia', async () => {
+    const { deps, chamadas, logs } = comAviso({ novo: false })
+    const r = await tratarTitularPedido(pedido(valido), deps)
+    assert.equal(r.status, 200)
+    assert.deepEqual(await r.json(), { ok: true, protocolo: 'A1B2C3D4' })
+    assert.equal(chamadas.length + logs.length, 0)
+  })
+
+  it('falha do Resend: o titular continua com 200 e o erro vai para emails_log sem a chave', async () => {
+    const { deps, chamadas, logs } = comAviso({ resposta: { ok: false, status: 403 } })
+    const r = await tratarTitularPedido(pedido(valido), deps)
+    assert.equal(r.status, 200)
+    assert.deepEqual(await r.json(), { ok: true, protocolo: 'A1B2C3D4' })
+    assert.equal(chamadas.length, 1)
+    assert.equal(logs.length, 1)
+    assert.equal(logs[0]?.status, 'falhou')
+    assert.match(logs[0]?.erro ?? '', /403/)
+    assert.doesNotMatch(logs[0]?.erro ?? '', /re_chave_secreta/)
+  })
+
+  it('falha ao gravar o log, ao ler o destinatário ou rede caída: ainda 200', async () => {
+    const semLog = comAviso()
+    semLog.deps.aviso!.resend.registrarLog = async () => {
+      throw new Error('banco fora')
+    }
+    assert.equal((await tratarTitularPedido(pedido(valido), semLog.deps)).status, 200)
+    const semDest = comAviso()
+    semDest.deps.aviso!.destinatario = async () => {
+      throw new Error('banco fora')
+    }
+    assert.equal((await tratarTitularPedido(pedido(valido), semDest.deps)).status, 200)
+    const semRede = comAviso()
+    semRede.deps.aviso!.resend.fetch = async () => {
+      throw new Error('rede caída')
+    }
+    assert.equal((await tratarTitularPedido(pedido(valido), semRede.deps)).status, 200)
+  })
+
+  it('sem destinatário configurado: não envia e responde 200', async () => {
+    const { deps, chamadas } = comAviso({ destinatario: null })
+    assert.equal((await tratarTitularPedido(pedido(valido), deps)).status, 200)
+    assert.equal(chamadas.length, 0)
+  })
+
+  it('campo isca e limite estourado não avisam ninguém', async () => {
+    const isca = comAviso()
+    await tratarTitularPedido(pedido({ ...valido, site_empresa: 'http://spam.example' }), isca.deps)
+    assert.equal(isca.chamadas.length, 0)
+    const limite = comAviso()
+    const contador = montar()
+    contador.definirContagem(LIMITE_DE_PEDIDOS_POR_HORA)
+    limite.deps.limite = contador.deps.limite
+    assert.equal((await tratarTitularPedido(pedido(valido), limite.deps)).status, 429)
+    assert.equal(limite.chamadas.length, 0)
   })
 })
