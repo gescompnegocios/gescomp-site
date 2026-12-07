@@ -200,7 +200,7 @@ export const PRIVACIDADE: DocumentoLegal = {
         'A GESCOMP Ensina pode usar o **Meta Pixel**, uma ferramenta da Meta (Facebook e Instagram) que mede quantas pessoas chegam pelos anúncios e se interessam pela mentoria. Quando ele está ativo, a Meta pode receber informações do seu navegador, como endereço IP, tipo de aparelho e as páginas públicas que você visita, e pode usar cookies ou identificadores próprios. O tratamento feito pela Meta segue a política dela.',
         '**Não enviamos à Meta o seu nome, e-mail, WhatsApp ou qualquer dado das suas respostas.** Os eventos enviados são apenas: visita à página, visualização da página da mentoria, envio do questionário, clique para falar pelo WhatsApp e cadastro concluído.',
         'O Pixel não é usado na área do aluno, no painel nem na tela de cadastro.',
-        'Nesta fase não há uma faixa de cookies na tela: este aviso é a forma de informar o uso. Você pode bloquear cookies e rastreadores nas configurações do seu navegador ou em extensões, e ajustar as preferências de anúncios na sua conta da Meta.',
+        'O Pixel só é ativado se você aceitar na faixa de cookies da tela. Se recusar, nada é enviado à Meta. Você pode mudar a escolha quando quiser em "Preferências de cookies", no rodapé. Também pode bloquear cookies e rastreadores nas configurações do seu navegador ou em extensões, e ajustar as preferências de anúncios na sua conta da Meta.',
         'Além disso, depois do login, o navegador guarda localmente os dados necessários para mantê-lo conectado.',
       ],
     },

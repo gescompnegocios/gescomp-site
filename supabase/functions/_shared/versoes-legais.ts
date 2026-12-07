@@ -11,8 +11,8 @@ export type TipoVersionado = 'privacidade' | 'regras'
 
 export const VERSOES_LEGAIS: Record<TipoVersionado, { versao: string; sha256: string }> = {
   privacidade: {
-    versao: 'minuta-2026-11-19',
-    sha256: '5146a479599bcc0f71396ee605ed0ac97964cad4273352933cd4e1940ebd99c9',
+    versao: 'minuta-2026-12-07',
+    sha256: 'bbc0c45b2345032143edb6fc4185f050f3896c82523df41831597ec68f0bb572',
   },
   regras: {
     versao: 'minuta-2026-11-19',

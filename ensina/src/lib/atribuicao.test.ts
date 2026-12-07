@@ -7,6 +7,7 @@ import {
   capturarPrimeiraVisita,
   lerAtribuicao,
   referrerExterno,
+  removerFbclid,
 } from './atribuicao.ts'
 
 const APP = 'https://ensina.exemplo.com.br'
@@ -26,6 +27,7 @@ describe('lerAtribuicao', () => {
       '?utm_source=instagram&utm_medium=cpc&utm_campaign=lancamento&utm_content=a1&utm_term=contabil&fbclid=AbC&token=segredo',
       '',
       APP,
+      true,
     )
     assert.deepEqual(a, {
       utm_source: 'instagram',
@@ -64,7 +66,7 @@ describe('capturarPrimeiraVisita', () => {
   it('se a primeira visita não tinha campanha e a seguinte tem, a campanha passa a valer', () => {
     const a = falso()
     capturarPrimeiraVisita(a, '', 'https://google.com/', APP)
-    capturarPrimeiraVisita(a, '?utm_source=meta&fbclid=AbC', '', APP)
+    capturarPrimeiraVisita(a, '?utm_source=meta&fbclid=AbC', '', APP, true)
     assert.deepEqual(atribuicaoGuardada(a), {
       utm_source: 'meta',
       fbclid: 'AbC',
@@ -95,5 +97,24 @@ describe('capturarPrimeiraVisita', () => {
     assert.deepEqual(atribuicaoGuardada(a), {})
     a.dados.set(CHAVE_DA_ATRIBUICAO, JSON.stringify({ utm_source: 5, hack: 'x', fbclid: 'ok' }))
     assert.deepEqual(atribuicaoGuardada(a), { fbclid: 'ok' })
+  })
+})
+
+describe('fbclid só com consentimento de cookies (T-051)', () => {
+  const consulta = '?utm_source=meta&fbclid=AbC'
+  it('sem permissão, o fbclid não é lido nem guardado (UTMs seguem)', () => {
+    assert.deepEqual(lerAtribuicao(consulta, '', APP), { utm_source: 'meta' })
+    const a = falso()
+    capturarPrimeiraVisita(a, consulta, '', APP)
+    assert.deepEqual(atribuicaoGuardada(a), { utm_source: 'meta' })
+    assert.ok(!(a.dados.get(CHAVE_DA_ATRIBUICAO) ?? '').includes('AbC'))
+  })
+  it('revogar apaga o fbclid já guardado e mantém o resto', () => {
+    const a = falso()
+    capturarPrimeiraVisita(a, consulta, '', APP, true)
+    assert.deepEqual(atribuicaoGuardada(a), { utm_source: 'meta', fbclid: 'AbC' })
+    removerFbclid(a)
+    assert.deepEqual(atribuicaoGuardada(a), { utm_source: 'meta' })
+    assert.doesNotThrow(() => removerFbclid(null))
   })
 })

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { INSTAGRAM_URL } from '@/config/funil'
 import { ROTAS } from '@/config/rotas'
 import { SITE_PRINCIPAL_URL } from '@/config/ambiente'
+import { BotaoPreferenciasDeCookies } from '@/components/BannerCookies'
 import { LogoEnsina } from '@/components/Marca'
 import { useConfiguracaoPublica } from '@/features/contato/useWhatsAppDasMentorias'
 import { lerIdentidadePublica } from '@/features/contato/identidade-publica'
@@ -50,6 +51,7 @@ export function RodapeDaMentoria({ naVsl = false }: { naVsl?: boolean }) {
       <nav className="wrap links-legais" aria-label="Links legais">
         <Link to={ROTAS.regras}>Regras da mentoria</Link>
         <Link to={ROTAS.privacidade}>Privacidade</Link>
+        <BotaoPreferenciasDeCookies />
       </nav>
     </footer>
   )

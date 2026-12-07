@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 import { BotaoLink } from '@/components/ui/Button'
+import { BotaoPreferenciasDeCookies } from '@/components/BannerCookies'
 import { Marca } from '@/components/Marca'
 import { RodapeDaMentoria } from '@/components/inicio/RodapeDaMentoria'
 import { NOME_DO_APP, SITE_PRINCIPAL_URL } from '@/config/ambiente'
@@ -64,6 +65,7 @@ export function LayoutPublico() {
               <Link to={ROTAS.privacidade} className="inline-flex min-h-12 items-center">
                 Privacidade
               </Link>
+              <BotaoPreferenciasDeCookies className="inline-flex min-h-12 items-center text-petroleo underline" />
               <a href={SITE_PRINCIPAL_URL} className="inline-flex min-h-12 items-center">
                 Site da GESCOMP
               </a>

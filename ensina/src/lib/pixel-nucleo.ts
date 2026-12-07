@@ -22,13 +22,19 @@ export type Fbq = (...argumentos: unknown[]) => void
 export type OpcoesDoPixel = {
   /** Valor de VITE_META_PIXEL_ID. Vazio ou inválido deixa o pixel desligado. */
   id: string | undefined
-  /** Carrega o script da Meta e devolve a função fbq. Só é chamada com ID válido. */
+  /** Carrega o script da Meta e devolve a função fbq. Só é chamada com ID válido E com consentimento. */
   carregar: (id: string) => Fbq
+  /** A pessoa aceitou os cookies de medição (opt-in)? Sem isso, nada é carregado nem enviado (T-051). */
+  consentido: () => boolean
+  /** Remove os rastros locais da Meta (cookies `_fbp` e `_fbc`) ao revogar. */
+  limparRastros: () => void
 }
 
 export type Pixel = {
   /** Há um ID válido? Se não, tudo abaixo não faz nada. */
   ativo: boolean
+  /** A pessoa recusou ou revogou: para os eventos, avisa a Meta e apaga os cookies dela. */
+  revogar: () => void
   /** Visita a uma página pública. Devolve false se já foi contada (evita duplicar) ou se está desligado. */
   pageView: (caminho: string) => boolean
   /** Alguém viu um conteúdo (ex.: a página da mentoria). */
@@ -43,15 +49,20 @@ export type Pixel = {
 
 const ID_VALIDO = /^\d{5,20}$/
 
-export function criarPixel({ id, carregar }: OpcoesDoPixel): Pixel {
+export function criarPixel({ id, carregar, consentido, limparRastros }: OpcoesDoPixel): Pixel {
   const idLimpo = (id ?? '').trim()
   const ativo = ID_VALIDO.test(idLimpo)
   let fbq: Fbq | null = null
   let ultimoCaminho: string | null = null
+  let revogado = false
 
-  /** Carrega o script na primeira necessidade. Sem ID válido, devolve null. */
+  /** Carrega o script na primeira necessidade. Sem ID válido ou sem consentimento, devolve null. */
   function garantir(): Fbq | null {
-    if (!ativo) return null
+    if (!ativo || !consentido()) return null
+    if (fbq && revogado) {
+      fbq('consent', 'grant')
+      revogado = false
+    }
     if (!fbq) {
       fbq = carregar(idLimpo)
       // Desliga a configuração automática da Meta (cliques em botões, leitura de campos de
@@ -71,8 +82,17 @@ export function criarPixel({ id, carregar }: OpcoesDoPixel): Pixel {
 
   return {
     ativo,
+    revogar() {
+      ultimoCaminho = null
+      if (fbq && !revogado) {
+        fbq('consent', 'revoke')
+        revogado = true
+      }
+      if (ativo) limparRastros()
+    },
     pageView(caminho) {
-      if (!ativo || caminho === ultimoCaminho) return false
+      // Sem consentimento não marca a página como contada: após o aceite, a página atual ainda conta.
+      if (!ativo || !consentido() || caminho === ultimoCaminho) return false
       ultimoCaminho = caminho
       enviar('PageView')
       return true

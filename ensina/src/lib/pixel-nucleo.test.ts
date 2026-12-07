@@ -9,9 +9,11 @@ import { criarPixel, type Fbq } from './pixel-nucleo.ts'
 
 type Chamada = unknown[]
 
-function montar(id: string | undefined) {
+function montar(id: string | undefined, consentido = true) {
   const chamadas: Chamada[] = []
   let carregamentos = 0
+  let limpezas = 0
+  let aceito = consentido
   const fbq: Fbq = (...args) => {
     chamadas.push(args)
   }
@@ -21,8 +23,20 @@ function montar(id: string | undefined) {
       carregamentos += 1
       return fbq
     },
+    consentido: () => aceito,
+    limparRastros: () => {
+      limpezas += 1
+    },
   })
-  return { pixel, chamadas, carregamentos: () => carregamentos }
+  return {
+    pixel,
+    chamadas,
+    carregamentos: () => carregamentos,
+    limpezas: () => limpezas,
+    definirConsentimento: (v: boolean) => {
+      aceito = v
+    },
+  }
 }
 
 const ID_FALSO = '000000000000000'
@@ -93,6 +107,61 @@ describe('Meta Pixel com ID', () => {
       assert.deepEqual(Object.keys(parametros as object), ['content_name'])
       assert.ok(permitidos.has((parametros as { content_name: string }).content_name))
     }
+  })
+})
+
+function dispararTudo(p: ReturnType<typeof montar>['pixel']) {
+  p.pageView('/')
+  p.viewContent('pagina-da-mentoria')
+  p.lead()
+  p.contato()
+  p.cadastroConcluido()
+}
+
+describe('Meta Pixel e consentimento de cookies (T-051)', () => {
+  it('sem aceite (recusado ou sem escolha) não carrega o script nem envia evento', () => {
+    const t = montar(ID_FALSO, false)
+    assert.equal(t.pixel.pageView('/'), false)
+    dispararTudo(t.pixel)
+    assert.equal(t.carregamentos(), 0)
+    assert.deepEqual(t.chamadas, [])
+  })
+
+  it('após o aceite, a página que já estava aberta ainda conta', () => {
+    const t = montar(ID_FALSO, false)
+    t.pixel.pageView('/')
+    t.definirConsentimento(true)
+    assert.equal(t.pixel.pageView('/'), true)
+    assert.equal(t.carregamentos(), 1)
+  })
+
+  it('revogar para os eventos, avisa a Meta e limpa os cookies; aceitar de novo reativa sem recarregar o script', () => {
+    const t = montar(ID_FALSO)
+    t.pixel.pageView('/')
+    t.definirConsentimento(false)
+    t.pixel.revogar()
+    assert.equal(t.limpezas(), 1)
+    const antes = t.chamadas.length
+    assert.deepEqual(t.chamadas[antes - 1], ['consent', 'revoke'])
+    dispararTudo(t.pixel)
+    assert.equal(t.chamadas.length, antes)
+    t.definirConsentimento(true)
+    t.pixel.lead()
+    assert.deepEqual(t.chamadas.slice(antes), [
+      ['consent', 'grant'],
+      ['track', 'Lead'],
+    ])
+    assert.equal(t.carregamentos(), 1)
+  })
+
+  it('revogar sem nunca ter carregado só limpa os cookies; sem ID não faz nada', () => {
+    const t = montar(ID_FALSO, false)
+    t.pixel.revogar()
+    assert.equal(t.limpezas(), 1)
+    assert.deepEqual(t.chamadas, [])
+    const semId = montar(undefined, false)
+    semId.pixel.revogar()
+    assert.equal(semId.limpezas(), 0)
   })
 })
 

@@ -30,11 +30,20 @@ export function referrerExterno(referrer: string, origemDoApp: string): string |
   }
 }
 
-/** Extrai os parâmetros de campanha da consulta da URL e o referrer externo. */
-export function lerAtribuicao(search: string, referrer: string, origemDoApp: string): Atribuicao {
+/**
+ * Extrai os parâmetros de campanha da consulta da URL e o referrer externo.
+ * O `fbclid` (identificador da Meta) só entra com `permitirFbclid`, isto é, com o aceite de cookies (T-051).
+ */
+export function lerAtribuicao(
+  search: string,
+  referrer: string,
+  origemDoApp: string,
+  permitirFbclid = false,
+): Atribuicao {
   const consulta = new URLSearchParams(search)
   const saida: Atribuicao = {}
   for (const nome of PARAMETROS_DE_CAMPANHA) {
+    if (nome === 'fbclid' && !permitirFbclid) continue
     const valor = consulta.get(nome)
     if (valor && valor.length <= TAMANHO_MAXIMO) saida[nome] = valor
   }
@@ -72,9 +81,10 @@ export function capturarPrimeiraVisita(
   search: string,
   referrer: string,
   origemDoApp: string,
+  permitirFbclid = false,
 ): Atribuicao {
   const guardada = ler(a)
-  const atual = lerAtribuicao(search, referrer, origemDoApp)
+  const atual = lerAtribuicao(search, referrer, origemDoApp, permitirFbclid)
   if (guardada && (temCampanha(guardada) || !temCampanha(atual))) return guardada
   const nova: Atribuicao =
     guardada?.referrer && !atual.referrer ? { ...atual, referrer: guardada.referrer } : atual
@@ -89,4 +99,16 @@ export function capturarPrimeiraVisita(
 /** A origem guardada nesta sessão (vazia se não houver). */
 export function atribuicaoGuardada(a: ArmazenamentoLike | null): Atribuicao {
   return ler(a) ?? {}
+}
+
+/** Ao recusar ou revogar os cookies, apaga o `fbclid` já guardado nesta sessão. */
+export function removerFbclid(a: ArmazenamentoLike | null): void {
+  const guardada = ler(a)
+  if (!a || !guardada || guardada.fbclid === undefined) return
+  delete guardada.fbclid
+  try {
+    a.setItem(CHAVE_DA_ATRIBUICAO, JSON.stringify(guardada))
+  } catch {
+    // Sem armazenamento: nada guardado a remover.
+  }
 }
