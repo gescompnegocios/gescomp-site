@@ -16,6 +16,7 @@ import { TEXTO_FINALIDADE_NASCIMENTO } from '@/features/aluno/data-nascimento'
 import { comAvisoDeTextoLivre } from '@/config/aviso-texto-livre'
 import { DECLARACAO_MAIORIDADE } from '@/config/textos'
 import { useTituloDaPagina } from '@/hooks/useTituloDaPagina'
+import { focarPrimeiroErro } from '@/lib/foco-no-erro'
 import { formatarWhatsApp } from '@/lib/whatsapp'
 import { usarRotasPrivadas } from '@/lib/previa-privada'
 
@@ -103,7 +104,10 @@ function CadastroComToken({ token }: { token: string }) {
     setErros(problemas)
     setErroGeral('')
     setEmailExistente(false)
-    if (Object.keys(problemas).length) return
+    if (Object.keys(problemas).length) {
+      focarPrimeiroErro(e.currentTarget as HTMLFormElement)
+      return
+    }
     setEnviando(true)
     try {
       const resultadoCadastro = await api.concluir({

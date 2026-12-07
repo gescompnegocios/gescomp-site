@@ -6,6 +6,7 @@ import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import { comAvisoDeTextoLivre } from '@/config/aviso-texto-livre'
 import { ROTAS } from '@/config/rotas'
+import { focarPrimeiroErro } from '@/lib/foco-no-erro'
 import { BotaoWhatsAppDaGabriela } from '@/features/contato/BotaoWhatsAppDaGabriela'
 import { CONTEUDO_SEUS_DIREITOS as C, TIPOS_DE_PEDIDO } from '@/features/titular/conteudo'
 import {
@@ -36,7 +37,10 @@ export function PaginaSeusDireitos() {
     setFalha('')
     const problemas = validarFormulario(dados)
     setErros(problemas)
-    if (Object.keys(problemas).length > 0) return
+    if (Object.keys(problemas).length > 0) {
+      focarPrimeiroErro(e.currentTarget as HTMLFormElement)
+      return
+    }
     setOcupado(true)
     try {
       setProtocolo(await api.enviar(dados))

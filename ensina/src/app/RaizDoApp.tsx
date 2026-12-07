@@ -46,8 +46,9 @@ export function RaizDoApp() {
 
   return (
     <>
-      <Outlet />
+      {/* Antes do conteúdo no DOM: quem navega por teclado ou leitor de tela encontra a escolha primeiro. */}
       <BannerCookies />
+      <Outlet />
     </>
   )
 }

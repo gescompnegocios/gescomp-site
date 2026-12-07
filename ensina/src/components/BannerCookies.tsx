@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { ROTAS } from '@/config/rotas'
@@ -31,6 +31,21 @@ export function BannerCookies() {
     if (reaberto) regiao.current?.focus()
   }, [reaberto])
 
+  // A faixa é fixa e cobriria o fim da página (rodapé e botões): reserva o espaço dela enquanto aparece.
+  useLayoutEffect(() => {
+    const el = regiao.current
+    if (!mostrar || !el) return
+    const reservar = () => {
+      document.body.style.paddingBottom = `${el.offsetHeight}px`
+    }
+    reservar()
+    window.addEventListener('resize', reservar)
+    return () => {
+      window.removeEventListener('resize', reservar)
+      document.body.style.paddingBottom = ''
+    }
+  }, [mostrar])
+
   if (!mostrar) return null
   return (
     <section
@@ -52,17 +67,17 @@ export function BannerCookies() {
             </Link>
           </p>
         </div>
-        <div className="flex shrink-0 flex-col gap-3 min-[420px]:flex-row">
+        <div className="flex shrink-0 gap-3">
           <Button
             variante="contorno"
-            className="min-[420px]:min-w-32"
+            className="flex-1 sm:min-w-32 sm:flex-none"
             onClick={() => consentimento.definir('recusado')}
           >
             Recusar
           </Button>
           <Button
             variante="contorno"
-            className="min-[420px]:min-w-32"
+            className="flex-1 sm:min-w-32 sm:flex-none"
             onClick={() => consentimento.definir('aceito')}
           >
             Aceitar
