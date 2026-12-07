@@ -15,6 +15,16 @@ export function linkHttpsSeguro(valor: unknown): string | null {
   }
 }
 
+/**
+ * Destino de link escrito nos textos (`[texto](destino)`): caminho interno (`/...`), `mailto:` ou `https://`.
+ * Barra interna que o navegador leria como outro site (`//x`, `/\x`, com tabulação ou quebra no meio) e qualquer
+ * barra invertida são recusadas; `javascript:`, `data:` e `http:` nunca passam.
+ */
+export function destinoDeTextoPermitido(destino: string): boolean {
+  if (/[\s\p{Cc}\\]/u.test(destino)) return false
+  return /^(\/(?!\/)|mailto:|https:\/\/)/.test(destino)
+}
+
 /** Aceita só link `https://wa.me/...` (o único destino que o painel gera para WhatsApp). */
 export function linkWaMeSeguro(valor: unknown): string | null {
   const seguro = linkHttpsSeguro(valor)

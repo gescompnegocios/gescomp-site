@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { destinoDeTextoPermitido } from '@/lib/links'
 
 /**
  * Mostra um texto simples com dois recursos: **negrito** e [texto](destino).
@@ -8,10 +9,6 @@ import { Link } from 'react-router-dom'
  */
 const PADRAO = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/g
 const LINK = /^\[([^\]]+)\]\(([^)\s]+)\)$/
-
-function destinoPermitido(destino: string): boolean {
-  return /^(\/(?!\/)|mailto:|https:\/\/)/.test(destino)
-}
 
 export function TextoInline({ texto }: { texto: string }) {
   const partes: ReactNode[] = texto.split(PADRAO).map((parte, i) => {
@@ -28,7 +25,7 @@ export function TextoInline({ texto }: { texto: string }) {
     const link = LINK.exec(parte)
     if (link) {
       const [, rotulo = '', destino = ''] = link
-      if (!destinoPermitido(destino)) return <Fragment key={i}>{rotulo}</Fragment>
+      if (!destinoDeTextoPermitido(destino)) return <Fragment key={i}>{rotulo}</Fragment>
       return destino.startsWith('/') ? (
         <Link key={i} to={destino} className="font-semibold underline underline-offset-4">
           {rotulo}
