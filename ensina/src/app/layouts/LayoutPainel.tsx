@@ -4,6 +4,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Settings,
+  ShieldCheck,
   UserRound,
   Users,
 } from 'lucide-react'
@@ -17,6 +18,7 @@ const itens: ItemDeMenu[] = [
   { para: ROTAS.painel.alunos, rotulo: 'Alunos', icone: GraduationCap },
   { para: ROTAS.painel.agenda, rotulo: 'Agenda', icone: CalendarDays },
   { para: ROTAS.painel.disponibilidade, rotulo: 'Disponibilidade', icone: CalendarClock },
+  { para: ROTAS.painel.pedidosTitular, rotulo: 'Pedidos do titular', icone: ShieldCheck },
   { para: ROTAS.painel.configuracoes, rotulo: 'Configurações', icone: Settings },
   { para: ROTAS.painel.meusDados, rotulo: 'Meus dados', icone: UserRound },
 ]

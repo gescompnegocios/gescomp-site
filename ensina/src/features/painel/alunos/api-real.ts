@@ -1,4 +1,5 @@
 import { ErroApiAlunos, type ApiAlunos } from './api.ts'
+import { MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA } from '../interessados/api.ts'
 import { progressoDaContratacao } from './operacoes.ts'
 import type { Aluno, DadosEditaveis, NovaContratacao } from './tipos.ts'
 
@@ -15,6 +16,7 @@ type Query = PromiseLike<Resposta> & {
 }
 export interface ClienteAlunos {
   from(t: string): Query
+  rpc(funcao: string, args: object): PromiseLike<Resposta>
   functions: {
     invoke(nome: string, o: { body: object }): Promise<{ data: unknown; error: unknown }>
   }
@@ -206,6 +208,18 @@ export function criarApiReal(cliente: ClienteAlunos): ApiAlunos {
     },
     async excluirLocal() {
       throw new ErroApiAlunos('Exclusão habilitada somente para fichas simuladas.')
+    },
+    async registrarExportacao(quantidade) {
+      // Qualquer falha (rede, permissão, servidor) vira a mesma frase: sem registro, não há exportação.
+      await executar(() =>
+        cliente.rpc('registrar_acao_admin', {
+          p_acao: 'exportar_csv_alunos',
+          p_alvo: null,
+          p_detalhes: { linhas: quantidade },
+        }),
+      ).catch(() => {
+        throw new ErroApiAlunos(MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA)
+      })
     },
   }
 }

@@ -72,6 +72,12 @@ export const roteador = createBrowserRouter([
               Component: (await import('./paginas/publico/PaginaPrivacidade')).PaginaPrivacidade,
             }),
           },
+          {
+            path: ROTAS.seusDireitos,
+            lazy: async () => ({
+              Component: (await import('./paginas/publico/PaginaSeusDireitos')).PaginaSeusDireitos,
+            }),
+          },
           { path: '*', element: <NaoEncontrada /> },
         ],
       },
@@ -160,6 +166,13 @@ export const roteador = createBrowserRouter([
             lazy: async () => ({
               Component: (await import('./paginas/painel/PaginaPainelConfiguracoes'))
                 .PaginaPainelConfiguracoes,
+            }),
+          },
+          {
+            path: 'pedidos-titular',
+            lazy: async () => ({
+              Component: (await import('./paginas/painel/PaginaPainelPedidosTitular'))
+                .PaginaPainelPedidosTitular,
             }),
           },
           {

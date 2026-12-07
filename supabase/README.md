@@ -111,11 +111,12 @@ node supabase/verificar-integracao.mjs --origin https://ensina.gescompnegocios.c
 A verificação consulta o estado do cadastro público e testa a sessão obrigatória, o cron protegido e o CORS. Usa GET e OPTIONS e retorna código 1 quando alguma checagem fica pendente. Repita depois de configurar `PUBLIC_SITE_URL` no Supabase. A criação de uma conta de teste e a confirmação de entrega pelo Resend fazem parte da validação integrada.
 
 
-O arquivo `config.toml` declara as regras das sete Edge Functions. Verifique cada regra no projeto vinculado antes de abrir a prévia.
+O arquivo `config.toml` declara as regras das Edge Functions. Verifique cada regra no projeto vinculado antes de abrir a prévia.
 
 | Funções | Verificação |
 | --- | --- |
 | `funil-enviar` | Entrada pública. Conferir requisição válida e os limites do formulário. |
+| `titular-pedido` (T-053) | Entrada pública (formulário de direitos do titular, mesmos secrets do funil). Conferir campo isca, limite de 5 pedidos por hora e o 429 no sexto. |
 | `convite-validar` e `cadastro-concluir` | Entrada pública por token. Conferir convite inválido, vencido, consumido e válido. |
 | `lembretes` | Execução pelo cron com `CRON_SECRET`. Conferir recusa sem o segredo e o acionamento em ambiente de teste. |
 | `convite-gerar`, `notificar` e `aluno-boas-vindas` | JWT ativo na configuração. Os handlers também conferem a identidade e o papel conforme a operação. |

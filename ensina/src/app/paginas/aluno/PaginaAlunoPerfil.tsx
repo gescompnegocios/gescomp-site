@@ -1,3 +1,5 @@
+import { BaixarMeusDados } from '@/features/aluno/BaixarMeusDados'
+import { formatarCpf, formatarNascimento } from '@/features/aluno/meus-dados'
 import { ExcluirConta } from '@/features/aluno/ExcluirConta'
 import { CamposMunicipio } from '@/components/ui/CamposMunicipio'
 import { estadoOficial, municipioOficial, validarMunicipio } from '@/lib/municipios'
@@ -16,6 +18,7 @@ export function PaginaAlunoPerfil() {
   useTituloDaPagina('Meus dados')
   const { usuario, perfil, recarregarPerfil } = useSessao()
   const [dados, setDados] = useState<Dados | null>(null)
+  const [somenteLeitura, setSomenteLeitura] = useState({ cpf: '', nascimento: '' })
   const [ocupado, setOcupado] = useState(false)
   const [errosDeLocal, setErrosDeLocal] = useState<ReturnType<typeof validarMunicipio>>({})
   const [aviso, setAviso] = useState<{
@@ -44,17 +47,22 @@ export function PaginaAlunoPerfil() {
         const { obterSupabase } = await import('@/lib/supabase')
         const { data, error } = await obterSupabase()
           .from('alunos')
-          .select('nome,whatsapp,cidade,uf')
+          .select('nome,whatsapp,cidade,uf,cpf,data_nascimento')
           .eq('id', usuario.id)
           .single()
         if (error || !data) throw new Error()
-        if (ativo)
+        if (ativo) {
           setDados({
             nome: data.nome,
             whatsapp: formatarWhatsApp(data.whatsapp),
             cidade: data.cidade ?? '',
             uf: data.uf ?? '',
           })
+          setSomenteLeitura({
+            cpf: data.cpf ? formatarCpf(String(data.cpf)) : '',
+            nascimento: data.data_nascimento ? formatarNascimento(String(data.data_nascimento)) : '',
+          })
+        }
       }
     }
     void carregar().catch(() => {
@@ -128,7 +136,11 @@ export function PaginaAlunoPerfil() {
           Conta
         </h2>
         <p className="mt-3 break-all">E-mail: {perfil?.email}</p>
-        <p className="mt-1 text-sm text-texto-2">Para alterar seu e-mail, fale com a GESCOMP.</p>
+        {somenteLeitura.cpf && <p className="mt-1">CPF: {somenteLeitura.cpf}</p>}
+        {somenteLeitura.nascimento && <p className="mt-1">Data de nascimento: {somenteLeitura.nascimento}</p>}
+        <p className="mt-1 text-sm text-texto-2">
+          Para alterar o e-mail, o CPF ou a data de nascimento, fale com a GESCOMP.
+        </p>
         {aviso &&
           (aviso.tipo === 'sucesso' ? (
             <p
@@ -212,6 +224,7 @@ export function PaginaAlunoPerfil() {
         <p className="mt-1 mb-6 text-sm text-texto-2">Informe a senha atual e escolha uma nova.</p>
         <FormularioTrocarSenha />
       </section>
+      {usuario && !AUTH_SIMULADA && <BaixarMeusDados alunoId={usuario.id} />}
       {import.meta.env.VITE_EXCLUSAO_CONTA === "true" && <ExcluirConta />}
     </div>
   )

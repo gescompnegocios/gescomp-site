@@ -64,7 +64,7 @@ begin
            where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
              and p.proname not in ('agendar_encontro','agendar_encontro_admin','remarcar_encontro_admin',
                'horarios_livres','resumo_painel','config_publica','is_admin','aluno_ativo','gerar_codigo_lead',
-               'cancelar_encontro_aluno','excluir_lead','registrar_acao_admin') loop
+               'cancelar_encontro_aluno','excluir_lead','registrar_acao_admin','responder_pedido_titular') loop
     raise exception 'Usuário logado executa função fora da lista permitida: %', r.proname;
   end loop;
 
@@ -129,6 +129,9 @@ insert into public.consentimentos (titular_tipo, aluno_user_id, tipo, versao, te
 insert into public.registro_acoes_admin (ator, acao, detalhes) values
  ('00000000-0000-4000-8000-000000000301','exportar_csv_leads','{"linhas": 2}');
 
+insert into public.pedidos_titular (id, nome, email, tipo) values
+ ('00000000-0000-4000-8000-000000007301','Titular Ficticio','titular@example.test','exclusao');
+
 -- ===== Parte B · Casos: o mesmo comando para admin (controle positivo) e para quem não pode =====
 -- esperado: 'ok' = precisa funcionar; 'nada' = recusa (erro) ou nenhuma linha afetada/lida.
 insert into teste_matriz.casos (quem, comando, esperado)
@@ -188,6 +191,14 @@ from (values
   ($$insert into public.registro_acoes_admin (ator, acao) values ('00000000-0000-4000-8000-000000000301', 'excluir_lead')$$, 'nada'),
   ($$update public.registro_acoes_admin set acao = 'excluir_lead'$$, 'nada'),
   ($$delete from public.registro_acoes_admin$$, 'nada'),
+  -- Pedidos do titular (T-053): só o admin lê e muda o status (pela função); ninguém cria nem altera pela API, nem o admin
+  ($$select 1 from public.pedidos_titular$$, 'ok'),
+  ($$select public.responder_pedido_titular('00000000-0000-4000-8000-000000007301', 'em_andamento')$$, 'ok'),
+  ($$select public.registrar_acao_admin('exportar_csv_alunos', null, '{"linhas": 1}'::jsonb)$$, 'ok'),
+  ($$insert into public.pedidos_titular (nome, email, tipo) values ('Xx', 'x@example.test', 'outro')$$, 'nada'),
+  ($$update public.pedidos_titular set status = 'respondido'$$, 'nada'),
+  ($$delete from public.pedidos_titular$$, 'nada'),
+  ($$select public.titular_pedido_criar('Xx', 'x@example.test', 'outro')$$, 'nada'),
   -- Retenção (T-055): rotina só do servidor; o núcleo da exclusão não é chamável pela API
   ($$select public.limpar_dados_vencidos()$$, 'nada'),
   ($$select public.excluir_lead_interno('00000000-0000-4000-8000-000000004301')$$, 'nada'),

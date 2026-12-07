@@ -108,5 +108,8 @@ export function criarApiSimulada(opcoes: OpcoesDaApiAlunosSimulada = {}): ApiAlu
       achar(alunos, id)
       gravar(alunos.filter((a) => a.id !== id))
     },
+    async registrarExportacao() {
+      // Demonstração: nada é gravado no servidor.
+    },
   }
 }

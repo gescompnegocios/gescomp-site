@@ -58,6 +58,13 @@ const PUBLICAS: Record<string, RotaPublica> = {
     descricao: METADADOS_PRIVACIDADE.descricao,
     rastrear: true,
   },
+  // Formulário de direitos do titular (LGPD): pode ser achado, mas o Pixel não conta a visita.
+  [ROTAS.seusDireitos]: {
+    titulo: `Seus direitos sobre seus dados · ${NOME_DO_APP}`,
+    descricao:
+      'Veja seus direitos sobre dados pessoais (LGPD, art. 18) e faça seu pedido à GESCOMP. Respondemos em até 15 dias.',
+    rastrear: false,
+  },
   // Página de agradecimento do funil: conta no Pixel, mas não deve aparecer nas buscas.
   [ROTAS.funilObrigado]: {
     titulo: `Obrigado · ${NOME_DO_APP}`,

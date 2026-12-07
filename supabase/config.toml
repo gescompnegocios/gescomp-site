@@ -35,6 +35,9 @@ verify_jwt = false
 [functions.funil-enviar]
 verify_jwt = false
 
+[functions.titular-pedido]
+verify_jwt = false
+
 [functions.convite-validar]
 verify_jwt = false
 

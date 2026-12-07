@@ -65,6 +65,9 @@ export function LayoutPublico() {
               <Link to={ROTAS.privacidade} className="inline-flex min-h-12 items-center">
                 Privacidade
               </Link>
+              <Link to={ROTAS.seusDireitos} className="inline-flex min-h-12 items-center">
+                Seus direitos (LGPD)
+              </Link>
               <BotaoPreferenciasDeCookies className="inline-flex min-h-12 items-center text-petroleo underline" />
               <a href={SITE_PRINCIPAL_URL} className="inline-flex min-h-12 items-center">
                 Site da GESCOMP

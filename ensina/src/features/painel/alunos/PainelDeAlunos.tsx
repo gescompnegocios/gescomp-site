@@ -12,7 +12,8 @@ import { formatarData } from '@/lib/datas'
 import { TEMAS } from '@/config/funil'
 import { rotuloDaOpcao } from '../interessados/ficha'
 import { ALUNOS_SIMULADOS, obterApiAlunos } from './cliente'
-import { gerarCsv } from './csv'
+import { MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA } from '../interessados/api'
+import { exportarAlunos } from './exportar'
 import { filtrarAlunos } from './operacoes'
 import type { Aluno } from './tipos'
 
@@ -25,6 +26,8 @@ export function PainelDeAlunos() {
   const [busca, setBusca] = useState('')
   const [status, setStatus] = useState<'todos' | 'ativo' | 'inativo'>('todos')
   const [carregando, setCarregando] = useState(true)
+  const [exportando, setExportando] = useState(false)
+  const [erroDaExportacao, setErroDaExportacao] = useState('')
   const carregar = useCallback(
     () =>
       obterApiAlunos()
@@ -43,16 +46,17 @@ export function PainelDeAlunos() {
     () => filtrarAlunos(alunos ?? [], busca, status),
     [alunos, busca, status],
   )
-  function exportar() {
-    if (!filtrados.length) return
-    const blob = new Blob([gerarCsv(filtrados)], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `alunos-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+  async function exportar() {
+    if (!filtrados.length || exportando) return
+    setExportando(true)
+    setErroDaExportacao('')
+    try {
+      await exportarAlunos(await obterApiAlunos(), filtrados)
+    } catch (e) {
+      setErroDaExportacao(e instanceof Error && e.name === 'ErroApiAlunos' ? e.message : MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA)
+    } finally {
+      setExportando(false)
+    }
   }
   return (
     <div className="min-w-0">
@@ -67,14 +71,20 @@ export function PainelDeAlunos() {
         </div>
         <Button
           variante="contorno"
-          onClick={exportar}
+          onClick={() => void exportar()}
           disabled={!filtrados.length}
+          carregando={exportando}
           className="w-full sm:w-auto"
         >
           <Download className="size-5 shrink-0" aria-hidden="true" /> Exportar planilha
           {filtrados.length ? ` (${filtrados.length})` : ''}
         </Button>
       </header>
+      {erroDaExportacao && (
+        <p role="alert" className="mt-4 rounded-botao border-l-4 border-erro bg-erro-fundo px-4 py-3 font-semibold text-erro">
+          {erroDaExportacao}
+        </p>
+      )}
       {ALUNOS_SIMULADOS && (
         <p className="mt-4 border-l-4 border-borda-campo pl-3 text-sm text-texto-2">
           <strong>Modo de demonstração:</strong> fichas fictícias em memória; nada é lido ou gravado

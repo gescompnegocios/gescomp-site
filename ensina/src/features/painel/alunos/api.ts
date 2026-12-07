@@ -10,6 +10,11 @@ export interface ApiAlunos {
   reenviarBoasVindas(id: string): Promise<void>
   atualizarEncontro(id: string, status: string): Promise<void>
   excluirLocal(id: string): Promise<void>
+  /**
+   * Registra no servidor (`registrar_acao_admin`, só admin) que a planilha de alunos vai ser exportada, só com a
+   * quantidade de linhas (nenhum dado pessoal). Se falhar, a planilha NÃO deve ser gerada (ver `exportar.ts`).
+   */
+  registrarExportacao(quantidade: number): Promise<void>
 }
 
 export class ErroApiAlunos extends Error {
