@@ -7,9 +7,9 @@ import { Modal, Sheet } from '@/components/ui/Modal'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Input } from '@/components/ui/Input'
 import { formatarWhatsApp } from '@/lib/whatsapp'
-import { cadastrarInteressadoManual, PAINEL_SIMULADO } from './cliente'
-import { baixarArquivoDeTexto } from './baixar'
-import { gerarCsv, nomeDoArquivoCsv } from './csv'
+import { MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA } from './api'
+import { cadastrarInteressadoManual, obterApiInteressados, PAINEL_SIMULADO } from './cliente'
+import { exportarInteressados } from './exportar'
 import { FichaDoInteressado } from './FichaDoInteressado'
 import { FiltrosDosInteressados } from './FiltrosDosInteressados'
 import {
@@ -57,6 +57,8 @@ export function PainelDeInteressados() {
   const [telefone, setTelefone] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [erroCadastro, setErroCadastro] = useState('')
+  const [exportando, setExportando] = useState(false)
+  const [erroDaExportacao, setErroDaExportacao] = useState('')
   async function cadastrar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (salvando) return
@@ -121,13 +123,21 @@ export function PainelDeInteressados() {
     )
   }
 
-  function exportar() {
-    if (!resultado || resultado.itens.length === 0) return
-    baixarArquivoDeTexto(
-      nomeDoArquivoCsv(new Date()),
-      gerarCsv(resultado.itens),
-      'text/csv;charset=utf-8',
-    )
+  async function exportar() {
+    if (!resultado || resultado.itens.length === 0 || exportando) return
+    setExportando(true)
+    setErroDaExportacao('')
+    try {
+      await exportarInteressados(await obterApiInteressados(), resultado.itens)
+    } catch (erro) {
+      setErroDaExportacao(
+        erro instanceof Error && erro.name === 'ErroApiInteressados'
+          ? erro.message
+          : MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA,
+      )
+    } finally {
+      setExportando(false)
+    }
   }
 
   const mudarFiltros = (parcial: Partial<Filtros>) => setFiltros((f) => ({ ...f, ...parcial }))
@@ -166,8 +176,9 @@ export function PainelDeInteressados() {
           </Button>
           <Button
             variante="contorno"
-            onClick={exportar}
+            onClick={() => void exportar()}
             className="flex-1 sm:flex-none"
+            carregando={exportando}
             disabled={!resultado || resultado.itens.length === 0}
           >
             <Download className="size-5" aria-hidden="true" />
@@ -175,6 +186,10 @@ export function PainelDeInteressados() {
           </Button>
         </div>
       </header>
+
+      {erroDaExportacao ? (
+        <p role="alert" className="mt-4 text-sm text-erro">{erroDaExportacao}</p>
+      ) : null}
 
       {PAINEL_SIMULADO ? (
         <p className="mt-4 border-l-4 border-borda-campo pl-3 text-sm text-texto-2">

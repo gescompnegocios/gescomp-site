@@ -64,7 +64,15 @@ export interface ApiInteressados {
    * anonimiza o e-mail no registro de envios. Recusa (`ErroApiInteressados` 'recusado') se já for aluno ativo.
    */
   excluirDefinitivamente(leadId: string): Promise<void>
+  /**
+   * Registra no servidor (função `registrar_acao_admin`, só admin) que a planilha vai ser exportada, só com a
+   * quantidade de linhas (nenhum dado pessoal). Se falhar, a planilha NÃO deve ser gerada (ver `exportar.ts`).
+   */
+  registrarExportacao(quantidade: number): Promise<void>
 }
+
+export const MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA =
+  'Não foi possível registrar a exportação, por isso a planilha não foi gerada. Confira a conexão e tente de novo.'
 
 /** Só estes campos viajam no `update` (o resto da ficha o painel nunca altera). */
 export function mudancasPermitidas(mudancas: MudancasDoLead): MudancasDoLead {

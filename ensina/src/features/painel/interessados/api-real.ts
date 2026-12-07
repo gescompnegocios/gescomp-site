@@ -7,6 +7,7 @@
  */
 import {
   ErroApiInteressados,
+  MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA,
   MENSAGENS_DE_ERRO,
   MOTIVOS_DA_EXCLUSAO,
   mudancasPermitidas,
@@ -241,6 +242,20 @@ export function criarApiReal(cliente: ClienteDeLeads): ApiInteressados {
       if (resposta === 'excluido') return
       const motivo = typeof resposta === 'string' ? MOTIVOS_DA_EXCLUSAO[resposta] : undefined
       throw new ErroApiInteressados('recusado', motivo ?? MENSAGENS_DE_ERRO.desconhecido)
+    },
+
+    async registrarExportacao(quantidade) {
+      // Qualquer falha (rede, permissão, servidor) vira a mesma frase: sem registro, não há exportação.
+      await executar(() =>
+        cliente.rpc('registrar_acao_admin', {
+          p_acao: 'exportar_csv_leads',
+          p_alvo: null,
+          p_detalhes: { linhas: quantidade },
+        }),
+      ).catch((erro: unknown) => {
+        const codigo = erro instanceof ErroApiInteressados ? erro.codigo : 'desconhecido'
+        throw new ErroApiInteressados(codigo, MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA)
+      })
     },
   }
 }

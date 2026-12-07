@@ -199,6 +199,10 @@ export function criarApiSimulada(opcoes: OpcoesDaApiSimulada = {}): ApiInteressa
       if (removida?.canal_cadastro === 'manual') salvarManuais()
     },
 
+    async registrarExportacao() {
+      // Simulação: nada é gravado em lugar nenhum.
+    },
+
     async cancelarConvite(leadId) {
       await esperar()
       const ficha = acharFicha(leadId)

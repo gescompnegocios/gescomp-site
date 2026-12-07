@@ -64,7 +64,7 @@ begin
            where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
              and p.proname not in ('agendar_encontro','agendar_encontro_admin','remarcar_encontro_admin',
                'horarios_livres','resumo_painel','config_publica','is_admin','aluno_ativo','gerar_codigo_lead',
-               'cancelar_encontro_aluno','excluir_lead') loop
+               'cancelar_encontro_aluno','excluir_lead','registrar_acao_admin') loop
     raise exception 'Usuário logado executa função fora da lista permitida: %', r.proname;
   end loop;
 
@@ -126,6 +126,8 @@ insert into public.convites (id, lead_id, token_hash, encontros_total, expira_em
 insert into public.emails_log (tipo, para) values ('teste','b@example.test');
 insert into public.consentimentos (titular_tipo, aluno_user_id, tipo, versao, texto_sha256, acao, origem) values
  ('aluno','00000000-0000-4000-8000-000000000303','privacidade','v1',repeat('a',64),'aceito','cadastro');
+insert into public.registro_acoes_admin (ator, acao, detalhes) values
+ ('00000000-0000-4000-8000-000000000301','exportar_csv_leads','{"linhas": 2}');
 
 -- ===== Parte B · Casos: o mesmo comando para admin (controle positivo) e para quem não pode =====
 -- esperado: 'ok' = precisa funcionar; 'nada' = recusa (erro) ou nenhuma linha afetada/lida.
@@ -180,6 +182,12 @@ from (values
   -- Funções internas: ninguém pelo navegador, nem o admin
   -- Exclusão de interessado (T-054): só o admin (o gatilho de consentimentos permite o DELETE só na cascata)
   ($$select public.excluir_lead('00000000-0000-4000-8000-000000004301')$$, 'ok'),
+  -- Registro de ações do admin (T-056): só o admin lê e registra; ninguém altera nem apaga, nem o admin
+  ($$select 1 from public.registro_acoes_admin$$, 'ok'),
+  ($$select public.registrar_acao_admin('exportar_csv_leads', null, '{"linhas": 1}'::jsonb)$$, 'ok'),
+  ($$insert into public.registro_acoes_admin (ator, acao) values ('00000000-0000-4000-8000-000000000301', 'excluir_lead')$$, 'nada'),
+  ($$update public.registro_acoes_admin set acao = 'excluir_lead'$$, 'nada'),
+  ($$delete from public.registro_acoes_admin$$, 'nada'),
   -- Retenção (T-055): rotina só do servidor; o núcleo da exclusão não é chamável pela API
   ($$select public.limpar_dados_vencidos()$$, 'nada'),
   ($$select public.excluir_lead_interno('00000000-0000-4000-8000-000000004301')$$, 'nada'),

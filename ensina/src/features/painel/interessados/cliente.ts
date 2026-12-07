@@ -31,6 +31,7 @@ const apiSemConfiguracao: ApiInteressados = {
   gerarConvite: semConfiguracao,
   cancelarConvite: semConfiguracao,
   excluirDefinitivamente: semConfiguracao,
+  registrarExportacao: semConfiguracao,
 }
 
 let apiManual: Promise<ReturnType<typeof import('./api-simulada').criarApiSimulada>> | null = null
