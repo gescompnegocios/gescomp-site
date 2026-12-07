@@ -167,3 +167,22 @@ test('a lista de alunos pede a data de nascimento (para idade e faixa) e a plani
   const csv = gerarCsv([aluno!])
   assert.doesNotMatch(csv, /cpf|1990|05\/03/i)
 })
+
+test('marca o reembolso pela função marcar_reembolso_exclusao, só com id e data; recusas viram frase pronta', async () => {
+  const ok = clienteRpc({ data: 'ok', error: null })
+  await criarApiReal(ok.cliente).marcarReembolso('aluno-1', '2026-12-07')
+  assert.deepEqual(ok.chamadas, [['marcar_reembolso_exclusao', { p_pedido: 'aluno-1', p_data: '2026-12-07' }]])
+  const tenta = (data: unknown) => criarApiReal(clienteRpc({ data, error: null }).cliente).marcarReembolso('x', '2026-12-07')
+  await assert.rejects(tenta('data_invalida'), /não pode ser futura/)
+  await assert.rejects(tenta('ja_marcado'), /já foi marcado/)
+  await assert.rejects(tenta('sem_reembolso'), /não é de desistência/)
+  await assert.rejects(tenta('algo_novo'), /Tente novamente/)
+  await assert.rejects(tenta(null), ErroApiAlunos)
+  const negado = clienteRpc({ data: null, error: { message: 'Apenas o administrador', code: '42501' } })
+  await assert.rejects(criarApiReal(negado.cliente).marcarReembolso('x', '2026-12-07'), /Sem permissão/)
+})
+
+test('concluir pedido de desistência sem reembolso marcado mostra o motivo', async () => {
+  const tenta = criarApiReal(clienteRpc({ data: 'reembolso_pendente', error: null }).cliente).concluirExclusao('x', 'anonimizar')
+  await assert.rejects(tenta, /Reembolso feito/)
+})

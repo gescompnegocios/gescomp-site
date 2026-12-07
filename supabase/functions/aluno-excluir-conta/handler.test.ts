@@ -38,3 +38,26 @@ test('retornos distinguem exclusão, pedido em análise e bloqueio por créditos
     assert.deepEqual(await r.json(), { estado })
   }
 })
+test('repassa a modalidade, a frase e a versão ao servidor, sem aceitar outros campos', async () => {
+  let recebido: unknown
+  const excluir = async (_id: string, _email: string, credito: unknown) => { recebido = credito; return 'em_analise' }
+  const r = await chama({ ...dados, modalidade: 'renuncia', confirmacao: 'RENUNCIO AOS MEUS CRÉDITOS', versao: 'renuncia-v1' }, { excluir })
+  assert.equal(r.status, 200)
+  assert.deepEqual(recebido, { modalidade: 'renuncia', confirmacao: 'RENUNCIO AOS MEUS CRÉDITOS', versao: 'renuncia-v1' })
+  await chama(dados, { excluir })
+  assert.deepEqual(recebido, { modalidade: null, confirmacao: null, versao: null })
+  for (const ruim of [{ modalidade: 'outra' }, { modalidade: 7 }, { confirmacao: 1 }, { confirmacao: 'x'.repeat(101) },
+    { versao: ['v1'] }, { valor: 0 }, { creditos: 3 }]) {
+    const sem = async () => { throw Error('Não deveria excluir') }
+    assert.equal((await chama({ ...dados, ...ruim }, { excluir: sem })).status, 400, JSON.stringify(ruim))
+  }
+})
+test('cada recusa do servidor chega com o seu estado; estado desconhecido vira acesso', async () => {
+  for (const estado of ['creditos', 'encontro_agendado', 'prazo', 'renuncia_necessaria', 'confirmacao'] as const) {
+    const r = await chama(dados, { excluir: async () => estado })
+    assert.equal(r.status, 409)
+    assert.deepEqual(await r.json(), { estado })
+  }
+  const r = await chama(dados, { excluir: async () => 'qualquer-coisa' })
+  assert.deepEqual(await r.json(), { estado: 'acesso' })
+})

@@ -30,6 +30,7 @@ export function mensagemErro(mensagem: string): string {
     'Esta mentoria não aceita novos agendamentos.',
     'Você já tem um encontro agendado.',
     'Todos os encontros desta mentoria já foram usados.',
+    'Você pediu a exclusão da conta. Enquanto o pedido está em análise, não é possível marcar novos encontros.',
   ]
   return permitidas.includes(mensagem)
     ? mensagem

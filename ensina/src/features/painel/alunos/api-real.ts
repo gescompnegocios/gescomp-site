@@ -2,6 +2,7 @@ import {
   ErroApiAlunos,
   MOTIVOS_DA_EXCLUSAO_DE_ALUNO,
   MOTIVOS_DA_EXCLUSAO_DE_INATIVO,
+  MOTIVOS_DO_REEMBOLSO,
   type ApiAlunos,
 } from './api.ts'
 import { MENSAGEM_DA_EXPORTACAO_NAO_REGISTRADA } from '../interessados/api.ts'
@@ -238,6 +239,12 @@ export function criarApiReal(cliente: ClienteAlunos): ApiAlunos {
       if (resposta === (modo === 'excluir' ? 'excluido' : 'anonimizado')) return
       const motivo = typeof resposta === 'string' ? MOTIVOS_DA_EXCLUSAO_DE_ALUNO[resposta] : undefined
       throw new ErroApiAlunos(motivo ?? 'Não foi possível concluir agora. Tente novamente.')
+    },
+    async marcarReembolso(id, data) {
+      const resposta = await executar(() => cliente.rpc('marcar_reembolso_exclusao', { p_pedido: id, p_data: data }))
+      if (resposta === 'ok') return
+      const motivo = typeof resposta === 'string' ? MOTIVOS_DO_REEMBOLSO[resposta] : undefined
+      throw new ErroApiAlunos(motivo ?? 'Não foi possível marcar agora. Tente novamente.')
     },
     async registrarExportacao(quantidade) {
       // Qualquer falha (rede, permissão, servidor) vira a mesma frase: sem registro, não há exportação.

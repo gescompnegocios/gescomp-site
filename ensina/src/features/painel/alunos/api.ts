@@ -7,6 +7,7 @@ export type ModoConcluidoDaExclusao = 'excluido' | 'anonimizado'
 export const MOTIVOS_DA_EXCLUSAO_DE_ALUNO: Record<string, string> = {
   creditos: 'Este aluno ainda tem encontros pagos a usar. Use ou cancele os créditos e tente de novo.',
   encontro_agendado: 'Este aluno tem encontro marcado. Cancele ou registre o encontro e tente de novo.',
+  reembolso_pendente: 'Este pedido é de desistência da compra. Devolva o valor pela InfinitePay e marque "Reembolso feito" antes de concluir.',
   email_agendado: 'Há um e-mail agendado para este aluno. Aguarde o envio ou cancele-o e tente de novo.',
   ficha_compartilhada: 'A ficha de interessado deste aluno é usada por outra conta. Precisa de análise manual.',
   tem_historico:
@@ -22,6 +23,15 @@ export const MOTIVOS_DA_EXCLUSAO_DE_INATIVO: Record<string, string> = {
   nao_inativo:
     'Este aluno voltou a ter acesso, crédito ou encontro marcado e não pode mais ser excluído por aqui. A lista foi atualizada.',
   nao_encontrado: 'Este aluno não existe mais. A lista foi atualizada.',
+}
+
+/** Motivos de recusa de `marcar_reembolso_exclusao` (T-070). */
+export const MOTIVOS_DO_REEMBOLSO: Record<string, string> = {
+  nao_encontrado: 'Este pedido não existe mais. A lista foi atualizada.',
+  ja_concluido: 'Este pedido já foi concluído. A lista foi atualizada.',
+  sem_reembolso: 'Este pedido não é de desistência da compra; não há reembolso a marcar.',
+  ja_marcado: 'O reembolso deste pedido já foi marcado.',
+  data_invalida: 'A data não pode ser futura nem anterior ao pedido do aluno.',
 }
 
 export interface ApiAlunos {
@@ -47,6 +57,11 @@ export interface ApiAlunos {
    * encontros. Lança `ErroApiAlunos` com a frase pronta se o servidor recusar (saldo, encontro marcado etc.).
    */
   concluirExclusao(id: string, modo: ModoDaExclusao): Promise<void>
+  /**
+   * Marca que o valor da desistência foi devolvido, FORA do sistema, na InfinitePay (função `marcar_reembolso_exclusao`,
+   * só admin, T-070). `data` é AAAA-MM-DD. Sem essa marca o servidor recusa concluir um pedido de desistência.
+   */
+  marcarReembolso(id: string, data: string): Promise<void>
   /**
    * Registra no servidor (`registrar_acao_admin`, só admin) que a planilha de alunos vai ser exportada, só com a
    * quantidade de linhas (nenhum dado pessoal). Se falhar, a planilha NÃO deve ser gerada (ver `exportar.ts`).

@@ -123,6 +123,11 @@ export function criarApiSimulada(opcoes: OpcoesDaApiAlunosSimulada = {}): ApiAlu
       await esperar()
       achar(ler(), id)
     },
+    async marcarReembolso(id) {
+      // Demonstração: confere que a ficha existe e não muda nada.
+      await esperar()
+      achar(ler(), id)
+    },
     async registrarExportacao() {
       // Demonstração: nada é gravado no servidor.
     },

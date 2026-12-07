@@ -32,6 +32,7 @@ async function carregar(): Promise<ApiAlunos> {
       atualizarEncontro: semConfig,
       excluirLocal: semConfig,
       concluirExclusao: semConfig,
+      marcarReembolso: semConfig,
       registrarExportacao: semConfig,
     }
   const [{ obterSupabase }, { criarApiReal }] = await Promise.all([

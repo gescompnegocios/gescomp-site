@@ -57,3 +57,8 @@ test('libera apenas contratação com saldo e sem encontro agendado', () => {
     [],
   )
 })
+
+test('mostra ao aluno a recusa de agendar com pedido de exclusão aberto (T-070)', () => {
+  const frase = 'Você pediu a exclusão da conta. Enquanto o pedido está em análise, não é possível marcar novos encontros.'
+  assert.equal(mensagemErro(frase), frase)
+})

@@ -42,8 +42,11 @@ Deno.serve((req) => tratarExclusao(req, {
     if (logout.error) throw new Error('Sessao temporaria indisponivel')
     return r.data.user?.id === id && !!r.data.session
   },
-  async excluir(id, email) {
-    const { data, error } = await admin!.rpc('excluir_conta_aluno', { p_aluno: id, p_email: email })
+  async excluir(id, email, credito) {
+    const { data, error } = await admin!.rpc('solicitar_exclusao_conta', {
+      p_aluno: id, p_email: email, p_modalidade: credito.modalidade,
+      p_confirmacao: credito.confirmacao, p_versao: credito.versao,
+    })
     if (error) throw new Error('Exclusao indisponivel')
     return typeof data === 'string' ? data : 'recusada'
   },

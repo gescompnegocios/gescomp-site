@@ -65,7 +65,8 @@ begin
              and p.proname not in ('agendar_encontro','agendar_encontro_admin','remarcar_encontro_admin',
                'horarios_livres','resumo_painel','config_publica','is_admin','aluno_ativo','gerar_codigo_lead',
                'cancelar_encontro_aluno','excluir_lead','registrar_acao_admin','responder_pedido_titular',
-               'concluir_exclusao_aluno','alunos_inativos','excluir_aluno_inativo','apagar_minha_data_nascimento') loop
+               'concluir_exclusao_aluno','alunos_inativos','excluir_aluno_inativo','apagar_minha_data_nascimento',
+               'exclusao_conta_situacao','marcar_reembolso_exclusao') loop
     raise exception 'Usuário logado executa função fora da lista permitida: %', r.proname;
   end loop;
 
@@ -132,6 +133,9 @@ insert into public.registro_acoes_admin (ator, acao, detalhes) values
 
 -- Fila de exclusão de conta (T-043): B pediu; tem encontro marcado, então a conclusão (T-067) é recusada sem mudar nada.
 insert into public.exclusoes_conta_pendentes (aluno_id) values ('00000000-0000-4000-8000-000000000303');
+
+insert into public.registros_creditos_encerrados (contratacao_id, tipo, creditos, valor, comprada_em, versao_texto) values
+ ('00000000-0000-4000-8000-000000001305','renuncia',1,50,current_date,'renuncia-v1');
 
 insert into public.pedidos_titular (id, nome, email, tipo) values
  ('00000000-0000-4000-8000-000000007301','Titular Ficticio','titular@example.test','exclusao');
@@ -214,6 +218,16 @@ from (values
   ($$insert into public.exclusoes_conta_pendentes (aluno_id) values ('00000000-0000-4000-8000-000000000302')$$, 'nada'),
   ($$update public.exclusoes_conta_pendentes set concluida_em = now()$$, 'nada'),
   ($$delete from public.exclusoes_conta_pendentes$$, 'nada'),
+  -- Exclusão com crédito (T-070): "reembolso feito" só o admin marca; o pedido do aluno e o cálculo do crédito são só do servidor;
+  -- os registros de renúncia e reembolso só o admin lê e ninguém escreve pela API (só de acréscimo)
+  ($$select public.marcar_reembolso_exclusao('00000000-0000-4000-8000-000000000303', current_date)$$, 'ok'),
+  ($$select public.solicitar_exclusao_conta('00000000-0000-4000-8000-000000000303', 'b@example.test', 'renuncia', 'RENUNCIO AOS MEUS CRÉDITOS', 'renuncia-v1')$$, 'nada'),
+  ($$select public.exclusao_creditos_interno('00000000-0000-4000-8000-000000000303')$$, 'nada'),
+  ($$select 1 from public.registros_creditos_encerrados$$, 'ok'),
+  ($$insert into public.registros_creditos_encerrados (contratacao_id, tipo, creditos, valor, comprada_em, versao_texto) values ('00000000-0000-4000-8000-000000001303', 'renuncia', 1, 1, current_date, 'renuncia-v1')$$, 'nada'),
+  ($$update public.registros_creditos_encerrados set creditos = 9$$, 'nada'),
+  ($$delete from public.registros_creditos_encerrados$$, 'nada'),
+  ($$update public.exclusoes_conta_pendentes set modalidade = 'renuncia', creditos_renunciados = 1$$, 'nada'),
   -- Retenção (T-055): rotina só do servidor; o núcleo da exclusão não é chamável pela API
   ($$select public.limpar_dados_vencidos()$$, 'nada'),
   ($$select public.excluir_lead_interno('00000000-0000-4000-8000-000000004301')$$, 'nada'),
@@ -284,6 +298,18 @@ end $$;
 
 -- Controle positivo do saldo: B tem 2 encontros e 1 agendado; com o 1º realizado, agenda o 2º e para aí.
 update public.encontros set status = 'realizado' where id = '00000000-0000-4000-8000-000000002303';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000303';
+-- T-070: B tem pedido de exclusão aberto (fila acima) e, por isso, não agenda (o crédito iria para reembolso ou renúncia).
+do $$
+declare res text;
+begin
+  res := teste_matriz.tentar(format('select public.agendar_encontro(%L, now() + interval ''2 days'')', '00000000-0000-4000-8000-000000001303'));
+  if res <> 'erro:P0001' then insert into teste_matriz.falhas values ('aluno', 'agendar com pedido de exclusão aberto', res, 'erro'); end if;
+end $$;
+reset role;
+-- Sem o pedido, o controle positivo volta a valer.
+delete from public.exclusoes_conta_pendentes where aluno_id = '00000000-0000-4000-8000-000000000303';
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000303';
 do $$
