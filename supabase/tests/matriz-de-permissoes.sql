@@ -229,6 +229,10 @@ from (values
   ($$delete from public.registros_creditos_encerrados$$, 'nada'),
   ($$update public.exclusoes_conta_pendentes set modalidade = 'renuncia', creditos_renunciados = 1$$, 'nada'),
   -- Retenção (T-055): rotina só do servidor; o núcleo da exclusão não é chamável pela API
+  -- Funções só do servidor (service_role): nenhum papel da API as executa, nem o admin (T-063)
+  ($$select public.titular_pedido_registrar('Xx', 'x@example.test', 'outro')$$, 'nada'),
+  ($$select public.exclusao_conta_tentar('00000000-0000-4000-8000-000000000303')$$, 'nada'),
+  ($$select public.excluir_conta_aluno('00000000-0000-4000-8000-000000000303', 'b@example.test')$$, 'nada'),
   ($$select public.limpar_dados_vencidos()$$, 'nada'),
   ($$select public.excluir_lead_interno('00000000-0000-4000-8000-000000004301')$$, 'nada'),
   ($$select public.recalcular_contratacao('00000000-0000-4000-8000-000000001302')$$, 'nada'),
@@ -293,6 +297,64 @@ reset role;
 do $$ begin
   if (select ativo is not true or email <> 'a@example.test' from public.alunos where id = '00000000-0000-4000-8000-000000000302') then
     insert into teste_matriz.falhas values ('aluno', 'trocar ativo/e-mail do próprio cadastro', 'alterou', 'protegido');
+  end if;
+end $$;
+
+-- ===== Parte D · Funções do próprio aluno (T-063): cada uma só enxerga e muda a conta de quem chama =====
+-- B tem pedido de exclusão aberto (fila acima); A tem a data de nascimento preenchida, B também.
+update public.alunos set data_nascimento = '1990-05-05' where id in
+ ('00000000-0000-4000-8000-000000000302','00000000-0000-4000-8000-000000000303');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000302';
+do $$
+declare s jsonb;
+begin
+  -- A apaga só a própria data de nascimento.
+  if public.apagar_minha_data_nascimento() is not true then
+    insert into teste_matriz.falhas values ('aluno', 'apagar_minha_data_nascimento', 'não apagou a própria', 'apagou');
+  end if;
+  -- A situação de A não carrega o pedido de B nem créditos de outro.
+  s := public.exclusao_conta_situacao();
+  if s is null or s->'pedido' <> 'null'::jsonb or (s->>'livres')::int <> 0 then
+    insert into teste_matriz.falhas values ('aluno', 'exclusao_conta_situacao de A', coalesce(s::text, 'null'), 'sem pedido e sem crédito');
+  end if;
+end $$;
+-- Admin não tem ficha de aluno: as duas funções não devolvem nada nem alteram ninguém.
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000301';
+do $$ begin
+  if public.exclusao_conta_situacao() is not null then
+    insert into teste_matriz.falhas values ('admin', 'exclusao_conta_situacao', 'devolveu dados', 'null');
+  end if;
+  if public.apagar_minha_data_nascimento() is not false then
+    insert into teste_matriz.falhas values ('admin', 'apagar_minha_data_nascimento', 'alterou alguém', 'false');
+  end if;
+end $$;
+-- Aluno inativo: sem situação (acesso desativado).
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000304';
+do $$ begin
+  if public.exclusao_conta_situacao() is not null then
+    insert into teste_matriz.falhas values ('inativo', 'exclusao_conta_situacao', 'devolveu dados', 'null');
+  end if;
+end $$;
+reset role;
+-- Visitante: nenhuma das duas.
+set local role anon;
+set local request.jwt.claim.sub = '';
+do $$
+declare res text;
+begin
+  res := teste_matriz.tentar('select public.apagar_minha_data_nascimento()');
+  if res like 'ok:%' then insert into teste_matriz.falhas values ('anon', 'apagar_minha_data_nascimento', res, 'erro'); end if;
+  res := teste_matriz.tentar('select public.exclusao_conta_situacao()');
+  if res like 'ok:%' then insert into teste_matriz.falhas values ('anon', 'exclusao_conta_situacao', res, 'erro'); end if;
+end $$;
+reset role;
+do $$ begin
+  if (select data_nascimento from public.alunos where id = '00000000-0000-4000-8000-000000000302') is not null then
+    insert into teste_matriz.falhas values ('aluno', 'apagar a própria data', 'A continua com a data', 'apagada');
+  end if;
+  if (select data_nascimento from public.alunos where id = '00000000-0000-4000-8000-000000000303') is null then
+    insert into teste_matriz.falhas values ('aluno', 'apagar a data de outro', 'B perdeu a data', 'intacta');
   end if;
 end $$;
 
