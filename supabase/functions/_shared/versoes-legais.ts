@@ -21,7 +21,7 @@ export const VERSOES_LEGAIS: Record<
   privacidade: {
     versao: '0.4-minuta',
     atualizadoEm: '07/12/2026',
-    sha256: '3715302a7e07451b869bd2e2f0baf37f9abf2e5bf892ffda86deccc1b70bcb58',
+    sha256: '96af3ff844579fea7488d3b8ffd0cc530b291ce52fe38a0d9060df5d6bc20f4a',
   },
   regras: {
     versao: '0.4-minuta',
