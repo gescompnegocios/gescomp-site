@@ -11,6 +11,7 @@ export type FbqDaMeta = Fbq & {
   push: unknown
   loaded: boolean
   version: string
+  disablePushState?: boolean
 }
 
 type JanelaComFbq = { fbq?: FbqDaMeta }
@@ -31,6 +32,8 @@ export function carregarScriptDaMeta(win: JanelaComFbq, doc: DocumentoMinimo): F
   fbq.loaded = true
   fbq.version = '2.0'
   fbq.queue = []
+  // Sem isso a Meta registra PageView sozinha a cada mudança de rota do SPA, inclusive na área do aluno.
+  fbq.disablePushState = true
   win.fbq = fbq
   const script = doc.createElement('script')
   script.async = true

@@ -52,6 +52,20 @@ describe('Pixel ligado ao navegador (falso)', () => {
   })
 })
 
+describe('carregarScriptDaMeta', () => {
+  it('desliga o PageView automático em mudança de rota (disablePushState) antes de injetar o script', () => {
+    const n = navegadorFalso()
+    let disableAoInjetar: boolean | undefined
+    const doc = {
+      ...n.doc,
+      head: { appendChild: () => void (disableAoInjetar = n.win.fbq?.disablePushState) },
+    }
+    const fbq = carregarScriptDaMeta(n.win, doc) as FbqDaMeta
+    assert.equal(fbq.disablePushState, true)
+    assert.equal(disableAoInjetar, true)
+  })
+})
+
 describe('removerCookiesDaMeta', () => {
   it('expira _fbp e _fbc no host e nos domínios-pai', () => {
     const gravados: string[] = []

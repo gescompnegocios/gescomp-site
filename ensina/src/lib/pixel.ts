@@ -7,9 +7,9 @@
  *   import { pixel } from '@/lib/pixel'
  *   pixel.lead()               // T-007: ao enviar o funil com sucesso
  *   pixel.contato()            // T-007: ao clicar no botão do WhatsApp
- *   pixel.cadastroConcluido()  // T-009: ao concluir o cadastro do aluno
  * O PageView e o ViewContent da página da mentoria já são enviados por `RaizDoApp`.
  */
+import { seoDaRota } from '../config/seo'
 import { consentimentoDoNavegador } from './consentimento-cookies'
 import { criarPixel } from './pixel-nucleo'
 import { carregarScriptDaMeta, removerCookiesDaMeta, type FbqDaMeta } from './pixel-navegador'
@@ -25,6 +25,8 @@ export const pixel = criarPixel({
   carregar: () => carregarScriptDaMeta(window, document),
   consentido: () => consentimentoDoNavegador.escolha() === 'aceito',
   limparRastros: () => removerCookiesDaMeta(document, window.location.hostname),
+  // Nenhum evento sai em rota privada (área do aluno, painel, token na URL), mesmo com o script carregado.
+  rotaRastreada: () => seoDaRota(window.location.pathname).rastrear,
 })
 
 // Sem aceite (recusa, revogação ou nenhuma escolha ainda), apaga cookies da Meta que já existam

@@ -8,7 +8,7 @@
  */
 
 /** Eventos padrão da Meta usados pelo app. */
-export type EventoPixel = 'PageView' | 'ViewContent' | 'Lead' | 'Contact' | 'CompleteRegistration'
+export type EventoPixel = 'PageView' | 'ViewContent' | 'Lead' | 'Contact'
 
 /** Conteúdos que o ViewContent pode descrever (lista fechada, sem texto livre). */
 export type ConteudoPixel = 'pagina-da-mentoria' | 'funil'
@@ -28,6 +28,8 @@ export type OpcoesDoPixel = {
   consentido: () => boolean
   /** Remove os rastros locais da Meta (cookies `_fbp` e `_fbc`) ao revogar. */
   limparRastros: () => void
+  /** A rota atual é pública e rastreada (config/seo.ts)? Em rota privada nada é enviado. Padrão: sim. */
+  rotaRastreada?: () => boolean
 }
 
 export type Pixel = {
@@ -43,13 +45,11 @@ export type Pixel = {
   lead: () => void
   /** Clique para falar com a GESCOMP pelo WhatsApp. */
   contato: () => void
-  /** Cadastro do aluno concluído. */
-  cadastroConcluido: () => void
 }
 
 const ID_VALIDO = /^\d{5,20}$/
 
-export function criarPixel({ id, carregar, consentido, limparRastros }: OpcoesDoPixel): Pixel {
+export function criarPixel({ id, carregar, consentido, limparRastros, rotaRastreada = () => true }: OpcoesDoPixel): Pixel {
   const idLimpo = (id ?? '').trim()
   const ativo = ID_VALIDO.test(idLimpo)
   let fbq: Fbq | null = null
@@ -58,7 +58,7 @@ export function criarPixel({ id, carregar, consentido, limparRastros }: OpcoesDo
 
   /** Carrega o script na primeira necessidade. Sem ID válido ou sem consentimento, devolve null. */
   function garantir(): Fbq | null {
-    if (!ativo || !consentido()) return null
+    if (!ativo || !consentido() || !rotaRastreada()) return null
     if (fbq && revogado) {
       fbq('consent', 'grant')
       revogado = false
@@ -92,7 +92,7 @@ export function criarPixel({ id, carregar, consentido, limparRastros }: OpcoesDo
     },
     pageView(caminho) {
       // Sem consentimento não marca a página como contada: após o aceite, a página atual ainda conta.
-      if (!ativo || !consentido() || caminho === ultimoCaminho) return false
+      if (!ativo || !consentido() || !rotaRastreada() || caminho === ultimoCaminho) return false
       ultimoCaminho = caminho
       enviar('PageView')
       return true
@@ -100,6 +100,5 @@ export function criarPixel({ id, carregar, consentido, limparRastros }: OpcoesDo
     viewContent: (conteudo) => enviar('ViewContent', { content_name: conteudo }),
     lead: () => enviar('Lead'),
     contato: () => enviar('Contact'),
-    cadastroConcluido: () => enviar('CompleteRegistration'),
   }
 }

@@ -50,7 +50,6 @@ describe('Meta Pixel sem ID válido', () => {
       t.pixel.viewContent('pagina-da-mentoria')
       t.pixel.lead()
       t.pixel.contato()
-      t.pixel.cadastroConcluido()
       assert.equal(t.carregamentos(), 0)
       assert.deepEqual(t.chamadas, [])
     })
@@ -69,20 +68,18 @@ describe('Meta Pixel com ID', () => {
     ])
   })
 
-  it('envia os cinco eventos esperados', () => {
+  it('envia os quatro eventos esperados', () => {
     const t = montar(ID_FALSO)
     t.pixel.pageView('/')
     t.pixel.viewContent('pagina-da-mentoria')
     t.pixel.lead()
     t.pixel.contato()
-    t.pixel.cadastroConcluido()
     const eventos = t.chamadas.filter((c) => c[0] === 'track')
     assert.deepEqual(eventos, [
       ['track', 'PageView'],
       ['track', 'ViewContent', { content_name: 'pagina-da-mentoria' }],
       ['track', 'Lead'],
       ['track', 'Contact'],
-      ['track', 'CompleteRegistration'],
     ])
   })
 
@@ -100,7 +97,6 @@ describe('Meta Pixel com ID', () => {
     t.pixel.viewContent('funil')
     t.pixel.lead()
     t.pixel.contato()
-    t.pixel.cadastroConcluido()
     const permitidos = new Set(['pagina-da-mentoria', 'funil'])
     for (const [metodo, , parametros] of t.chamadas) {
       if (metodo !== 'track' || parametros === undefined) continue
@@ -115,7 +111,6 @@ function dispararTudo(p: ReturnType<typeof montar>['pixel']) {
   p.viewContent('pagina-da-mentoria')
   p.lead()
   p.contato()
-  p.cadastroConcluido()
 }
 
 describe('Meta Pixel e consentimento de cookies (T-051)', () => {
@@ -162,6 +157,27 @@ describe('Meta Pixel e consentimento de cookies (T-051)', () => {
     const semId = montar(undefined, false)
     semId.pixel.revogar()
     assert.equal(semId.limpezas(), 0)
+  })
+})
+
+describe('Meta Pixel em rota privada (T-066)', () => {
+  it('não carrega nem envia nada quando a rota atual não é rastreada, e volta ao entrar numa pública', () => {
+    const chamadas: Chamada[] = []
+    let publica = false
+    const pixel = criarPixel({
+      id: ID_FALSO,
+      carregar: () => (...args) => void chamadas.push(args),
+      consentido: () => true,
+      limparRastros: () => {},
+      rotaRastreada: () => publica,
+    })
+    assert.equal(pixel.pageView('/aluno'), false)
+    pixel.lead()
+    pixel.contato()
+    assert.deepEqual(chamadas, [])
+    publica = true
+    assert.equal(pixel.pageView('/'), true)
+    assert.deepEqual(chamadas.at(-1), ['track', 'PageView'])
   })
 })
 

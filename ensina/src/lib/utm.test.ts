@@ -9,9 +9,14 @@ describe('parametrosDeCampanha', () => {
     assert.equal(parametrosDeCampanha('?'), '')
   })
 
-  it('mantém utm_* e fbclid', () => {
+  it('mantém utm_* e fbclid só com permissão (aceite de cookies)', () => {
     const entrada = '?utm_source=instagram&utm_medium=cpc&utm_campaign=lancamento&fbclid=AbC123'
-    assert.equal(parametrosDeCampanha(entrada), entrada)
+    assert.equal(parametrosDeCampanha(entrada, true), entrada)
+    assert.equal(
+      parametrosDeCampanha(entrada),
+      '?utm_source=instagram&utm_medium=cpc&utm_campaign=lancamento',
+    )
+    assert.equal(parametrosDeCampanha('?fbclid=AbC123'), '')
   })
 
   it('descarta qualquer outro parâmetro', () => {
