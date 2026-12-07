@@ -100,9 +100,9 @@ export const REGRAS: DocumentoLegal = {
           titulo: '2.7 Direito de arrependimento',
           paragrafos: [
             'O Código de Defesa do Consumidor (art. 49) dá 7 dias para desistir de contrato feito fora do estabelecimento comercial, como por telefone ou internet. O prazo conta da assinatura ou do recebimento. Se isso se aplicar, o valor pago é devolvido de imediato, com correção (CDC, art. 49). Pelo Decreto nº 7.962/2013 (art. 5º), você pode desistir pelo mesmo meio usado na contratação e recebe a confirmação imediata do pedido. Se pagou com cartão, a GESCOMP avisa a administradora do cartão ou o meio de pagamento para que a cobrança seja cancelada ou estornada.',
-            '**Como fica na prática:** se você pede em até 7 dias da compra, a GESCOMP devolve o valor dos **créditos que você não usou**, pela mesma forma de pagamento da compra. A devolução é feita pela GESCOMP **fora deste site**, na InfinitePay. Depois, a conta pode ser excluída (seção 3.1).',
-            '[CONFIRMAR COM ADVOGADO(A): se esse direito vale para uma mentoria contratada por WhatsApp; como fica se algum encontro ocorrer dentro dos 7 dias (crédito parcialmente usado) e como se calcula o valor devolvido; e a data em que os 7 dias começam a contar (compra, pagamento ou cadastro). A GESCOMP não deve restringir esse direito em regra interna sem parecer.]',
-            '[A DEFINIR: canal e forma de pedir a desistência.]',
+            '**Como fica na prática:** se você pede em até 7 dias da compra, a GESCOMP devolve o valor dos **créditos que você não usou**, pela mesma forma de pagamento da compra. A devolução é feita pela GESCOMP **fora deste site**, na InfinitePay. Depois, a conta pode ser excluída (seção 3.1). O prazo conta da data em que a GESCOMP registra a sua compra, e o 7º dia ainda vale. O valor devolvido é proporcional aos créditos não usados: valor pago ÷ créditos da compra × créditos não usados.',
+            '[CONFIRMAR COM ADVOGADO(A): se esse direito vale para uma mentoria contratada por WhatsApp; o cálculo proporcional quando algum encontro já ocorreu dentro dos 7 dias; e se o prazo deve contar do registro da compra ou do pagamento. A GESCOMP não deve restringir esse direito em regra interna sem parecer.]',
+            'Para desistir, use "Excluir conta", na área do aluno (desistência com exclusão da conta; a tela confirma o pedido na hora), ou peça pelo mesmo canal usado na contratação ou pelo e-mail escritoriogescomp@gmail.com.',
           ],
         },
         {
@@ -136,11 +136,13 @@ export const REGRAS: DocumentoLegal = {
             'Você pede o reembolso e a exclusão na tela "Excluir conta".',
             'A GESCOMP devolve o valor dos créditos que você **não usou**, pela mesma forma de pagamento da compra. A devolução é feita pela GESCOMP, **fora deste site**.',
             'Depois da devolução, a GESCOMP conclui a exclusão da sua conta.',
+            'Enquanto o pedido estiver aberto, não é possível marcar novos encontros.',
+            'Se você também tem créditos livres de compra feita há mais de 7 dias, eles não entram no reembolso: para pedir a desistência, você renuncia a eles na mesma tela, com a confirmação descrita abaixo.',
             'Exemplo 1: você comprou 4 encontros há 3 dias e não usou nenhum. Recebe de volta o valor dos 4.',
-            'Exemplo 2: você comprou 4 encontros há 3 dias e já fez 1. Recebe de volta o valor dos 3 que não usou. [A DEFINIR: como se calcula o valor dos 3 créditos.] [CONFIRMAR COM ADVOGADO(A): crédito parcialmente usado dentro dos 7 dias.]',
+            'Exemplo 2: você comprou 4 encontros há 3 dias e já fez 1. Recebe de volta o valor dos 3 que não usou. O valor é proporcional: se pagou R$ 400,00 por 4 encontros, recebe R$ 300,00. [CONFIRMAR COM ADVOGADO(A): crédito parcialmente usado dentro dos 7 dias.]',
           ],
           depois: [
-            '**Com crédito livre, depois de 7 dias da compra:** não há reembolso automático. Você escolhe uma destas duas saídas: (1) **usar os créditos**: marque e faça os encontros que faltam e, quando não houver mais crédito livre, exclua a conta; (2) **renunciar aos créditos**: você abre mão dos créditos que sobraram, **sem reembolso**, e a conta é excluída. Para isso, a tela mostra um texto claro com quantos créditos você perde e pede que você digite uma confirmação. **A renúncia não pode ser desfeita.** A GESCOMP registra a renúncia (data, hora e quantos créditos).',
+            '**Com crédito livre, depois de 7 dias da compra:** não há reembolso automático. Você escolhe uma destas duas saídas: (1) **usar os créditos**: marque e faça os encontros que faltam e, quando não houver mais crédito livre, exclua a conta; (2) **renunciar aos créditos**: você abre mão dos créditos que sobraram, **sem reembolso**, e a GESCOMP conclui a exclusão da conta. Para isso, a tela mostra um texto claro com quantos créditos você perde e pede que você digite a frase "RENUNCIO AOS MEUS CRÉDITOS". **A renúncia não pode ser desfeita.** A GESCOMP registra a renúncia (data, hora e quantos créditos).',
             'Exemplo 3: você comprou 4 encontros há 20 dias, fez 2 e tem 2 livres. Pode marcar e fazer os 2, ou renunciar aos 2 e excluir a conta, sem receber nada de volta.',
             '[CONFIRMAR COM ADVOGADO(A): a validade da renúncia a crédito já pago e a compatibilidade com o CDC, art. 51.]',
             '**O que a GESCOMP guarda depois da exclusão:** o registro financeiro da compra e do reembolso ou da renúncia (valor, data, forma de pagamento e quantidade de créditos), pelo prazo que a lei exigir, **sem dados pessoais além do necessário**. Prazo previsto: 5 anos [CONFIRMAR com contador(a); LGPD, art. 16]. [CONFIRMAR com contador(a): se a nota fiscal exige guardar o nome do comprador.] Veja a [Política de Privacidade](/privacidade) (seção 8).',
@@ -208,7 +210,7 @@ export const REGRAS: DocumentoLegal = {
         '**0.1 · 20/11/2026:** primeira minuta.',
         '**0.2 · 05/12/2026:** idade 18+; aceite com versão; exclusão de conta e saldo; informações antes da contratação; atendimento.',
         '**0.3 · 07/12/2026:** aceite do questionário (só Política); versão do texto no próprio documento; arrependimento com confirmação imediata e aviso ao cartão; exclusão de conta com saldo encaminhada ao Canal; seção Referências.',
-        '**0.4 · 07/12/2026:** regras do que o sistema já faz (créditos, agendamento, cancelamento, falta); exclusão de conta com crédito (arrependimento, uso ou renúncia); conta sem uso há mais de 90 dias; pagamento pela InfinitePay; sem CPF.',
+        '**0.4 · 07/12/2026:** regras do que o sistema já faz (créditos, agendamento, cancelamento, falta); exclusão de conta com crédito (arrependimento, uso ou renúncia); conta sem uso há mais de 90 dias; pagamento pela InfinitePay; sem CPF; desistência com prazo, cálculo proporcional e canal; pedido aberto impede novo agendamento.',
       ],
     },
     {

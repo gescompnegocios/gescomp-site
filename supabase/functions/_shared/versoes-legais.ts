@@ -26,7 +26,7 @@ export const VERSOES_LEGAIS: Record<
   regras: {
     versao: '0.4-minuta',
     atualizadoEm: '07/12/2026',
-    sha256: 'fd481af14594db73f4c6e59ad6ca11c262db3f0371e8c20d40e013e69b9fbf13',
+    sha256: '9161958e049ec182b589aaf7f60eb220b9af69f153041264d3b9d29540e0a694',
   },
   cookies: {
     versao: '0.4-minuta',
