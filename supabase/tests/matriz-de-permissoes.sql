@@ -180,6 +180,9 @@ from (values
   -- Funções internas: ninguém pelo navegador, nem o admin
   -- Exclusão de interessado (T-054): só o admin (o gatilho de consentimentos permite o DELETE só na cascata)
   ($$select public.excluir_lead('00000000-0000-4000-8000-000000004301')$$, 'ok'),
+  -- Retenção (T-055): rotina só do servidor; o núcleo da exclusão não é chamável pela API
+  ($$select public.limpar_dados_vencidos()$$, 'nada'),
+  ($$select public.excluir_lead_interno('00000000-0000-4000-8000-000000004301')$$, 'nada'),
   ($$select public.recalcular_contratacao('00000000-0000-4000-8000-000000001302')$$, 'nada'),
   ($$select public.agendar_encontro_aluno_interno('00000000-0000-4000-8000-000000001302', now() + interval '2 days')$$, 'nada'),
   ($$select public.concluir_cadastro('x', '00000000-0000-4000-8000-000000000302', '{}'::jsonb)$$, 'nada'),
