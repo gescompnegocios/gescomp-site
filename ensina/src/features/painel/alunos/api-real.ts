@@ -130,7 +130,7 @@ export function criarApiReal(cliente: ClienteAlunos): ApiAlunos {
       cliente
         .from('alunos')
         .select(
-          'id,nome,email,whatsapp,cidade,uf,ativo,criado_em,lead:leads(tema_slug,tema_outro,dificuldade,situacao,expectativa,crc_situacao),contratacoes(id,tema_slug,tema_outro,encontros_total,valor,forma_pagamento,pago_em,status,criado_em,encontros(id,contratacao_id,numero,inicio,fim,status,link_reuniao),materiais(id,contratacao_id,encontro_id,titulo,arquivo_path,nome_arquivo,mime,tamanho_bytes,criado_em)),alunos_notas(texto)',
+          'id,nome,email,whatsapp,cidade,uf,ativo,criado_em,lead:leads(tema_slug,tema_outro,dificuldade,perfil,crc_situacao),contratacoes(id,tema_slug,tema_outro,encontros_total,valor,forma_pagamento,pago_em,status,criado_em,encontros(id,contratacao_id,numero,inicio,fim,status,link_reuniao),materiais(id,contratacao_id,encontro_id,titulo,arquivo_path,nome_arquivo,mime,tamanho_bytes,criado_em)),alunos_notas(texto)',
         )
         .order('nome', { ascending: true }),
     )
