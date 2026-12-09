@@ -24,7 +24,11 @@ test('destinos de e-mail mostram tela própria sem liberar o aplicativo', async(
     const r=await abrir(caminho,{headers:{Accept:'text/html'}})
     assert.equal(r.status,401)
     assert.equal(r.headers.has('www-authenticate'),false)
-    assert.match(await r.text(),/Acesso à homologação/)
+    const html = await r.text()
+    assert.match(html,/Acesso à homologação/)
+    const marca = 'https://mbeeksbnnabszuqzbyvu.supabase.co/storage/v1/object/public/marca-ensina/logo-email-gescomp-ensina.png'
+    assert.ok(html.includes(`src="${marca}" alt="GESCOMP Ensina"`))
+    assert.ok(r.headers.get('content-security-policy').includes(`img-src ${marca};`))
   }
   assert.equal((await abrir('/assets/arquivo.js')).status,401)
   assert.equal((await abrir('/api/t042/cadastro-concluir',{method:'POST'})).status,401)

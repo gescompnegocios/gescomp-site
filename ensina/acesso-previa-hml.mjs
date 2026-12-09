@@ -2,6 +2,7 @@ const encoder = new TextEncoder()
 const cookie = '__Host-gescomp-previa'
 const entrada = '/_previa/entrar'
 const ttl = 30 * 60
+const marca = 'https://mbeeksbnnabszuqzbyvu.supabase.co/storage/v1/object/public/marca-ensina/logo-email-gescomp-ensina.png'
 
 async function chave(senha) {
   return crypto.subtle.importKey('raw',encoder.encode(senha),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
@@ -17,8 +18,8 @@ async function assinatura(key,texto) {
 }
 function pagina(nonce) {
   return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Acesso à homologação · GESCOMP Ensina</title>
-<style nonce="${nonce}">*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#003f4a;color:#00313a;font:1rem/1.5 system-ui,sans-serif}main{width:min(100%,28rem);padding:clamp(1.4rem,5vw,2.4rem);border-radius:16px;background:#fff6e8}strong{color:#005763}h1{font-size:clamp(1.6rem,5vw,2rem);line-height:1.15;margin:.8em 0 .5em}label,input,button{display:block;width:100%}input,button{min-height:46px;border-radius:8px;font:inherit;padding:.4rem .7rem}input{border:1px solid #557176;margin:.35rem 0 1rem}button{border:none;background:#f28a1e;color:#00313a;font-weight:700;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #005763;outline-offset:3px}#mensagem{color:#8f291a;min-height:1.5em}</style>
-<main><strong>GESCOMP Ensina</strong><h1>Acesso à homologação</h1><p>Entre com a senha da prévia para continuar no endereço que você abriu.</p>
+<style nonce="${nonce}">*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#003f4a;color:#00313a;font:1rem/1.5 system-ui,sans-serif}main{width:min(100%,28rem);padding:clamp(1.4rem,5vw,2.4rem);border-radius:16px;background:#fff6e8}.marca{display:block;width:min(13.5rem,100%);height:auto}h1{font-size:clamp(1.6rem,5vw,2rem);line-height:1.15;margin:.8em 0 .5em}label,input,button{display:block;width:100%}input,button{min-height:46px;border-radius:8px;font:inherit;padding:.4rem .7rem}input{border:1px solid #557176;margin:.35rem 0 1rem}button{border:none;background:#f28a1e;color:#00313a;font-weight:700;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #005763;outline-offset:3px}#mensagem{color:#8f291a;min-height:1.5em}</style>
+<main><img class="marca" src="${marca}" alt="GESCOMP Ensina" width="720" height="240" referrerpolicy="no-referrer"><h1>Acesso à homologação</h1><p>Entre com a senha da prévia para continuar no endereço que você abriu.</p>
 <form><label for="senha">Senha da prévia</label><input id="senha" type="password" autocomplete="current-password" maxlength="200" required><button type="submit">Continuar</button><p id="mensagem" role="status"></p></form>
 <noscript>Ative o JavaScript para entrar na prévia.</noscript></main>
 <script nonce="${nonce}">document.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const f=document.getElementById('senha'),m=document.getElementById('mensagem');try{const r=await fetch('${entrada}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({senha:f.value}),redirect:'error'});f.value='';if(r.ok){location.reload();return}m.textContent=r.status===403?'Senha da prévia incorreta.':'A prévia está indisponível. Tente novamente.'}catch{m.textContent='Não foi possível acessar a prévia. Tente novamente.'}});</script></html>`
@@ -71,6 +72,6 @@ export async function acessoPrevia(request,url,senha,send) {
   const nonce=codificar(crypto.getRandomValues(new Uint8Array(16)))
   return send(pagina(nonce),401,{
     'Content-Type':'text/html; charset=UTF-8',
-    'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+    'Content-Security-Policy':`default-src 'none'; img-src ${marca}; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
   })
 }
