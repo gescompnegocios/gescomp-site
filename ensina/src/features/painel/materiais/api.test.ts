@@ -261,9 +261,15 @@ test('conflito de unicidade não apaga material já registrado pelo mesmo caminh
   assert.deepEqual(resultado, { removeu: false, conferiu: true, avisou: true, erro: null })
 })
 
+test('falha de conexão no aviso mantém o material salvo e informa envio não confirmado', async () => {
+  const resultado = await testarRegistroDeMaterial({ status: 0, code: '' }, 'confirmado', true)
+  assert.deepEqual(resultado, { removeu: false, conferiu: true, avisou: false, erro: null })
+})
+
 async function testarRegistroDeMaterial(
   falha: { status: number; code: string },
   recuperado: string | null,
+  falhaNoAviso = false,
 ) {
   const resultado = { removeu: false, conferiu: false, avisou: false, erro: null as string | null }
   let caminho = ''
@@ -305,7 +311,7 @@ async function testarRegistroDeMaterial(
       invoke: async (nome: string, { body }: { body: object }) => {
         assert.equal(nome, 'notificar')
         assert.deepEqual(body, { tipo: 'material_disponivel', id: recuperado })
-        resultado.avisou = true
+        if (falhaNoAviso) throw new TypeError('Falha de conexão')
         return { data: { ok: true }, error: null }
       },
     },
@@ -323,13 +329,14 @@ async function testarRegistroDeMaterial(
   }
   globalThis.XMLHttpRequest = XhrFalso as unknown as typeof XMLHttpRequest
   try {
-    await enviarMaterial(cliente, {
+    const retorno = await enviarMaterial(cliente, {
       contratacaoId: 'contrato-ficticio',
       encontroId: null,
       titulo: 'Roteiro',
       arquivo: new File([Buffer.from('%PDF-1.7\n')], 'roteiro.pdf', { type: 'application/pdf' }),
       avisarAluno: true,
     })
+    resultado.avisou = retorno.emailEnviado === true
   } catch (e) {
     resultado.erro = e instanceof Error ? e.message : String(e)
   } finally {

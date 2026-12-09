@@ -212,12 +212,15 @@ export async function enviarMaterial(
       )
   }
   if (!entrada.avisarAluno) return { emailEnviado: null as boolean | null }
-  const aviso = await cliente.functions.invoke('notificar', {
-    body: { tipo: 'material_disponivel', id: registroId },
-  })
-  if (aviso.error) return { emailEnviado: false }
-  const resultado = aviso.data as { ok?: boolean } | null
-  return { emailEnviado: resultado?.ok === true }
+  try {
+    const aviso = await cliente.functions.invoke('notificar', {
+      body: { tipo: 'material_disponivel', id: registroId },
+    })
+    return { emailEnviado: !aviso.error && aviso.data?.ok === true }
+  } catch {
+    // O material já está salvo, mesmo que a resposta do aviso não chegue.
+    return { emailEnviado: false }
+  }
 }
 
 export async function baixarMaterial(
