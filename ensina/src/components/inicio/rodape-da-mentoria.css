@@ -44,19 +44,26 @@
   padding-top: 20px;
   margin-top: 28px;
 }
+.rodape-da-mentoria a,
+.rodape-da-mentoria .links-legais button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.rodape-da-mentoria .marca-rodape {
+  min-height: 44px;
+}
 @media (max-width: 719px) {
+  .rodape-da-mentoria a,
+  .rodape-da-mentoria .links-legais button {
+    min-height: 44px;
+  }
   .rodape-da-mentoria {
     padding: 36px max(5vw, 20px) 40px;
   }
   .rodape-da-mentoria .wrap {
     grid-template-columns: 1fr;
     gap: 20px;
-  }
-  .rodape-da-mentoria .links-legais a,
-  .rodape-da-mentoria .links-legais button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
   }
 }
 .rodape-da-mentoria {
