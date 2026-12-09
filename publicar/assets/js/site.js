@@ -200,7 +200,7 @@ function criarCarrossel(raiz,op){
 
 
 var carrosselServicos=document.querySelector('.servicos-carrossel');
-if(carrosselServicos)criarCarrossel(carrosselServicos,{manual:true,continuo:true,previaLateral:true,rotulo:'Serviço'});
+if(carrosselServicos)criarCarrossel(carrosselServicos,{manual:true,continuo:true,previaLateral:true,ocultarSetasNoCelular:true,rotulo:'Serviço'});
 
 /* Carrossel de vídeos do Instagram (links em /assets/js/config.js)
    Os embeds carregam sozinhos quando a seção chega perto da tela. Além das paradas do carrossel

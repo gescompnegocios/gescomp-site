@@ -4,11 +4,10 @@
   flex-direction: column;
   gap: 10px;
 }
-/* O carrossel usa fotos reais e o mesmo petróleo dos cartões em destaque. */
+/* A foto ocupa o cartão inteiro. O texto usa um fundo escurecido na parte inferior. */
 .servicos-carrossel {
   --borda-previa: clamp(32px, 5vw, 70px);
   --distancia-cards: 14px;
-  --altura-foto: clamp(148px, 15vw, 180px);
   position: relative;
 }
 .servicos-setas {
@@ -53,42 +52,76 @@
   isolation: isolate;
   border: 0;
   color: white;
-  background: #003f4a;
+  background: #14252b;
 }
 .servicos-carrossel .ajuda-card:hover,
 .servicos-carrossel .ajuda-card:focus-within { transform: none; }
-.ajuda-foto {
+.servicos-carrossel .ajuda-foto,
+.servicos-carrossel .ajuda-card::before {
   position: absolute;
-  inset: 0 0 auto;
-  z-index: -1;
+  inset: 0;
   width: 100%;
-  height: var(--altura-foto);
-  object-fit: cover;
-  object-position: center 58%;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  height: 100%;
+  z-index: -1;
+}
+.servicos-carrossel .ajuda-foto { object-fit: cover; }
+.servicos-carrossel .ajuda-card::before {
+  content: '';
+  z-index: 0;
+  background: linear-gradient(to bottom, transparent 17%, rgba(10, 19, 26, .67) 46%, rgba(10, 19, 26, .84) 88%, rgba(10, 19, 26, .91));
 }
 .servicos-carrossel .ajuda-corpo,
 .servicos-carrossel .ajuda-detalhe {
   position: relative;
   flex: none;
-  padding-inline: clamp(12px, 2vw, 22px);
+  padding-inline: clamp(16px, 2.5vw, 30px);
   text-align: center;
 }
 .servicos-carrossel .ajuda-corpo {
-  flex: 1 0 auto;
-  padding-block: calc(var(--altura-foto) + 6px) 18px;
+  gap: 0;
+  padding-block: clamp(156px, 17vw, 172px) 14px;
 }
-.servicos-carrossel .ajuda-card:has(.ajuda-detalhe) .ajuda-corpo { padding-bottom: 8px; }
+.servicos-carrossel .ajuda-card:has(.ajuda-detalhe) .ajuda-corpo { padding-bottom: 0; }
+.servicos-carrossel .ajuda-descricao { gap: 8px; }
 .servicos-carrossel .ajuda-card .titulo-card,
 .servicos-carrossel .ajuda-card .texto,
-.servicos-carrossel .ajuda-preco { color: #fff; }
-.servicos-carrossel .titulo-card { font-size: clamp(18px, 2vw, 23px); }
+.servicos-carrossel .ajuda-preco {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+}
+.servicos-carrossel .titulo-card { font-size: clamp(19px, 2vw, 24px); }
 .servicos-carrossel .ajuda-card .texto { font-size: 15px; }
-.servicos-carrossel .ajuda-card .ajuda-detalhe { padding-bottom: 16px; min-height: 44px; }
-.servicos-carrossel .btn-acao { padding-inline: 10px; }
-.servicos-carrossel .btn-acao-contorno { color: white; border-color: #a8dbd9; }
-.servicos-carrossel .btn-acao-contorno img { filter: brightness(0) invert(1); }
+.servicos-carrossel .ajuda-card .ajuda-detalhe { margin: 0 0 14px; }
+.servicos-carrossel .ajuda-detalhe a {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: flex-start;
+  text-underline-offset: 3px;
+}
+.servicos-carrossel .ajuda-acao { margin: 0; padding-top: 6px; }
+.servicos-carrossel .btn-acao {
+  display: inline-flex;
+  width: auto;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 0;
+  color: #fff;
+  background: transparent;
+  font-size: 15px;
+}
+.servicos-carrossel .btn-acao::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border: solid #ffb65b;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.servicos-carrossel .btn-acao:hover { color: #fff; background: rgba(255, 255, 255, .12); }
+.servicos-carrossel .btn-acao img { filter: brightness(0) invert(1); }
 .servicos-carrossel .ajuda-card a:focus-visible { outline-color: #fff; outline-offset: 3px; }
+.servicos-setas:not(:has(button:not([hidden]))) { display: none; }
 @media (min-width: 720px) {
   .servicos-carrossel .ajuda-card {
     flex-basis: calc((100% - 2 * var(--borda-previa) - var(--distancia-cards)) / 2);
