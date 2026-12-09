@@ -36,7 +36,7 @@
 }
 .servicos-carrossel.carrossel-continuo .ajuda-grade {
   scrollbar-width: none;
-  mask-image: linear-gradient(to right, transparent, #000 var(--borda-previa), #000 calc(100% - var(--borda-previa)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent);
 }
 .servicos-carrossel .ajuda-card {
   position: relative;
@@ -60,11 +60,16 @@
   height: 100%;
   z-index: -1;
 }
-.ajuda-foto { object-fit: cover; }
+.ajuda-foto {
+  height: min(260px, 72%);
+  object-fit: cover;
+  object-position: center 76%;
+  mask-image: linear-gradient(to bottom, #000 76%, transparent);
+}
 .servicos-carrossel .ajuda-card::before {
   content: '';
   z-index: 0;
-  background: linear-gradient(180deg, rgba(0,35,42,.06), rgba(0,47,55,.83) 39%, #00313a 72%);
+  background: linear-gradient(180deg, transparent 60px, rgba(0,49,58,.18) 84px, rgba(0,49,58,.78) 124px, rgba(0,49,58,.88) 205px, rgba(0,49,58,.94));
 }
 .servicos-carrossel .ajuda-corpo,
 .servicos-carrossel .ajuda-detalhe {
@@ -73,7 +78,7 @@
   padding-inline: clamp(12px, 2vw, 22px);
   text-align: center;
 }
-.servicos-carrossel .ajuda-corpo { padding-block: 75px 18px; }
+.servicos-carrossel .ajuda-corpo { padding-block: 126px 18px; }
 .servicos-carrossel .ajuda-card:has(.ajuda-detalhe) .ajuda-corpo { padding-bottom: 8px; }
 .servicos-carrossel .ajuda-card .titulo-card,
 .servicos-carrossel .ajuda-card .texto,
