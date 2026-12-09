@@ -119,3 +119,66 @@
     }
   }
 }
+
+@media (forced-colors: none) {
+  html:has(.painel-gabriela),
+  .painel-gabriela dialog {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-petroleo-vibrante) transparent;
+  }
+
+  .painel-gabriela aside .overflow-y-auto {
+    scrollbar-width: thin;
+    scrollbar-color: #82b4b5 var(--color-petroleo-escuro);
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-texto);
+    color: var(--color-texto);
+    background-color: var(--color-chao);
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-titulo);
+    color: var(--color-petroleo-escuro);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  a {
+    color: var(--color-petroleo);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-petroleo-vibrante);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-ambar);
+    color: var(--color-petroleo-escuro);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

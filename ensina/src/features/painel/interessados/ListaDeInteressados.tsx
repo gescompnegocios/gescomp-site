@@ -1,9 +1,9 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, MessageCircle } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { formatarData, formatarHora } from '@/lib/datas'
 import { cn } from '@/lib/cn'
 import { linkDoWhatsApp, perfilDoLead, temaCurto } from './ficha'
 import type { Ordem } from './filtros'
-import { ROTULO_DO_STATUS } from './status'
+import { SeloDeStatus } from './SeloDeStatus'
 import type { Lead } from './tipos'
 
 type Props = {
@@ -15,7 +15,8 @@ type Props = {
 
 /** Ponto de destaque dos não vistos, com o texto para leitores de tela. */
 function MarcaDeNaoVisto({ visivel }: { visivel: boolean }) {
-  if (!visivel) return null
+  // Sem o ponto, reserva o mesmo espaço para os nomes ficarem alinhados.
+  if (!visivel) return <span aria-hidden="true" className="inline-block size-2.5 shrink-0" />
   return (
     <>
       <span
@@ -42,8 +43,9 @@ function LinkDoWhatsApp({ lead, className }: { lead: Lead; className?: string })
         className,
       )}
       aria-label={`Abrir WhatsApp de ${lead.nome} (abre em outra aba)`}
+      title="Abrir WhatsApp"
     >
-      <MessageCircle className="size-5" aria-hidden="true" />
+      <img src="/img/whatsapp-logo-verde.svg" className="size-5 shrink-0" alt="" />
       <span className="xl:sr-only">Abrir WhatsApp</span>
     </a>
   )
@@ -182,13 +184,8 @@ function Tabela({ itens, ordem, aoMudarOrdem, aoAbrir }: Props) {
                 <td className="px-3 py-3 align-top text-sm">
                   <Pontuacao lead={lead} />
                 </td>
-                <td
-                  className={cn(
-                    'px-3 py-3 align-top text-sm',
-                    lead.status === 'perdido' && 'text-texto-2',
-                  )}
-                >
-                  {ROTULO_DO_STATUS[lead.status]}
+                <td className="px-3 py-3 align-top text-sm">
+                  <SeloDeStatus status={lead.status} />
                 </td>
                 <td
                   className="px-3 py-1.5 text-right align-top"
@@ -245,8 +242,9 @@ function Cartoes({ itens, aoAbrir }: Pick<Props, 'itens' | 'aoAbrir'>) {
                 <span className="tabular-nums">{lead.codigo}</span>
                 {' · '}
                 <span className="tabular-nums">{lead.pontuacao} pontos</span>
-                {' · '}
-                <span className="font-semibold text-texto">{ROTULO_DO_STATUS[lead.status]}</span>
+              </span>
+              <span className="mt-2 block">
+                <SeloDeStatus status={lead.status} />
               </span>
             </button>
             <div className="border-t border-linha px-1 py-0.5">

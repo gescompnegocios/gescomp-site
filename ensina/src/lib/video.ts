@@ -31,7 +31,8 @@ export function videoPermitido(valor: unknown, origem: string): string | undefin
   if (typeof valor !== 'string') return undefined
   try {
     const url = new URL(valor.trim())
-    if (url.protocol !== 'https:' || url.origin !== origem || url.username || url.password) return undefined
+    if (url.protocol !== 'https:' || url.origin !== origem || url.username || url.password)
+      return undefined
     if (!/\.(mp4|webm)$/i.test(url.pathname)) return undefined
     return url.href
   } catch {
@@ -43,4 +44,45 @@ export function videoPermitido(valor: unknown, origem: string): string | undefin
 export function lerVideoPublico(dados: unknown, origem: string): string | undefined {
   if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return undefined
   return videoPermitido((dados as Record<string, unknown>).video_apresentacao_url, origem)
+}
+
+/**
+ * Vídeo público da VSL. Aceita o arquivo direto do próprio site, sem credenciais
+ * ou parâmetros temporários. A exceção HTTP é exclusiva da prévia offline no loopback.
+ */
+export function videoDaVslPermitido(
+  valor: unknown,
+  origem: string,
+  previaLocal = false,
+): string | undefined {
+  if (typeof valor !== 'string') return undefined
+  try {
+    const url = new URL(valor.trim())
+    if (url.origin !== origem || url.username || url.password || url.search || url.hash)
+      return undefined
+    if (
+      previaLocal &&
+      url.protocol === 'http:' &&
+      ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) &&
+      (/\.(mp4|webm)$/i.test(url.pathname) || url.pathname === '/compra/midia')
+    )
+      return url.href
+    return videoPermitido(valor, origem)
+  } catch {
+    return undefined
+  }
+}
+
+/** Extrai apenas a configuração pública do vídeo inicial, nunca a do questionário. */
+export function lerVideoDaVslPublico(
+  dados: unknown,
+  origem: string,
+  previaLocal = false,
+): string | undefined {
+  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return undefined
+  return videoDaVslPermitido(
+    (dados as Record<string, unknown>).video_apresentacao_url,
+    origem,
+    previaLocal,
+  )
 }

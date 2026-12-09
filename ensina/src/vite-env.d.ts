@@ -15,3 +15,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+// Definido somente pelo build local da prévia privada.
+declare const __GESCOMP_PREVIA_PRIVADA__: boolean

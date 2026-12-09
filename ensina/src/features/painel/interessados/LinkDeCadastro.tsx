@@ -1,4 +1,4 @@
-import { Check, Copy, Link2, MessageCircle } from 'lucide-react'
+import { Check, Copy, Link2 } from 'lucide-react'
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { Button, BotaoLinkExterno } from '@/components/ui/Button'
@@ -189,7 +189,8 @@ function FormularioDoLink({
           {erroDoServidor}
         </p>
 
-        <div className="flex flex-wrap gap-3 pt-1">
+        {/* Fixa as ações no pé da janela: o formulário é longo e o botão não some ao rolar. */}
+        <div className="sticky bottom-0 -mx-6 -mb-5 flex flex-wrap gap-3 border-t border-linha bg-superficie px-6 py-4">
           <Button type="submit" carregando={gerar.isPending} className="w-full sm:w-auto">
             <Link2 className="size-5" aria-hidden="true" />
             Gerar link
@@ -254,7 +255,7 @@ function LinkGerado({ gerado, onFechar }: { gerado: ConviteGerado; onFechar: () 
             variante="secundario"
             className="w-full sm:w-auto"
           >
-            <MessageCircle className="size-5" aria-hidden="true" />
+            <img src="/img/whatsapp-logo-verde.svg" className="size-5 shrink-0" alt="" />
             Enviar pelo WhatsApp
             <span className="sr-only"> (abre em outra aba)</span>
           </BotaoLinkExterno>

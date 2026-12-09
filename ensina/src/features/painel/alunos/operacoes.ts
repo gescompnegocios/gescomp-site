@@ -1,4 +1,4 @@
-import type { Aluno } from './tipos.ts'
+import type { Aluno, Contratacao, Encontro } from './tipos.ts'
 
 export function filtrarAlunos(
   alunos: readonly Aluno[],
@@ -17,4 +17,15 @@ export function filtrarAlunos(
 
 export function podeAgendar(aluno: Pick<Aluno, 'ativo'>): boolean {
   return aluno.ativo
+}
+
+export function progressoDaContratacao(
+  contrato: Contratacao | undefined,
+  encontros: readonly Encontro[],
+): string {
+  if (!contrato) return '0 de 0'
+  const realizados = encontros.filter(
+    (e) => e.contratacao_id === contrato.id && e.status === 'realizado',
+  ).length
+  return `${realizados} de ${contrato.encontros_total}`
 }

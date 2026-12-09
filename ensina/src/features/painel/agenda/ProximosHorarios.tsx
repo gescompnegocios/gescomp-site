@@ -64,7 +64,7 @@ export function ProximosHorarios({
                       key={h.inicio.toISOString()}
                       className="rounded-md bg-agua px-2.5 py-1 text-sm font-semibold text-petroleo-escuro"
                     >
-                      {formatarHora(h.inicio)} às {formatarHora(h.fim)}
+                      das {formatarHora(h.inicio)} às {formatarHora(h.fim)}
                     </li>
                   ))}
                 </ul>

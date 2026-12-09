@@ -1,4 +1,4 @@
-import { Eye, EyeOff, MessageCircle } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Button, BotaoLinkExterno } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Textarea'
@@ -6,6 +6,7 @@ import { formatarDataHora } from '@/lib/datas'
 import { cn } from '@/lib/cn'
 import { LinkDeCadastro } from './LinkDeCadastro'
 import { linkDoWhatsApp, origemDoLead, perguntaDaDificuldade, respostasDoFunil } from './ficha'
+import { SeloDeStatus } from './SeloDeStatus'
 import { ROTULO_DO_STATUS, STATUS_ESCOLHIVEIS, podeMudarStatus, statusEhDoSistema } from './status'
 import { formatarTelefone } from './texto'
 import type { Lead, StatusDoLead } from './tipos'
@@ -213,8 +214,13 @@ export function FichaDoInteressado({ lead }: { lead: Lead }) {
           Código <strong className="text-texto tabular-nums">{lead.codigo}</strong> · recebido em{' '}
           {formatarDataHora(lead.criado_em)}
         </p>
-        <p className="mt-1 text-texto-2">
-          {lead.qualificado ? 'Qualificado' : 'Não qualificado'} · {lead.pontuacao} de 100 pontos
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-texto-2">
+          <SeloDeStatus status={lead.status} />
+          {lead.canal_cadastro === 'manual' ? <span>Cadastro manual</span> : (
+          <span>
+            {lead.qualificado ? 'Qualificado' : 'Não qualificado'} · {lead.pontuacao} de 100 pontos
+          </span>
+          )}
         </p>
         <p className="mt-1 text-sm text-texto-2">
           {lead.visto_em ? `Visto em ${formatarDataHora(lead.visto_em)}.` : 'Ainda não visto.'}{' '}
@@ -260,14 +266,14 @@ export function FichaDoInteressado({ lead }: { lead: Lead }) {
               variante="secundario"
               className="w-full sm:w-auto"
             >
-              <MessageCircle className="size-5" aria-hidden="true" />
+              <img src="/img/whatsapp-logo-verde.svg" className="size-5 shrink-0" alt="" />
               Abrir WhatsApp
               <span className="sr-only"> (abre em outra aba)</span>
             </BotaoLinkExterno>
           ) : (
             <p className="text-erro">O número de WhatsApp desta ficha parece inválido.</p>
           )}
-          <LinkDeCadastro lead={lead} />
+          {lead.canal_cadastro === 'manual' ? <LinkDeCadastro lead={lead} /> : null}
         </div>
       </section>
 

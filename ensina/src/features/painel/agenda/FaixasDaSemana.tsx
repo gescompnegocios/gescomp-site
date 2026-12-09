@@ -1,5 +1,5 @@
 import { Plus, Trash2, TriangleAlert, Undo2 } from 'lucide-react'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/Button'
 import { classesDoControle } from '@/components/ui/campo-classes'
 import { cn } from '@/lib/cn'
@@ -37,19 +37,26 @@ export function FaixasDaSemana({
   aoDesfazer,
 }: Props) {
   const sequencia = useRef(0)
+  // Quem tem o foco some da tela ao adicionar ou remover: o foco vai para o próximo ponto útil.
+  const focoPendente = useRef<string | null>(null)
+  useEffect(() => {
+    if (!focoPendente.current) return
+    document.getElementById(focoPendente.current)?.focus()
+    focoPendente.current = null
+  }, [faixas])
 
   function adicionar(dia: number) {
     sequencia.current += 1
     const sugestao = sugestaoDeNovaFaixa(faixas.filter((f) => f.dia_semana === dia))
-    aoMudar(
-      ordenarFaixas([
-        ...faixas,
-        { id: idDeFaixaNova(sequencia.current), dia_semana: dia, ...sugestao },
-      ]),
-    )
+    const id = idDeFaixaNova(sequencia.current)
+    focoPendente.current = `${id}-ini`
+    aoMudar(ordenarFaixas([...faixas, { id, dia_semana: dia, ...sugestao }]))
   }
 
-  const remover = (id: string) => aoMudar(faixas.filter((f) => f.id !== id))
+  function remover(id: string, dia: number) {
+    focoPendente.current = `adicionar-faixa-${dia}`
+    aoMudar(faixas.filter((f) => f.id !== id))
+  }
 
   const alterar = (id: string, campo: 'hora_inicio' | 'hora_fim', valor: string) =>
     aoMudar(faixas.map((f) => (f.id === id ? { ...f, [campo]: valor } : f)))
@@ -126,7 +133,7 @@ export function FaixasDaSemana({
                           </div>
                           <button
                             type="button"
-                            onClick={() => remover(faixa.id)}
+                            onClick={() => remover(faixa.id, dia.numero)}
                             aria-label={`Remover ${nome}`}
                             className="inline-flex size-12 items-center justify-center rounded-botao text-texto-2 hover:bg-erro-fundo hover:text-erro"
                           >
@@ -155,6 +162,7 @@ export function FaixasDaSemana({
                   </ul>
                 )}
                 <Button
+                  id={`adicionar-faixa-${dia.numero}`}
                   variante="texto"
                   className={cn('-ml-3 mt-1', doDia.length === 0 && 'md:-mt-0.5')}
                   onClick={() => adicionar(dia.numero)}
@@ -169,7 +177,13 @@ export function FaixasDaSemana({
         })}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      {/* Com alterações pendentes, a barra acompanha a rolagem: salvar não exige voltar ao fim da lista. */}
+      <div
+        className={cn(
+          'mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 py-3 sm:gap-x-3',
+          alterada && 'sticky bottom-0 z-10 border-t border-linha bg-superficie',
+        )}
+      >
         <Button onClick={aoSalvar} carregando={salvando} disabled={!alterada}>
           Salvar horários
         </Button>
@@ -179,9 +193,11 @@ export function FaixasDaSemana({
             Desfazer alterações
           </Button>
         ) : null}
-        <p aria-live="polite" className="text-sm text-texto-2">
-          {alterada ? 'Há alterações que ainda não foram salvas.' : 'Nada para salvar.'}
-        </p>
+        {alterada && (
+          <p role="status" className="text-sm text-texto-2 max-sm:sr-only">
+            Há alterações que ainda não foram salvas.
+          </p>
+        )}
       </div>
     </div>
   )
