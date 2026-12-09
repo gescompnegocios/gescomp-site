@@ -212,7 +212,7 @@ var sec=document.getElementById('instagram'); if(!sec)return;
 var cfg=window.GESCOMP_CONFIG||{};
 var regiao=sec.querySelector('[data-carrossel]')||sec;
 var trilha=sec.querySelector('[data-carrossel-trilha]'); if(!trilha)return;
-var ATRASO_RETOMAR=3000, LIMITE_CARGA=8000;
+var ATRASO_RETOMAR=3000, LIMITE_CARGA=18000;
 var EMBED_JS='https://www.instagram.com/embed.js';
 var temIO='IntersectionObserver' in window;
 function limpar(u){try{var url=new URL(String(u||'').trim());if(!/^https?:$/.test(url.protocol)||!/^(www\.)?instagram\.com$/i.test(url.hostname))return null;var m=url.pathname.match(/^\/(?:[A-Za-z0-9_.]+\/)?(reels?|p|tv)\/([A-Za-z0-9_-]+)\/?$/i);if(!m)return null;var t=m[1].toLowerCase();if(t==='reels')t='reel';return 'https://www.instagram.com/'+t+'/'+m[2]+'/';}catch(e){return null;}}
@@ -345,74 +345,82 @@ function montarEmbed(s,caixa,capa,it,n,fim){
   b.setAttribute('data-instgrm-permalink',it.url+'?utm_source=ig_embed&utm_campaign=loading');
   b.setAttribute('data-instgrm-version','14');
   b.style.cssText='background:#FFF;border:0;margin:0;padding:0;width:100%;';
-  var l=document.createElement('a'); l.href=it.url; l.target='_blank'; l.rel='noopener'; l.textContent='Ver o vídeo '+n+' no Instagram';
-  b.appendChild(l); caixa.appendChild(b);
+  caixa.appendChild(b);
   vigiarIframe(s,caixa,capa,n,fim);
 }
-function processar(){if(window.instgrm&&window.instgrm.Embeds)window.instgrm.Embeds.process();}
-function carregarEmbedJs(){
+function processar(){
+  if(window.instgrm&&window.instgrm.Embeds)window.instgrm.Embeds.process();
+}
+function carregarEmbedJs(falhou){
   if(window.instgrm&&window.instgrm.Embeds){processar();return;}
-  var ja=document.querySelector('script[src="'+EMBED_JS+'"]'); if(ja){ja.addEventListener('load',processar);return;}
-  var sc=document.createElement('script'); sc.async=true; sc.src=EMBED_JS;
-  sc.onload=function(){
-    if(window.instgrm&&window.instgrm.Embeds)processar();
-    else sc.remove();
-  };
-  sc.onerror=function(){sc.remove();for(var i=0;i<slides.length;i++){var x=slides[i];if(x.it.tipo==='embed'&&x.estado!=='pronto'){falhar(x.s,'embed');if(x.estado==='carregando')concluir(x,false);x.estado='falhou';}}};
-  document.body.appendChild(sc);
+  var sc=document.querySelector('script[src="'+EMBED_JS+'"]');
+  if(!sc){
+    sc=document.createElement('script');
+    sc.async=true;sc.src=EMBED_JS;
+    sc.addEventListener('load',processar,{once:true});
+    document.body.appendChild(sc);
+  }
+  sc.onerror=function(){sc.remove();sdkIndisponivel=true;falhou();};
 }
 
-// A fila limita a concorrência quando a pessoa escolhe mais de um vídeo.
-var con=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-var modo=(function(){if(!con)return 'normal';var t=String(con.effectiveType||'');if(con.saveData||/2g$/.test(t))return 'economia';if(t==='3g'||(con.downlink&&con.downlink<1.5))return 'lenta';return 'normal';})();
-var PARALELO=modo==='normal'?2:1, PASSO_FILA=8000, PASSO_PRIMEIRO=60000;
-var slides=[], fila=[], emCurso=0, algumPronto=false;
-for(var i=0;i<total;i++)if(itens[i])slides.push({s:lista[i],it:itens[i],n:i+1,capa:lista[i].querySelector('[data-reel]'),estado:'espera'});
+// Inicia pela capa em vista. Um vídeo por vez, inclusive em conexões lentas.
+var slides=Array.from(lista,function(s,i){
+  return {s:s,it:itens[i],n:i+1,capa:s.querySelector('[data-reel]'),estado:'espera'};
+});
+var emCurso=false, primeiro=true, sdkIndisponivel=false;
 function proximo(){
-  while(emCurso<(algumPronto?PARALELO:1)&&fila.length){var x=fila.shift();if(x.estado==='fila')iniciar(x);}
+  if(emCurso||document.hidden||!navigator.onLine)return;
+  var x=slides.find(function(slide){return slide.visivel&&slide.estado==='espera';});
+  if(!x)return;
+  if(x.it.tipo==='embed'&&sdkIndisponivel){
+    x.estado='falhou';falhar(x.s,'embed');proximo();return;
+  }
+  iniciar(x);
 }
-function enfileirar(x,urgente){if(x.estado!=='espera')return;x.estado='fila';if(urgente)fila.unshift(x);else fila.push(x);proximo();}
-function liberarVaga(x){if(x.liberou)return;x.liberou=true;emCurso--;proximo();}
-function concluir(x,ok){if(ok){x.estado='pronto';algumPronto=true;x.status.textContent='Vídeo carregado.';x.botao.hidden=true;}else if(x.estado!=='pronto'){x.estado='falhou';x.status.textContent=x.it.tipo==='embed'?'Não foi possível carregar o vídeo aqui. Tente novamente ou abra no Instagram.':'Não foi possível carregar o vídeo aqui. Tente novamente ou abra em outra aba.';x.botao.disabled=false;x.botao.textContent='Tentar novamente';}clearTimeout(x.passo);liberarVaga(x);}
 function iniciar(x){
-  x.estado='carregando';emCurso++;x.tentativa=(x.tentativa||0)+1;var tentativa=x.tentativa;
-  var capa=x.capa, caixa=document.createElement('div'); caixa.className='ig-midia';
+  var capa=x.capa, caixa=document.createElement('div'), limite;
+  x.estado='carregando';emCurso=true;
+  if(primeiro)car.travar('primeiro-video',true);
+  caixa.className='ig-midia';
   if(capa){
     capa.classList.add('ig-capa');capa.setAttribute('aria-hidden','true');capa.setAttribute('tabindex','-1');
     var tx=capa.querySelector('[data-capa-texto]'); if(tx)tx.textContent='Carregando o vídeo…';
   }
   x.s.insertBefore(caixa,capa||x.s.firstChild);
-  // Prioriza o primeiro vídeo escolhido e limita o tempo de espera dos seguintes.
-  x.passo=setTimeout(function(){liberarVaga(x);},algumPronto?PASSO_FILA:PASSO_PRIMEIRO);
-  var fim=function(ok){if(x.tentativa===tentativa)concluir(x,ok);};
-  if(x.it.tipo==='video')montarVideo(x.s,caixa,capa,x.it,x.n,fim);
-  else{montarEmbed(x.s,caixa,capa,x.it,x.n,fim);carregarEmbedJs();}
+  function fim(ok){
+    if(x.estado!=='carregando')return;
+    clearTimeout(limite);
+    x.estado=ok?'pronto':'falhou';emCurso=false;
+    if(primeiro){primeiro=false;car.travar('primeiro-video',false);}
+    proximo();
+  }
+  function falha(){if(x.estado==='carregando'){falhar(x.s,x.it.tipo);fim(false);}}
+  if(x.it.tipo==='video'){
+    limite=setTimeout(falha,LIMITE_CARGA);
+    montarVideo(x.s,caixa,capa,x.it,x.n,fim);
+  }else{
+    montarEmbed(x.s,caixa,capa,x.it,x.n,fim);
+    carregarEmbedJs(falha);
+  }
 }
-function preconectar(){
-  ['https://www.instagram.com','https://static.cdninstagram.com'].forEach(function(o){
-    if(document.querySelector('link[rel="preconnect"][href="'+o+'"]'))return;
-    var l=document.createElement('link');l.rel='preconnect';l.href=o;document.head.appendChild(l);
-  });
+function aoVoltar(){
+  sdkIndisponivel=false;
+  slides.forEach(function(x){if(x.estado==='falhou')x.estado='espera';});
+  proximo();
 }
-// Carrega somente após a escolha da pessoa, sem conectar ao Instagram antecipadamente.
-slides.forEach(function(x){
-  var botao=document.createElement('button');botao.type='button';botao.className='btn btn-contorno';
-  botao.textContent='Assistir nesta página';botao.style.cssText='width:100%;margin-top:10px;min-height:44px';
-  var status=document.createElement('p');status.setAttribute('role','status');status.style.cssText='margin:8px 0 0;font-size:14px';
-  var link=document.createElement('a');link.href=x.it.url;link.target='_blank';link.rel='noopener';
-  link.textContent=x.it.tipo==='embed'?'Abrir vídeo no Instagram (nova aba)':'Abrir vídeo (nova aba)';
-  link.style.cssText='display:block;margin-top:8px;text-decoration:underline';
-  x.botao=botao;x.status=status;x.s.appendChild(botao);x.s.appendChild(status);x.s.appendChild(link);
-  botao.addEventListener('click',function(){
-    if(x.estado==='carregando'||x.estado==='fila')return;
-    if(x.estado==='falhou'){
-      var antigo=x.s.querySelector('.ig-midia');if(antigo)antigo.remove();
-      x.estado='espera';x.liberou=false;
-    }
-    status.textContent='Carregando vídeo…';botao.disabled=true;
-    if(x.it.tipo==='embed')preconectar();enfileirar(x,true);
-  });
-});
+window.addEventListener('online',aoVoltar);
+document.addEventListener('visibilitychange',proximo);
+if(temIO){
+  var porElemento=new Map(slides.map(function(x){return [x.s,x];}));
+  var observador=new IntersectionObserver(function(entradas){
+    entradas.forEach(function(e){porElemento.get(e.target).visivel=e.isIntersecting&&e.intersectionRatio>=.18;});
+    proximo();
+  },{rootMargin:'240px 0px',threshold:.18});
+  slides.forEach(function(x){observador.observe(x.s);});
+}else{
+  slides.forEach(function(x){x.visivel=true;});
+  proximo();
+}
 })();
 
 

@@ -1,5 +1,15 @@
 .gc-cabecalho :is(.gc-cabecalho-marca,.gc-cabecalho-marca-mobile){display:inline-flex;align-items:center;gap:14px;min-width:0}
 .gc-connect-marca{color:#fff7e8;border-inline-start:1px solid #91b0ae80;padding-inline-start:14px;font:700 17px/1.14 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.gc-cabecalho .gc-connect-marca {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.gc-cabecalho .gc-connect-marca img {
+  display: block;
+  width: clamp(72px, 7.4vw, 105px);
+  height: auto;
+}
 .gc-dupla{border-block:1px solid #40818a;background:#005763;color:#fff9ef}
 .gc-dupla-grade{max-width:1200px;box-sizing:content-box;margin-inline:auto;padding-inline:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .gc-dupla-card{display:grid;grid-template-columns:minmax(0,1fr) 90px;align-items:center;gap:18px;padding:23px clamp(20px,4vw,58px) 24px 0;min-width:0}
@@ -27,6 +37,7 @@
   .gc-cabecalho .gc-cabecalho-acoes > :is(button,a){width:44px;height:44px;flex:none}
   .gc-cabecalho .gc-cabecalho-logo-mobile{height:clamp(20px,6.1vw,27px)}
   .gc-connect-marca{padding-inline-start:9px;font-size:clamp(11px,2.85vw,13px)}
+  .gc-cabecalho .gc-connect-marca img{width:clamp(54px,20vw,78px)}
   .gc-dupla-grade{grid-template-columns:minmax(0,1fr)}
   .gc-dupla-card,.gc-dupla-card + .gc-dupla-card{padding:15px 0;grid-template-columns:minmax(0,1fr) 62px;gap:13px}
   .gc-dupla-card + .gc-dupla-card{border-inline-start:0;border-block-start:1px solid #6e9ca1}
@@ -34,7 +45,7 @@
   .gc-dupla-link{margin-top:10px}
 }
 @media(max-width:359px){
-  .gc-cabecalho .gc-connect-marca{white-space:normal;max-width:52px}
+  .gc-cabecalho .gc-connect-marca img{width:56px}
   .gc-dupla-card{grid-template-columns:minmax(0,1fr) 45px}
 }
 @media(min-width:900px) and (max-width:1100px){
