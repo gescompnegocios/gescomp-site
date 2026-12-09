@@ -131,7 +131,7 @@ export function MentoriaPreview({ formatos, modulos, depoimentos = [] }: {
   </section></div>
       <section className="band" id="dor" aria-labelledby="dor-t">
   <div className="wrap">
-    <h2 id="dor-t">Você estudou a teoria. O cliente pergunta outra coisa.</h2>
+    <h2 id="dor-t">Você estudou a teoria.<br />O cliente pergunta outra coisa.</h2>
     <div className="razo" data-anim>
       <div className="razo-head" aria-hidden="true"><span>Na faculdade</span><span>No escritório</span></div>
       <ul className="razo-body">

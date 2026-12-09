@@ -24,6 +24,7 @@ svg{flex:none}
 .dark h2,.dark .steps h3{color:#fff}
 .tint{background:var(--paper2)}
 #dor{padding-top:clamp(40px,6vw,80px)}
+#dor h2{text-align:center}
 .sub{margin-top:16px;max-width:46ch;font-size:18px;color:var(--mut)}
 .dark .sub{color:var(--mut-d)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -63,7 +64,7 @@ h1{font-size:clamp(36px,5vw,64px);font-stretch:74%;font-weight:790;line-height:1
 .ph-who span{font-size:13px;color:var(--mut-d)}
 
 /* razonete */
-.razo{max-width:880px;margin-top:56px}
+.razo{max-width:880px;margin:56px auto 0}
 .razo-head{position:relative;display:grid;grid-template-columns:1fr 1fr;padding-bottom:12px}
 .razo-head span{padding:0 24px;font-size:15px;font-weight:700;font-stretch:90%;color:var(--mut)}
 .razo-head span:first-child{text-align:right}
@@ -241,7 +242,7 @@ details[open]>.mod-b,details[open]>.ans{animation:abre .4s var(--ease)}
   .vsl figcaption{display:none}
   .act{justify-items:stretch;margin:0}
   .micro{text-align:center}
-  .razo{margin:40px -8px 0}
+  .razo{margin:40px auto 0}
   .razo-head span{padding:0 12px;font-size:14px}
   .razo-body li>span,.saldo>span{padding:15px 12px;font-size:15px;line-height:1.4}
   .razo-body li,.razo-head,.saldo{grid-template-columns:.85fr 1.15fr}
