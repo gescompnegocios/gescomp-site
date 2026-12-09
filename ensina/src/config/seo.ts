@@ -53,6 +53,11 @@ const PUBLICAS: Record<string, RotaPublica> = {
     descricao: METADADOS_REGRAS.descricao,
     rastrear: true,
   },
+  [ROTAS.privacidadeInstitucional]: {
+    titulo: 'Privacidade no site da GESCOMP',
+    descricao: 'Dados usados na navegação e no contato com o escritório contábil da GESCOMP.',
+    rastrear: false,
+  },
   [ROTAS.privacidade]: {
     titulo: `${METADADOS_PRIVACIDADE.titulo} · ${NOME_DO_APP}`,
     descricao: METADADOS_PRIVACIDADE.descricao,

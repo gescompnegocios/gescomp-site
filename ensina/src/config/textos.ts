@@ -1,4 +1,4 @@
-import { DADOS_DA_EMPRESA, METADADOS_PRIVACIDADE, METADADOS_REGRAS } from './metadados-legais.ts'
+import { METADADOS_PRIVACIDADE, METADADOS_REGRAS } from './metadados-legais.ts'
 
 /**
  * Textos das páginas /regras e /privacidade, num só lugar para editar com facilidade.
@@ -115,7 +115,7 @@ export const REGRAS: DocumentoLegal = {
       id: 'dados',
       titulo: 'Seus dados pessoais',
       paragrafos: [
-        'Seus dados pessoais são usados só para o atendimento da mentoria. Veja os detalhes na [política de privacidade](/privacidade).',
+        'Veja como usamos seus dados no atendimento, na área do aluno e na mentoria na [política de privacidade](/privacidade).',
       ],
     },
   ],
@@ -129,108 +129,80 @@ export const PRIVACIDADE: DocumentoLegal = {
   ...METADADOS_PRIVACIDADE,
   situacao: 'minuta',
   avisoDeMinuta:
-    'Texto provisório (minuta), elaborado com base na Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018). Ele ainda passará por revisão jurídica e pode mudar. Esta minuta não garante, por si só, a adequação à lei.',
-  atualizadoEm: '19/11/2026',
+    'A identificação jurídica da operação de mentoria está em confirmação. Enquanto esta minuta está em revisão, Gabriela Vieira recebe os pedidos pelo canal indicado abaixo.',
+  atualizadoEm: '09/12/2026',
   introducao: [
-    'Esta política explica, de forma simples, como a GESCOMP Ensina trata os seus dados pessoais quando você responde ao questionário, se cadastra, agenda encontros e recebe materiais.',
+    'Este aviso acompanha sua jornada na GESCOMP Ensina, da primeira pergunta sobre a mentoria ao acesso à agenda e aos materiais. Você pode consultar a oferta sem criar conta.',
   ],
   secoes: [
     {
       id: 'quem-somos',
-      titulo: 'Quem é a responsável pelos dados',
+      titulo: 'Quem atende você',
       paragrafos: [
-        `A responsável pelo tratamento dos seus dados (controladora) é a **${DADOS_DA_EMPRESA.razaoSocial}** (GESCOMP), CNPJ ${DADOS_DA_EMPRESA.cnpj}, ${DADOS_DA_EMPRESA.crc}.`,
-        `Para falar sobre os seus dados, escreva para [${DADOS_DA_EMPRESA.email}](mailto:${DADOS_DA_EMPRESA.email}) ou use o WhatsApp da GESCOMP que você usou no seu atendimento.`,
+        'A GESCOMP Ensina oferece mentoria contábil individual com Gabriela Vieira. Para assuntos sobre os seus dados na mentoria, escreva para [escritoriogescomp@gmail.com](mailto:escritoriogescomp@gmail.com). O [aviso do escritório contábil](/privacidade/institucional) descreve o uso do site institucional.',
       ],
-      aDefinir: 'Nome e contato da pessoa encarregada pelo tratamento de dados (encarregado).',
     },
     {
       id: 'dados-coletados',
-      titulo: 'Quais dados coletamos',
+      titulo: 'O que usamos em cada etapa',
       itens: [
-        '**Questionário (funil):** suas respostas (perfil, situação do CRC, tema de interesse, dificuldade, prazo), nome, WhatsApp, e-mail, cidade e estado, e a data do aceite desta política.',
-        '**Cadastro na área do aluno:** nome, WhatsApp, e-mail, formação e situação profissional, o que você espera da mentoria e a senha (guardada de forma protegida). CPF, data de nascimento, instituição de ensino e CRC são opcionais.',
-        '**Contratação:** formato escolhido, e valor, forma e data do pagamento, informados pela GESCOMP. O pagamento em si acontece fora desta plataforma.',
-        '**Agenda e atendimento:** encontros marcados (datas, horários e situação), link do Zoom e anotações da GESCOMP sobre o atendimento.',
-        '**Materiais:** os arquivos preparados para você e a data de envio.',
-        '**Dados técnicos:** o seu IP **não é guardado**: ele é transformado em um código (hash) usado só para limitar envios repetidos e evitar abusos. Também guardamos a origem do anúncio ou do link pelo qual você chegou (parâmetros UTM).',
-      ],
-    },
-    {
-      id: 'finalidades',
-      titulo: 'Para que usamos os dados',
-      itens: [
-        'Atender você: responder ao seu interesse e conversar sobre a mentoria.',
-        'Criar e manter a sua conta na área do aluno.',
-        'Agendar os encontros, realizá-los pelo Zoom e entregar o material.',
-        'Enviar e-mails e mensagens sobre a sua mentoria (confirmações, lembretes e avisos de material).',
-        'Medir o resultado dos anúncios, sem enviar dados pessoais (veja "Meta Pixel e cookies").',
-        'Proteger a plataforma contra abusos e cumprir obrigações legais.',
+        '**Ao pedir informações.** Usamos o nome e os contatos que você informa para responder. As respostas sobre formação, momento profissional, CRC, tema e dificuldades ajudam a encaminhar o atendimento. Conforme o questionário, as respostas também podem determinar o próximo passo exibido. Você pode falar com Gabriela para pedir esclarecimento ou revisão de uma decisão exclusivamente automatizada que afete seus interesses.',
+        '**Ao criar sua conta.** O cadastro pede dados de contato e perfil profissional e registra a ciência das regras e da política. CPF, data de nascimento, instituição de ensino e CRC podem ficar em branco. O serviço de autenticação cuida da senha e da recuperação de acesso.',
+        '**Durante a mentoria.** Usamos o formato contratado, o registro da contratação, os horários marcados ou remarcados e os materiais ligados ao seu cadastro para organizar os encontros e liberar seus arquivos. Os e-mails de serviço podem incluir convites, recuperação de senha e avisos sobre a agenda ou o material.',
       ],
     },
     {
       id: 'bases-legais',
-      titulo: 'Em que situações a lei permite esse uso',
+      titulo: 'Por que podemos usar esses dados',
       paragrafos: [
-        'Em geral, usamos os dados para realizar o atendimento que você pediu e para os passos que antecedem a contratação (execução de contrato e procedimentos preliminares, art. 7º, V, da LGPD). Para segurança e prevenção de abusos, podemos usar o legítimo interesse (art. 7º, IX). Quando algo depender da sua escolha, pediremos o seu consentimento (art. 7º, I), e você pode retirá-lo depois.',
-        'A definição final da base legal de cada finalidade será confirmada na revisão jurídica deste texto.',
-      ],
-    },
-    {
-      id: 'fornecedores',
-      titulo: 'Quem trata os dados junto com a GESCOMP',
-      paragrafos: [
-        'Para a plataforma funcionar, usamos serviços de terceiros, que tratam dados em nome da GESCOMP:',
-      ],
-      itens: [
-        '**Supabase:** banco de dados e login.',
-        '**Cloudflare:** hospedagem e entrega do site.',
-        '**Resend:** envio dos e-mails.',
-        '**Meta:** Meta Pixel, para a medição dos anúncios.',
-        '**Zoom:** realização dos encontros.',
-      ],
-      depois: [
-        'Alguns desses serviços podem tratar dados em servidores fora do Brasil. Essa transferência internacional será detalhada na versão final, depois da revisão jurídica.',
+        'Quando você pede uma proposta ou contrata a mentoria, usamos os dados necessários para responder ao pedido e executar o contrato. Registros que a lei exige são mantidos para cumprir a obrigação correspondente. Em uma disputa, podemos conservar o necessário para exercer ou defender direitos.',
+        'Medidas para proteger contas e evitar envios abusivos podem se apoiar no legítimo interesse, respeitados a necessidade e os seus direitos. Quando uma finalidade depender do seu consentimento, a escolha deve ser específica e você pode revogá-la. A ciência desta política no cadastro não autoriza publicidade.',
       ],
     },
     {
       id: 'pixel-e-cookies',
-      titulo: 'Meta Pixel e cookies',
+      titulo: 'O que fica no navegador e como identificamos a origem',
       paragrafos: [
-        'A GESCOMP Ensina pode usar o **Meta Pixel**, uma ferramenta da Meta (Facebook e Instagram) que mede quantas pessoas chegam pelos anúncios e se interessam pela mentoria. Quando ele está ativo, a Meta pode receber informações do seu navegador, como endereço IP, tipo de aparelho e as páginas públicas que você visita, e pode usar cookies ou identificadores próprios. O tratamento feito pela Meta segue a política dela.',
-        '**Não enviamos à Meta o seu nome, e-mail, WhatsApp ou qualquer dado das suas respostas.** Os eventos enviados são apenas: visita à página, visualização da página da mentoria, envio do questionário, clique para falar pelo WhatsApp e cadastro concluído.',
-        'O Pixel não é usado na área do aluno, no painel nem na tela de cadastro.',
-        'Nesta fase não há uma faixa de cookies na tela: este aviso é a forma de informar o uso. Você pode bloquear cookies e rastreadores nas configurações do seu navegador ou em extensões, e ajustar as preferências de anúncios na sua conta da Meta.',
-        'Além disso, depois do login, o navegador guarda localmente os dados necessários para mantê-lo conectado.',
+        'O navegador pode manter a sessão de login e, na aba do questionário, guardar respostas temporárias para você continuar de onde parou. Em computador compartilhado, saia da conta ao terminar.',
+        'Quando você chega por um link de campanha, a plataforma pode guardar na sessão os parâmetros do anúncio, o identificador de clique e a página de origem. Esses dados podem acompanhar seu pedido. Um identificador pode passar a se relacionar com você quando associado ao seu cadastro. Você pode consultar pelo nosso canal quais informações de origem foram recebidas.',
+      ],
+    },
+    {
+      id: 'medicao',
+      titulo: 'Medição de anúncios',
+      paragrafos: [
+        'O Meta Pixel não foi observado na página inicial nem neste aviso na verificação de 9 de dezembro de 2026. Os parâmetros que acompanham um link de campanha podem existir mesmo sem o Pixel. Caso a GESCOMP adote rastreadores de publicidade, a ativação requer uma revisão das escolhas oferecidas a você e deste aviso.',
+      ],
+    },
+    {
+      id: 'fornecedores',
+      titulo: 'Quem participa do atendimento',
+      paragrafos: [
+        'O Supabase dá suporte ao login, ao banco de dados e aos arquivos. A Cloudflare entrega as páginas. O envio de mensagens de serviço pode passar pelo Resend. Se você conversar pelo WhatsApp, enviar um e-mail ou participar de um encontro pelo Zoom, o serviço escolhido também trata dados necessários à comunicação, como seu contato ou nome de exibição.',
+        'Prestadores de hospedagem, comunicação e suporte podem processar dados fora do Brasil. Você pode pedir informações sobre os destinatários, os países envolvidos e as garantias aplicáveis à transferência.',
       ],
     },
     {
       id: 'seguranca',
-      titulo: 'Como protegemos os dados',
+      titulo: 'Como protegemos o acesso',
       paragrafos: [
-        'Adotamos medidas como acesso restrito por login, regras que permitem a cada aluno ver apenas os próprios dados, arquivos privados com link de download temporário e IP guardado somente como hash. Nenhum sistema é totalmente livre de riscos, mas trabalhamos para reduzi-los.',
+        'A área do aluno exige login. O acesso aos materiais depende das permissões do cadastro e pode usar links com validade limitada. Para entregar as páginas e manter a segurança, os serviços técnicos podem processar endereço IP, dados do navegador e registros de acesso.',
       ],
     },
     {
       id: 'retencao',
-      titulo: 'Por quanto tempo guardamos',
+      titulo: 'Por quanto tempo guardamos os dados',
       paragrafos: [
-        'Guardamos os dados enquanto houver relação com você como aluno(a), ou até um pedido de exclusão. Alguns dados poderão ser mantidos por mais tempo se a lei exigir.',
+        'Enquanto atendemos ao seu pedido ou prestamos o serviço, usamos as informações necessárias para dar continuidade a ele. Depois, a conservação depende de uma finalidade que ainda exista, como cumprir uma obrigação fiscal ou resguardar direitos durante o prazo aplicável. Encerrada a finalidade, os dados devem ser eliminados ou anonimizados, salvo hipótese legal de conservação. Você pode perguntar qual critério se aplica ao seu caso pelo canal abaixo.',
       ],
     },
     {
       id: 'direitos',
-      titulo: 'Seus direitos e como exercê-los',
+      titulo: 'Como exercer seus direitos',
       paragrafos: [
-        'A LGPD garante a você, entre outros direitos: confirmar se tratamos os seus dados e acessá-los; corrigir dados incompletos ou errados; pedir a eliminação de dados tratados com o seu consentimento; pedir a anonimização, o bloqueio ou a eliminação de dados desnecessários; pedir a portabilidade; saber com quem compartilhamos os dados; e retirar o consentimento.',
-        `Para exercer qualquer um deles, escreva para [${DADOS_DA_EMPRESA.email}](mailto:${DADOS_DA_EMPRESA.email}) ou fale com a GESCOMP pelo WhatsApp que você usou no seu atendimento. Se preferir, você também pode fazer uma reclamação à Autoridade Nacional de Proteção de Dados (ANPD).`,
-      ],
-    },
-    {
-      id: 'mudancas',
-      titulo: 'Mudanças nesta política',
-      paragrafos: [
-        'Podemos atualizar este texto. A data da última atualização aparece no fim da página.',
+        'Gabriela Vieira recebe os pedidos de privacidade pelo e-mail [escritoriogescomp@gmail.com](mailto:escritoriogescomp@gmail.com). Informe o serviço que usou e o que deseja consultar ou corrigir. Evite enviar senhas, documentos ou dados de terceiros no primeiro contato.',
+        'Você pode saber se tratamos seus dados, acessar uma cópia, corrigir informações e saber com quem as compartilhamos. Pode pedir a portabilidade, conforme a regulamentação, e a anonimização, o bloqueio ou a eliminação de dados excessivos, desnecessários ou tratados em desacordo com a lei. Quando o tratamento depende do seu consentimento, você pode recusá-lo, saber as consequências, revogá-lo e pedir a eliminação dos dados, respeitadas as hipóteses legais de conservação.',
+        'O pedido é gratuito. Podemos pedir o mínimo necessário para confirmar sua identidade. Para confirmação ou acesso, a LGPD prevê uma resposta simplificada imediata ou uma declaração completa em até 15 dias a partir do pedido. Se não pudermos atender ao que você pediu, explicaremos o motivo. Se a questão continuar em aberto, você pode [recorrer à ANPD](https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados-1/direito-dos-titulares).',
       ],
     },
   ],

@@ -13,6 +13,7 @@ export function LayoutPublico() {
   const identidade = lerIdentidadePublica(useConfiguracaoPublica().data)
   const caminho = useLocation().pathname
   const ehPaginaInicial = caminho === ROTAS.inicio
+  const ehDocumento = [ROTAS.privacidade, ROTAS.privacidadeInstitucional, ROTAS.regras].some(rota => rota === caminho.replace(/\/+$/, ''))
   const ehLogin = caminho === ROTAS.entrar
   return (
     <div className="flex min-h-dvh flex-col">
@@ -69,7 +70,9 @@ export function LayoutPublico() {
               </a>
             </nav>
             <p className="mx-auto w-full max-w-pagina px-4 pb-6 text-sm text-texto-2 sm:px-6">
-              {identidade ? (
+              {ehDocumento ? (
+                caminho.replace(/\/+$/, '') === ROTAS.privacidadeInstitucional ? 'GESCOMP · Escritório contábil' : NOME_DO_APP
+              ) : identidade ? (
                 <>
                   {identidade.nome} · {identidade.razaoSocial} · CNPJ {identidade.cnpj}
                 </>

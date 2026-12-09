@@ -14,5 +14,5 @@ export const METADADOS_REGRAS = {
 export const METADADOS_PRIVACIDADE = {
   titulo: 'Política de privacidade',
   descricao:
-    'Como a GESCOMP Ensina trata os seus dados pessoais: o que coletamos, para quê, com quem compartilhamos, como funciona o Meta Pixel e como exercer os seus direitos.',
+    'Como a GESCOMP Ensina usa os dados de quem procura a mentoria e de quem já é aluno. Veja como pedir acesso, correção ou exclusão.',
 } as const

@@ -9,6 +9,7 @@ export const ROTAS = {
   redefinirSenha: '/redefinir-senha',
   regras: '/regras',
   privacidade: '/privacidade',
+  privacidadeInstitucional: '/privacidade/institucional',
   aluno: {
     inicio: '/aluno',
     agendar: '/aluno/agendar',
@@ -23,6 +24,7 @@ export const ROTAS = {
     agenda: '/painel/agenda',
     disponibilidade: '/painel/disponibilidade',
     configuracoes: '/painel/configuracoes',
+    politicas: '/painel/politicas',
     meusDados: '/painel/meus-dados',
   },
 } as const

@@ -75,7 +75,7 @@ function verificarEnsina(privada) {
 
 const resultado = await Promise.all([
   verificar(site + '/', verificarEntrada),
-  ...['/', '/regras', '/privacidade'].map((rota) => verificar(ensina + rota, verificarEnsina(false))),
+  ...['/', '/regras', '/privacidade', '/privacidade/institucional'].map((rota) => verificar(ensina + rota, verificarEnsina(false))),
   ...rotasPrivadas.map((rota) => verificar(ensina + rota, verificarEnsina(true))),
 ])
 console.log(JSON.stringify({ assetEsperado: assetEsperado ?? null, resultado }, null, 2))

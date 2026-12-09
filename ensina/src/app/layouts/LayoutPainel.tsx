@@ -1,4 +1,5 @@
 import {
+  BookText,
   CalendarClock,
   CalendarDays,
   GraduationCap,
@@ -18,6 +19,7 @@ const itens: ItemDeMenu[] = [
   { para: ROTAS.painel.agenda, rotulo: 'Agenda', icone: CalendarDays },
   { para: ROTAS.painel.disponibilidade, rotulo: 'Disponibilidade', icone: CalendarClock },
   { para: ROTAS.painel.configuracoes, rotulo: 'Configurações', icone: Settings },
+  { para: ROTAS.painel.politicas, rotulo: 'Políticas e regras', icone: BookText },
   { para: ROTAS.painel.meusDados, rotulo: 'Meus dados', icone: UserRound },
 ]
 

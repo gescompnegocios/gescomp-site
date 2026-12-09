@@ -1,6 +1,5 @@
-import { PaginaLegal } from '@/components/PaginaLegal'
 import { REGRAS } from '@/config/textos'
-
+import { DocumentoPublicado } from '@/features/politicas/DocumentoPublicado'
 export function PaginaRegras() {
-  return <PaginaLegal documento={REGRAS} />
+  return <DocumentoPublicado slug="regras" fallback={REGRAS} />
 }
