@@ -117,13 +117,9 @@ export function MentoriaPreview({ formatos, modulos, depoimentos = [] }: {
         </div>
       </div>
 
-      <figure className="vsl">
+      <figure className="vsl" aria-hidden={video ? undefined : true}>
         <div className="vsl-frame" data-mode={video ? "ready" : "empty"}>
-          {video ? <video key={video} src={video} playsInline controls preload="metadata" aria-label="Vídeo da Gabriela explicando a mentoria" onError={() => marcarVideoComErro(video)} /> :
-          <div className="ph">
-            <p className="ph-q">“Quero te levar para a prática.”</p>
-            <p className="ph-who"><strong>Gabriela Vieira</strong><span>Contadora e mentora</span></p>
-          </div>}
+          {video && <video key={video} src={video} playsInline controls preload="metadata" aria-label="Vídeo da Gabriela explicando a mentoria" onError={() => marcarVideoComErro(video)} />}
         </div>
         {video && <figcaption>Assista com o som ligado.</figcaption>}
       </figure>
