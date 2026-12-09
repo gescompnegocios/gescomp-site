@@ -103,10 +103,10 @@
   display: inline-flex;
   width: auto;
   min-height: 44px;
-  padding: 7px 10px;
+  padding: 7px 14px;
   border: 0;
-  color: #fff;
-  background: transparent;
+  color: #0b3237;
+  background: #ef7510;
   font-size: 15px;
 }
 .servicos-carrossel .btn-acao::after {
@@ -114,12 +114,12 @@
   width: 7px;
   height: 7px;
   flex: none;
-  border: solid #ffb65b;
+  border: solid currentColor;
   border-width: 2px 2px 0 0;
   transform: rotate(45deg);
 }
-.servicos-carrossel .btn-acao:hover { color: #fff; background: rgba(255, 255, 255, .12); }
-.servicos-carrossel .btn-acao img { filter: brightness(0) invert(1); }
+.servicos-carrossel .btn-acao:hover { background: #f48a3a; }
+.servicos-carrossel .btn-acao img { filter: brightness(0); }
 .servicos-carrossel .ajuda-card a:focus-visible { outline-color: #fff; outline-offset: 3px; }
 .servicos-setas:not(:has(button:not([hidden]))) { display: none; }
 @media (min-width: 720px) {
