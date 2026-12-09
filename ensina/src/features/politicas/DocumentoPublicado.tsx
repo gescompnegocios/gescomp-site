@@ -20,6 +20,8 @@ export function DocumentoPublicado({
     staleTime: 0,
     queryFn: async () => {
       const { data, error } = await obterSupabase().rpc('politica_publicada', { p_slug: slug })
+      // Sem a migração, vale a minuta distribuída com esta versão do site.
+      if (error?.code === 'PGRST202') return fallback
       if (error || !Array.isArray(data)) throw new Error('Leitura indisponível')
       if (!data.length) return fallback
       if (!documentoValido(data[0].conteudo)) throw new Error('Documento inválido')

@@ -20,3 +20,10 @@ test('rejeita documento incompleto, seção duplicada ou texto final com pendên
   ])
     assert.equal(documentoValido(doc), false)
 })
+
+test('minutas aceitam [A DEFINIR] e o texto final exige preencher os campos', () => {
+  for (const doc of [PRIVACIDADE, PRIVACIDADE_INSTITUCIONAL]) {
+    assert.ok(JSON.stringify(doc).includes('[A DEFINIR]'))
+    assert.equal(documentoValido({ ...doc, situacao: 'final' }), false)
+  }
+})

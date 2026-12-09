@@ -50,7 +50,7 @@ export const REGRAS: DocumentoLegal = {
   ...METADADOS_REGRAS,
   situacao: 'minuta',
   avisoDeMinuta:
-    'Texto provisório (minuta). Os pontos marcados como "A definir com a GESCOMP" ainda não têm regra definida e serão preenchidos antes da versão final.',
+    'Texto provisório (minuta). Os pontos marcados como [A DEFINIR] ainda não têm regra definida e serão preenchidos antes da versão final.',
   atualizadoEm: '19/11/2026',
   introducao: [
     'Estas são as regras da mentoria contábil individual da GESCOMP Ensina. Elas valem para quem contrata a mentoria e se cadastra na área do aluno.',
@@ -140,6 +140,7 @@ export const PRIVACIDADE: DocumentoLegal = {
       titulo: 'Quem atende você',
       paragrafos: [
         'A GESCOMP Ensina oferece mentoria contábil individual com Gabriela Vieira. Para assuntos sobre os seus dados na mentoria, escreva para [escritoriogescomp@gmail.com](mailto:escritoriogescomp@gmail.com). O [aviso do escritório contábil](/privacidade/institucional) descreve o uso do site institucional.',
+        'Identificação do controlador da mentoria (nome ou razão social e CNPJ, quando aplicável): [A DEFINIR]. Papel da Connect Negócios no tratamento dos dados da mentoria: [A DEFINIR].',
       ],
     },
     {
@@ -180,6 +181,7 @@ export const PRIVACIDADE: DocumentoLegal = {
       paragrafos: [
         'O Supabase dá suporte ao login, ao banco de dados e aos arquivos. A Cloudflare entrega as páginas. O envio de mensagens de serviço pode passar pelo Resend. Se você conversar pelo WhatsApp, enviar um e-mail ou participar de um encontro pelo Zoom, o serviço escolhido também trata dados necessários à comunicação, como seu contato ou nome de exibição.',
         'Prestadores de hospedagem, comunicação e suporte podem processar dados fora do Brasil. Você pode pedir informações sobre os destinatários, os países envolvidos e as garantias aplicáveis à transferência.',
+        'Países de destino e garantias de transferência aplicáveis aos prestadores: [A DEFINIR].',
       ],
     },
     {
@@ -194,6 +196,7 @@ export const PRIVACIDADE: DocumentoLegal = {
       titulo: 'Por quanto tempo guardamos os dados',
       paragrafos: [
         'Enquanto atendemos ao seu pedido ou prestamos o serviço, usamos as informações necessárias para dar continuidade a ele. Depois, a conservação depende de uma finalidade que ainda exista, como cumprir uma obrigação fiscal ou resguardar direitos durante o prazo aplicável. Encerrada a finalidade, os dados devem ser eliminados ou anonimizados, salvo hipótese legal de conservação. Você pode perguntar qual critério se aplica ao seu caso pelo canal abaixo.',
+        'Prazos de conservação por categoria de dados: [A DEFINIR].',
       ],
     },
     {

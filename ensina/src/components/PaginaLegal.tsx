@@ -53,7 +53,7 @@ export function PaginaLegal({ documento }: { documento: DocumentoLegal }) {
             ))}
             {secao.aDefinir ? (
               <p className="border-l-4 border-ambar py-1 pl-4">
-                <strong>A definir com a GESCOMP.</strong>{' '}
+                <strong>[A DEFINIR]</strong>{' '}
                 <span className="text-texto-2">{secao.aDefinir}</span>
               </p>
             ) : null}

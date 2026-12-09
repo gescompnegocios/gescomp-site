@@ -7,6 +7,7 @@ export function documentoValido(valor: unknown): valor is DocumentoLegal {
     Array.isArray(x) && x.every((v) => typeof v === 'string')
   const ids = new Set<string>()
   return (
+    (d.situacao !== 'final' || !JSON.stringify(d).includes('[A DEFINIR]')) &&
     texto(d.titulo) &&
     texto(d.descricao) &&
     (d.situacao === 'minuta' || d.situacao === 'final') &&

@@ -9,6 +9,7 @@ begin
     if jsonb_typeof(d->k) is distinct from 'string' or (k <> 'avisoDeMinuta' and trim(d->>k) = '') then return false; end if;
   end loop;
   if d->>'situacao' not in ('minuta','final') or (d->>'situacao' = 'minuta' and trim(d->>'avisoDeMinuta') = '') then return false; end if;
+  if d->>'situacao' = 'final' and strpos(d::text, '[A DEFINIR]') > 0 then return false; end if;
   if jsonb_typeof(d->'introducao') is distinct from 'array' or jsonb_typeof(d->'secoes') is distinct from 'array' then return false; end if;
   if not exists (select 1 from jsonb_array_elements_text(d->'introducao') t where trim(t) <> '')
      or exists (select 1 from jsonb_array_elements(d->'introducao') t where jsonb_typeof(t) <> 'string')
