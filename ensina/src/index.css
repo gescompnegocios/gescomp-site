@@ -70,6 +70,20 @@
   --container-pagina: 1180px;
 }
 
+/* A rolagem continua nativa, inclusive por teclado e no modo de alto contraste. */
+@media (forced-colors: none) {
+  html:has(.painel-gabriela),
+  .painel-gabriela dialog {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-petroleo-vibrante) transparent;
+  }
+
+  .painel-gabriela aside .overflow-y-auto {
+    scrollbar-width: thin;
+    scrollbar-color: #82b4b5 var(--color-petroleo-escuro);
+  }
+}
+
 @layer base {
   html {
     font-family: var(--font-texto);

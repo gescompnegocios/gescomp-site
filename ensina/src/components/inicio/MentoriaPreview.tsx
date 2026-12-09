@@ -88,7 +88,8 @@ export function MentoriaPreview({ formatos, modulos, depoimentos = [] }: {
       }
       definirFixar(passou && !noFim)
     })
-    const ancora = window.location.hash.slice(1)
+    const fragmento = window.location.hash.slice(1)
+    const ancora = fragmento === 'formatos' ? 'investimento' : fragmento
     const destino = Array.from(area.querySelectorAll('section[id]')).find(secao => secao.id === ancora)
     const rolar = destino ? requestAnimationFrame(() => destino.scrollIntoView()) : undefined
     area.classList.add('js')

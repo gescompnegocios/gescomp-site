@@ -15,6 +15,7 @@ export type ItemDeMenu = {
 }
 
 type Props = {
+  className?: string
   nomeDaArea: string
   itens: ItemDeMenu[]
   /** Para onde o botão "Sair" leva depois de encerrar a sessão. */
@@ -60,7 +61,7 @@ function ListaDeLinks({
 }
 
 /** Estrutura das áreas logadas: barra lateral no computador e menu deslizante no celular. */
-export function LayoutComMenuLateral({ nomeDaArea, itens, aoSair, marcaPara }: Props) {
+export function LayoutComMenuLateral({ nomeDaArea, itens, aoSair, marcaPara, className }: Props) {
   const [menuAberto, setMenuAberto] = useState(false)
   const navegar = useNavigate()
   const { sair, perfil } = useSessao()
@@ -96,7 +97,7 @@ export function LayoutComMenuLateral({ nomeDaArea, itens, aoSair, marcaPara }: P
   )
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className={cn("min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]", className)}>
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-botao focus:bg-superficie focus:px-4 focus:py-3 focus:font-semibold"

@@ -37,7 +37,7 @@ async function verificar(url, avaliar) {
 async function verificarEntrada(resposta) {
   const pagina = await resposta.text()
   const falhas = []
-  if (!/<a\b[^>]*\shref=["']https:\/\/ensina\.gescompnegocios\.com\.br\/["']/i.test(pagina)) {
+  if (!/<a\b[^>]*\shref=["']https:\/\/ensina\.gescompnegocios\.com\.br\/(?:#formatos)?["']/i.test(pagina)) {
     falhas.push('Link do GESCOMP Ensina ausente')
   }
   if (!/<a\b[^>]*\shref=["']#servicos["']/i.test(pagina) || !/\sid=["']servicos["']/i.test(pagina)) {

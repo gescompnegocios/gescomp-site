@@ -27,6 +27,7 @@ export function LayoutPainel() {
   return (
     <GuardaDeRota area="painel">
       <LayoutComMenuLateral
+        className="painel-gabriela"
         nomeDaArea="Painel da Gabriela"
         itens={itens}
         aoSair={ROTAS.entrar}
