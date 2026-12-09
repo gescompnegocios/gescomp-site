@@ -21,6 +21,7 @@ export type Database = {
           ativo: boolean
           atualizado_em: string
           cidade: string | null
+          cpf: string | null
           crc: string | null
           criado_em: string
           data_nascimento: string | null
@@ -34,12 +35,14 @@ export type Database = {
           uf: string | null
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           aceite_privacidade_em?: string | null
           aceite_regras_em?: string | null
           ativo?: boolean
           atualizado_em?: string
           cidade?: string | null
+          cpf?: string | null
           crc?: string | null
           criado_em?: string
           data_nascimento?: string | null
@@ -59,6 +62,7 @@ export type Database = {
           ativo?: boolean
           atualizado_em?: string
           cidade?: string | null
+          cpf?: string | null
           crc?: string | null
           criado_em?: string
           data_nascimento?: string | null
@@ -95,6 +99,7 @@ export type Database = {
           atualizado_em: string
           texto: string
         }
+        ComputedFields: never
         Insert: {
           aluno_id: string
           atualizado_em?: string
@@ -123,6 +128,7 @@ export type Database = {
           inicio: string
           motivo: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           fim: string
@@ -138,6 +144,33 @@ export type Database = {
           motivo?: string | null
         }
         Relationships: []
+      }
+      cadastro_tentativas: {
+        Row: {
+          convite_id: string
+          email: string
+          tentativa: string
+        }
+        ComputedFields: never
+        Insert: {
+          convite_id: string
+          email: string
+          tentativa?: string
+        }
+        Update: {
+          convite_id?: string
+          email?: string
+          tentativa?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cadastro_tentativas_convite_id_fkey"
+            columns: ["convite_id"]
+            isOneToOne: true
+            referencedRelation: "convites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       configuracoes: {
         Row: {
@@ -161,6 +194,7 @@ export type Database = {
           whatsapp_mentorias: string | null
           zoom_link_padrao: string | null
         }
+        ComputedFields: never
         Insert: {
           antecedencia_horas?: number
           atualizado_em?: string
@@ -222,6 +256,7 @@ export type Database = {
           tema_slug: string | null
           valor: number
         }
+        ComputedFields: never
         Insert: {
           aluno_id: string
           concluida_em?: string | null
@@ -297,6 +332,7 @@ export type Database = {
           usado_em: string | null
           valor: number
         }
+        ComputedFields: never
         Insert: {
           aluno_id?: string | null
           criado_em?: string
@@ -364,6 +400,7 @@ export type Database = {
           hora_inicio: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           dia_semana: number
           hora_fim: string
@@ -391,6 +428,7 @@ export type Database = {
           status: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           assunto?: string | null
           criado_em?: string
@@ -425,7 +463,7 @@ export type Database = {
           criado_em: string
           criado_por: string
           fim: string
-          historico: Json
+          historico: NonNullable<Json>
           id: string
           inicio: string
           lembrete_enviado_em: string | null
@@ -435,6 +473,7 @@ export type Database = {
           remarcacoes: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           aluno_id: string
           atualizado_em?: string
@@ -442,13 +481,13 @@ export type Database = {
           criado_em?: string
           criado_por?: string
           fim: string
-          historico?: Json
+          historico?: NonNullable<Json>
           id?: string
           inicio: string
           lembrete_enviado_em?: string | null
           link_reuniao?: string | null
           numero?: number
-          periodo?: unknown
+          periodo?: never
           remarcacoes?: number
           status?: string
         }
@@ -459,13 +498,13 @@ export type Database = {
           criado_em?: string
           criado_por?: string
           fim?: string
-          historico?: Json
+          historico?: NonNullable<Json>
           id?: string
           inicio?: string
           lembrete_enviado_em?: string | null
           link_reuniao?: string | null
           numero?: number
-          periodo?: unknown
+          periodo?: never
           remarcacoes?: number
           status?: string
         }
@@ -495,6 +534,7 @@ export type Database = {
           ordem: number
           valor: number
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           destaque?: boolean
@@ -536,10 +576,11 @@ export type Database = {
           tema_outro: string | null
           tema_slug: string | null
           uf: string | null
-          utm: Json
+          utm: NonNullable<Json>
           visto_em: string | null
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           aceite_privacidade_em?: string | null
           atualizado_em?: string
@@ -562,7 +603,7 @@ export type Database = {
           tema_outro?: string | null
           tema_slug?: string | null
           uf?: string | null
-          utm?: Json
+          utm?: NonNullable<Json>
           visto_em?: string | null
           whatsapp: string
         }
@@ -588,7 +629,7 @@ export type Database = {
           tema_outro?: string | null
           tema_slug?: string | null
           uf?: string | null
-          utm?: Json
+          utm?: NonNullable<Json>
           visto_em?: string | null
           whatsapp?: string
         }
@@ -614,6 +655,7 @@ export type Database = {
           tamanho_bytes: number | null
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           arquivo_path: string
           contratacao_id: string
@@ -661,6 +703,7 @@ export type Database = {
           nome: string
           papel: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           email?: string
@@ -691,6 +734,7 @@ export type Database = {
           titulo: string
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           conteudos?: string[]
@@ -728,22 +772,45 @@ export type Database = {
         Args: { p_contratacao: string; p_inicio: string }
         Returns: string
       }
-      aluno_ativo: { Args: never; Returns: boolean }
-      config_publica: { Args: never; Returns: Json }
-      gerar_codigo_lead: { Args: never; Returns: string }
+      agendar_encontro_admin: {
+        Args: { p_contratacao: string; p_inicio: string }
+        Returns: string
+      }
+      agendar_encontro_aluno_interno: {
+        Args: { p_contratacao: string; p_inicio: string }
+        Returns: string
+      }
+      aluno_ativo: { Args: Record<PropertyKey, never>; Returns: boolean }
+      concluir_cadastro: {
+        Args: { p_dados: Json; p_hash: string; p_usuario: string }
+        Returns: Json
+      }
+      config_publica: { Args: Record<PropertyKey, never>; Returns: Json }
+      gerar_codigo_lead: { Args: Record<PropertyKey, never>; Returns: string }
       horarios_livres: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           fim: string
           inicio: string
         }[]
       }
-      is_admin: { Args: never; Returns: boolean }
-      resumo_painel: { Args: never; Returns: Json }
-      agendar_encontro_admin: { Args: { p_contratacao: string; p_inicio: string }; Returns: string }
-      remarcar_encontro_admin: { Args: { p_encontro: string; p_inicio: string; p_fim?: string }; Returns: string }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      localizar_cadastro: { Args: { p_tentativa: string }; Returns: string }
       recalcular_contratacao: {
         Args: { p_contratacao: string }
+        Returns: undefined
+      }
+      remarcar_encontro_admin: {
+        Args: { p_encontro: string; p_fim?: string; p_inicio: string }
+        Returns: string
+      }
+      reservar_cadastro: {
+        Args: { p_email: string; p_hash: string }
+        Returns: string
+      }
+      resumo_painel: { Args: Record<PropertyKey, never>; Returns: Json }
+      validar_horario_admin: {
+        Args: { p_excluir?: string; p_fim: string; p_inicio: string }
         Returns: undefined
       }
     }
