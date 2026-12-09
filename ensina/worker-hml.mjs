@@ -1,15 +1,12 @@
-const encoder = new TextEncoder()
+import { acessoPrevia } from './acesso-previa-hml.mjs'
 const host = 'gescomp-ensina-hml-20261201.gescompnegocios.workers.dev'
 const headers = {'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}
 export default {async fetch(request, env) {
   const url = new URL(request.url)
   const send = (text,status,extra={}) => new Response(request.method==='HEAD'?null:text,{status,headers:{...headers,...extra}})
   if (url.hostname !== host || url.protocol !== 'https:') return send('Não encontrado.',404)
-  if (!env.SENHA_PREVIA || env.SENHA_PREVIA.length < 32) return send('Prévia indisponível.',503)
-  const expected = 'Basic '+btoa('rafael:'+env.SENHA_PREVIA)
-  const actual = request.headers.get('Authorization') ?? ''
-  const authorized = actual.length===expected.length && crypto.subtle.timingSafeEqual(encoder.encode(actual),encoder.encode(expected))
-  if (!authorized) return send('Prévia privada da GESCOMP.',401,{'WWW-Authenticate':'Basic realm="GESCOMP Ensina HML", charset="UTF-8"'})
+  const acesso = await acessoPrevia(request,url,env.SENHA_PREVIA,send)
+  if (acesso) return acesso
   const routes = /^\/api\/t042\/(funil-enviar|convite-validar|cadastro-concluir)$/.exec(url.pathname)
   if (routes) {
     if (request.method!=='POST') return send('',405,{Allow:'POST'})
@@ -63,6 +60,7 @@ export default {async fetch(request, env) {
   if (/^\/compra(?:\/|$)/.test(url.pathname)) return send('Checkout não habilitado nesta homologação.',503)
   const cleanHeaders=new Headers(request.headers)
   cleanHeaders.delete('authorization')
+  cleanHeaders.delete('cookie')
   const assetUrl = new URL(url)
   if (!assetUrl.pathname.split('/').pop().includes('.')) assetUrl.pathname='/index.html'
   const asset = await env.ASSETS.fetch(new Request(assetUrl,{method:request.method,headers:cleanHeaders}))
