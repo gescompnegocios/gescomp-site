@@ -37,6 +37,11 @@
 }
 .servicos-carrossel.carrossel-continuo .ajuda-grade {
   scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    rgba(0, 0, 0, .1), rgba(0, 0, 0, .82) 4px, #000 9px,
+    #000 calc(100% - 9px), rgba(0, 0, 0, .82) calc(100% - 4px), rgba(0, 0, 0, .1)
+  );
 }
 .servicos-carrossel .ajuda-card {
   position: relative;
