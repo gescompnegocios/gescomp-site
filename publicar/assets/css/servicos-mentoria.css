@@ -1,0 +1,85 @@
+/* CartÃµes de serviÃ§os, caminhos de atendimento e assinatura da inicial. */
+.ajuda-descricao {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ajuda-marca-ensina {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: #fff6e8;
+}
+.ajuda-marca-ensina img {
+  display: block;
+  width: min(62%, 260px);
+  height: auto;
+}
+.ajuda-card .ajuda-detalhe {
+  margin: 0;
+  padding: 0 24px 24px;
+}
+.ajuda-card:has(.ajuda-detalhe) .ajuda-corpo {
+  padding-bottom: 12px;
+}
+.caminhos-atendimento {
+  display: grid;
+  gap: var(--gap-cards);
+  margin-top: 28px;
+}
+.caminhos-atendimento .troca-contador {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+  gap: 16px;
+}
+.caminhos-atendimento .texto {
+  flex: auto;
+}
+.rodape-assinatura {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.rodape-assinatura .gc-rodape-marca {
+  align-self: center;
+}
+.rodape-assinatura .gc-rodape-logo {
+  width: min(164px, 100%);
+  height: auto;
+}
+.rodape-assinatura .gc-connect-marca {
+  font-size: 1rem;
+}
+@media (min-width: 720px) {
+  .ajuda-grade, .caminhos-atendimento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: none;
+  }
+  .ajuda-card {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .ajuda-card .foto-moldura, .ajuda-marca-ensina {
+    aspect-ratio: 5 / 2;
+  }
+  .ajuda-card .ajuda-corpo {
+    display: contents;
+  }
+  .ajuda-descricao {
+    padding: 22px 24px 0;
+  }
+  .ajuda-card .ajuda-acao {
+    margin: 0;
+    padding: 20px 24px 12px;
+  }
+}
+@media (max-width: 719px) {
+  .ajuda-grade {
+    max-width: none;
+  }
+}
