@@ -1,5 +1,16 @@
 # Fotografias usadas no site — atualizadas em 08/10/2026
 
+## Prévia do carrossel de serviços — 09/12/2026
+
+Quatro fotografias reais novas nesta home, servidas em WebP pelo próprio site. As fichas de origem registram dedicação ao domínio público sob CC0 1.0.
+
+| Cartão | Arquivo em `assets/img/fotos/` | Fotógrafo e ficha de origem |
+| --- | --- | --- |
+| Abrir minha empresa | `abertura-comercio-cc0.webp` | [Eduard Militaru — interior de uma loja](https://commons.wikimedia.org/wiki/File:Small_Amsterdam_storefront_(Unsplash).jpg) |
+| Contabilidade para minha empresa | `contabilidade-relatorio-cc0.webp` | [Javier Quesada — Working at office](https://commons.wikimedia.org/wiki/File:Working_at_office_(Unsplash).jpg) |
+| Fazer meu Imposto de Renda | `declaracao-documentos-cc0.webp` | [rawpixel.com — Man writing while standing](https://commons.wikimedia.org/wiki/File:Person_Writing.jpg) |
+| Mentorias e cursos | `mentoria-conversa-cc0.webp` | [rawpixel.com — Discussing business strategy](https://commons.wikimedia.org/wiki/File:Discussing_business_strategy_(Unsplash).jpg) |
+
 ## Prévia dos serviços — 17/10/2026
 
 Os cartões “Abrir minha empresa” e “Fazer meu Imposto de Renda” agora usam as capas das respectivas páginas: `capa-abrir-empresa-cc0-20261006.webp` (notebook, caderno e lápis; PxHere 966127) e `capa-imposto-renda-cc0-20261008.webp` (calculadora e registros numéricos; PxHere 916424). A reutilização é intencional para associar a prévia ao serviço correspondente. Fontes e licenças já registradas nas tabelas abaixo; mantidas as variantes de 480/720 px existentes, sem novo download ou edição de imagem. O cartão de contabilidade mantém sua foto.

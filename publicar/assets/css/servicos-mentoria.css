@@ -4,23 +4,91 @@
   flex-direction: column;
   gap: 10px;
 }
-.ajuda-marca-ensina {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  background: #fff6e8;
+/* O carrossel usa fotos reais e o mesmo petróleo dos cartões em destaque. */
+.servicos-carrossel {
+  --borda-previa: clamp(32px, 5vw, 70px);
+  --distancia-cards: 14px;
+  position: relative;
 }
-.ajuda-marca-ensina img {
-  display: block;
-  width: min(62%, 260px);
-  height: auto;
+.servicos-setas {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
 }
-.ajuda-card .ajuda-detalhe {
-  margin: 0;
-  padding: 0 24px 24px;
+.servicos-setas .btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.4rem;
 }
-.ajuda-card:has(.ajuda-detalhe) .ajuda-corpo {
-  padding-bottom: 12px;
+.servicos-setas .btn[hidden] { display: none; }
+.servicos-carrossel .ajuda-grade {
+  display: flex;
+  gap: var(--distancia-cards);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  overflow-anchor: none;
+  scrollbar-width: thin;
+  scroll-padding-inline-start: var(--borda-previa);
+  max-width: none;
+  padding-block: 4px 12px;
+}
+.servicos-carrossel.carrossel-continuo .ajuda-grade {
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, #000 var(--borda-previa), #000 calc(100% - var(--borda-previa)), transparent);
+}
+.servicos-carrossel .ajuda-card {
+  position: relative;
+  display: flex;
+  flex: 0 0 calc(100% - 2 * var(--borda-previa));
+  min-width: 0;
+  min-height: 310px;
+  justify-content: flex-end;
+  isolation: isolate;
+  border: 0;
+  color: white;
+  background: #003f4a;
+}
+.servicos-carrossel .ajuda-card:hover,
+.servicos-carrossel .ajuda-card:focus-within { transform: none; }
+.ajuda-foto,
+.servicos-carrossel .ajuda-card::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.ajuda-foto { object-fit: cover; }
+.servicos-carrossel .ajuda-card::before {
+  content: '';
+  z-index: 0;
+  background: linear-gradient(180deg, rgba(0,35,42,.06), rgba(0,47,55,.83) 39%, #00313a 72%);
+}
+.servicos-carrossel .ajuda-corpo,
+.servicos-carrossel .ajuda-detalhe {
+  position: relative;
+  flex: none;
+  padding-inline: clamp(12px, 2vw, 22px);
+  text-align: center;
+}
+.servicos-carrossel .ajuda-corpo { padding-block: 75px 18px; }
+.servicos-carrossel .ajuda-card:has(.ajuda-detalhe) .ajuda-corpo { padding-bottom: 8px; }
+.servicos-carrossel .ajuda-card .titulo-card,
+.servicos-carrossel .ajuda-card .texto,
+.servicos-carrossel .ajuda-preco { color: #fff; }
+.servicos-carrossel .titulo-card { font-size: clamp(18px, 2vw, 23px); }
+.servicos-carrossel .ajuda-card .texto { font-size: 15px; }
+.servicos-carrossel .ajuda-card .ajuda-detalhe { padding-bottom: 16px; min-height: 44px; }
+.servicos-carrossel .btn-acao { padding-inline: 10px; }
+.servicos-carrossel .btn-acao-contorno { color: white; border-color: #a8dbd9; }
+.servicos-carrossel .btn-acao-contorno img { filter: brightness(0) invert(1); }
+.servicos-carrossel .ajuda-card a:focus-visible { outline-color: #fff; outline-offset: 3px; }
+@media (min-width: 720px) {
+  .servicos-carrossel .ajuda-card {
+    flex-basis: calc((100% - 2 * var(--borda-previa) - var(--distancia-cards)) / 2);
+  }
 }
 .caminhos-atendimento {
   display: grid;
@@ -47,39 +115,13 @@
   align-self: center;
 }
 .rodape-assinatura .gc-rodape-logo {
-  width: min(164px, 100%);
+  width: min(116px, 100%);
+  filter: brightness(0) invert(1);
   height: auto;
 }
 .rodape-assinatura .gc-connect-marca {
   font-size: 1rem;
 }
 @media (min-width: 720px) {
-  .ajuda-grade, .caminhos-atendimento {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: none;
-  }
-  .ajuda-card {
-    display: grid;
-    grid-row: span 4;
-    grid-template-rows: subgrid;
-    row-gap: 0;
-  }
-  .ajuda-card .foto-moldura, .ajuda-marca-ensina {
-    aspect-ratio: 5 / 2;
-  }
-  .ajuda-card .ajuda-corpo {
-    display: contents;
-  }
-  .ajuda-descricao {
-    padding: 22px 24px 0;
-  }
-  .ajuda-card .ajuda-acao {
-    margin: 0;
-    padding: 20px 24px 12px;
-  }
-}
-@media (max-width: 719px) {
-  .ajuda-grade {
-    max-width: none;
-  }
+  .caminhos-atendimento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

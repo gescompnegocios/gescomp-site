@@ -124,7 +124,8 @@ function criarCarrossel(raiz,op){
   }
   function slides(){return trilha.querySelectorAll('[data-slide]');}
   function reduzir(){return !!(mq&&mq.matches);}
-  function posicoes(s){var p=[],b=s[0].offsetLeft;for(var i=0;i<s.length;i++)p.push(s[i].offsetLeft-b);return p;}
+  function recuo(){return op.previaLateral?parseFloat(getComputedStyle(trilha).scrollPaddingInlineStart)||0:0;}
+  function posicoes(s){var p=[],b=s[0].offsetLeft+recuo();for(var i=0;i<s.length;i++)p.push(s[i].offsetLeft-b);return p;}
   function maisPerto(p,x){var m=0;for(var i=1;i<p.length;i++)if(Math.abs(p[i]-x)<Math.abs(p[m]-x))m=i;return m;}
   function ir(d,manual){
     if(somenteAutomatico&&manual)return;
@@ -140,7 +141,7 @@ function criarCarrossel(raiz,op){
     if(manual&&aviso)aviso.textContent=s[maisPerto(p,alvo)].getAttribute('aria-label')||rotulo+' '+(maisPerto(p,alvo)+1)+' de '+n;
   }
   function parado(){
-    if(reduzir()||!visivel||slides().length<2||trilha.scrollWidth-trilha.clientWidth<=4||document.hidden)return true;
+    if(op.manual||reduzir()||!visivel||slides().length<2||trilha.scrollWidth-trilha.clientWidth<=4||document.hidden)return true;
     if(!somenteAutomatico&&(mouse||foco||toque))return true;
     for(var k in travas)if(travas[k])return true;
     return false;
@@ -155,12 +156,18 @@ function criarCarrossel(raiz,op){
   }
   function travar(motivo,sim){if(sim)travas[motivo]=true;else delete travas[motivo];agendar();}
   // Setas só aparecem com mais de um item e quando nem todos cabem na tela.
-  function atualizarSetas(){var excedente=trilha.scrollWidth-trilha.clientWidth;var celular=mqSetas&&mqSetas.matches;var ver=!somenteAutomatico&&!celular&&slides().length>1&&excedente>4;circular=!!op.continuo&&slides().length>2&&excedente>=passo();raiz.classList.toggle('carrossel-continuo',circular);if(ant)ant.hidden=!ver;if(prox)prox.hidden=!ver;agendar();}
+  var previaPreparada=false;
+  function atualizarSetas(){var excedente=trilha.scrollWidth-trilha.clientWidth;var celular=mqSetas&&mqSetas.matches;var ver=!somenteAutomatico&&!celular&&slides().length>1&&excedente>4;circular=!!op.continuo&&slides().length>2&&excedente>=passo();raiz.classList.toggle('carrossel-continuo',circular);if(circular&&op.previaLateral&&!previaPreparada){
+    previaPreparada=true;reservarAnterior();trilha.scrollLeft=passo()-recuo();
+  }if(ant)ant.hidden=!ver;if(prox)prox.hidden=!ver;agendar();}
   function navegar(d){if(somenteAutomatico)return;if(op.aoNavegar)op.aoNavegar(d);if(circular)travar('navegacao',true);ir(d,true);if(circular)setTimeout(function(){travar('navegacao',false);},1000);else agendar();}
   if(!somenteAutomatico){
   raiz.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'){mouse=true;agendar();}});
   raiz.addEventListener('pointerleave',function(e){if(e.pointerType!=='mouse')return;mouse=false;if(op.aoSairMouse)op.aoSairMouse();agendar();});
-  raiz.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'){foco=false;agendar();return;}toque=true;clearTimeout(tToque);agendar();if(circular&&trilha.contains(e.target)&&trilha.scrollLeft<passo())reservarAnterior();});
+  raiz.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'){foco=false;agendar();return;}toque=true;clearTimeout(tToque);agendar();if(circular&&trilha.contains(e.target)){
+    if(trilha.scrollLeft<passo()-recuo())reservarAnterior();
+    else if(op.previaLateral&&trilha.scrollLeft+passo()>trilha.scrollWidth-trilha.clientWidth)moverInicio();
+  }});
   trilha.addEventListener('wheel',function(e){if(circular&&e.deltaX<0&&trilha.scrollLeft<passo())reservarAnterior();},{passive:true});
   function soltarToque(e){if(e.pointerType==='mouse')return;clearTimeout(tToque);tToque=setTimeout(function(){toque=false;agendar();},6000);}
   window.addEventListener('pointerup',function(e){if(toque)soltarToque(e);});window.addEventListener('pointercancel',function(e){if(toque)soltarToque(e);});
@@ -192,6 +199,9 @@ function criarCarrossel(raiz,op){
 }
 
 
+var carrosselServicos=document.querySelector('.servicos-carrossel');
+if(carrosselServicos)criarCarrossel(carrosselServicos,{manual:true,continuo:true,previaLateral:true,rotulo:'Serviço'});
+
 /* Carrossel de vídeos do Instagram (links em /assets/js/config.js)
    Os embeds carregam sozinhos quando a seção chega perto da tela. Além das paradas do carrossel
    genérico, a passagem para enquanto alguém assiste a um vídeo. Embeds do Instagram são iframes
@@ -202,7 +212,7 @@ var sec=document.getElementById('instagram'); if(!sec)return;
 var cfg=window.GESCOMP_CONFIG||{};
 var regiao=sec.querySelector('[data-carrossel]')||sec;
 var trilha=sec.querySelector('[data-carrossel-trilha]'); if(!trilha)return;
-var ATRASO_RETOMAR=3000, LIMITE_CARGA=20000;
+var ATRASO_RETOMAR=3000, LIMITE_CARGA=8000;
 var EMBED_JS='https://www.instagram.com/embed.js';
 var temIO='IntersectionObserver' in window;
 function limpar(u){try{var url=new URL(String(u||'').trim());if(!/^https?:$/.test(url.protocol)||!/^(www\.)?instagram\.com$/i.test(url.hostname))return null;var m=url.pathname.match(/^\/(?:[A-Za-z0-9_.]+\/)?(reels?|p|tv)\/([A-Za-z0-9_-]+)\/?$/i);if(!m)return null;var t=m[1].toLowerCase();if(t==='reels')t='reel';return 'https://www.instagram.com/'+t+'/'+m[2]+'/';}catch(e){return null;}}
@@ -268,20 +278,25 @@ function falhar(s,tipo){
   capa.classList.remove('ig-capa');capa.removeAttribute('aria-hidden');capa.removeAttribute('tabindex');
   var tx=capa.querySelector('[data-capa-texto]'); if(tx)tx.textContent=tipo==='embed'?'Toque para assistir no Instagram':'Toque para assistir';
 }
-// Se o Instagram demorar (rede lenta, aba em segundo plano), a capa vira um link provisório
-// para o Reel; o iframe continua sendo observado e substitui a capa assim que fica pronto.
-function liberarCapa(capa){
-  if(!capa||!capa.parentNode)return;
-  capa.classList.add('livre');capa.removeAttribute('aria-hidden');capa.removeAttribute('tabindex');
-  var tx=capa.querySelector('[data-capa-texto]'); if(tx)tx.textContent='Toque para assistir no Instagram';
-}
 function vigiarIframe(s,caixa,capa,n,fim){
   var pararAltura=null, pronto=false, f=null, carregado=false, montado=false;
-  var limite=setTimeout(function(){if(!pronto)liberarCapa(capa);},LIMITE_CARGA);
-  function revelar(){
-    if(pronto||!carregado||!montado||!f||f.offsetHeight<200)return;
-    pronto=true;clearTimeout(limite);if(pararAltura)pararAltura();if(fim)fim(true);
+  function encerrarObservacao(){
+    clearTimeout(limite);
+    if(pararAltura)pararAltura();
+    mo.disconnect();
     window.removeEventListener('message',mensagem);
+  }
+  var limite=setTimeout(function(){
+    if(pronto)return;
+    pronto=true;
+    encerrarObservacao();
+    if(!caixa.isConnected)return;
+    falhar(s,'embed');
+    if(fim)fim(false);
+  },LIMITE_CARGA);
+  function revelar(){
+    if(pronto||!caixa.isConnected||!carregado||!montado||!f||f.offsetHeight<200)return;
+    pronto=true;encerrarObservacao();if(fim)fim(true);
     // MOUNTED confirma a montagem da Meta; duas pinturas mantêm a capa durante a troca.
     requestAnimationFrame(function(){requestAnimationFrame(function(){caixa.classList.add('pronto');tirarCapa(capa);});});
   }
@@ -339,18 +354,15 @@ function carregarEmbedJs(){
   if(window.instgrm&&window.instgrm.Embeds){processar();return;}
   var ja=document.querySelector('script[src="'+EMBED_JS+'"]'); if(ja){ja.addEventListener('load',processar);return;}
   var sc=document.createElement('script'); sc.async=true; sc.src=EMBED_JS;
-  sc.onload=processar;
-  sc.onerror=function(){for(var i=0;i<slides.length;i++){var x=slides[i];if(x.it.tipo==='embed'&&x.estado!=='pronto'){falhar(x.s,'embed');if(x.estado==='carregando')concluir(x,false);x.estado='falhou';}}};
+  sc.onload=function(){
+    if(window.instgrm&&window.instgrm.Embeds)processar();
+    else sc.remove();
+  };
+  sc.onerror=function(){sc.remove();for(var i=0;i<slides.length;i++){var x=slides[i];if(x.it.tipo==='embed'&&x.estado!=='pronto'){falhar(x.s,'embed');if(x.estado==='carregando')concluir(x,false);x.estado='falhou';}}};
   document.body.appendChild(sc);
 }
 
-/* Fila de carregamento, pensada para internet lenta:
-   - a conexão com o Instagram e o embed.js começam antes de a seção aparecer;
-   - os vídeos entram um a um, primeiro o que está na tela e depois os vizinhos do carrossel. Antes, os 5
-     carregavam juntos e baixavam 5 vezes os mesmos scripts e estilos da Meta; em fila, os seguintes
-     aproveitam o cache do primeiro;
-   - com economia de dados ou rede 2G, nada carrega sozinho: tocar na capa carrega só aquele vídeo
-     (Ctrl/clique do meio continuam abrindo o Instagram). */
+// A fila limita a concorrência quando a pessoa escolhe mais de um vídeo.
 var con=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
 var modo=(function(){if(!con)return 'normal';var t=String(con.effectiveType||'');if(con.saveData||/2g$/.test(t))return 'economia';if(t==='3g'||(con.downlink&&con.downlink<1.5))return 'lenta';return 'normal';})();
 var PARALELO=modo==='normal'?2:1, PASSO_FILA=8000, PASSO_PRIMEIRO=60000;
@@ -361,20 +373,18 @@ function proximo(){
 }
 function enfileirar(x,urgente){if(x.estado!=='espera')return;x.estado='fila';if(urgente)fila.unshift(x);else fila.push(x);proximo();}
 function liberarVaga(x){if(x.liberou)return;x.liberou=true;emCurso--;proximo();}
-function concluir(x,ok){if(ok){x.estado='pronto';algumPronto=true;car.travar('primeiro-video',false);}else if(x.estado!=='pronto')x.estado='falhou';clearTimeout(x.passo);liberarVaga(x);}
+function concluir(x,ok){if(ok){x.estado='pronto';algumPronto=true;x.status.textContent='Vídeo carregado.';x.botao.hidden=true;}else if(x.estado!=='pronto'){x.estado='falhou';x.status.textContent=x.it.tipo==='embed'?'Não foi possível carregar o vídeo aqui. Tente novamente ou abra no Instagram.':'Não foi possível carregar o vídeo aqui. Tente novamente ou abra em outra aba.';x.botao.disabled=false;x.botao.textContent='Tentar novamente';}clearTimeout(x.passo);liberarVaga(x);}
 function iniciar(x){
-  x.estado='carregando';emCurso++;
+  x.estado='carregando';emCurso++;x.tentativa=(x.tentativa||0)+1;var tentativa=x.tentativa;
   var capa=x.capa, caixa=document.createElement('div'); caixa.className='ig-midia';
   if(capa){
     capa.classList.add('ig-capa');capa.setAttribute('aria-hidden','true');capa.setAttribute('tabindex','-1');
     var tx=capa.querySelector('[data-capa-texto]'); if(tx)tx.textContent='Carregando o vídeo…';
   }
   x.s.insertBefore(caixa,capa||x.s.firstChild);
-  // O primeiro vídeo carrega sozinho (até ficar pronto ou 60 s): em rede lenta, um segundo roubaria a banda dele.
-  // Aos 20 s (LIMITE_CARGA) a capa dele já vira link para o Instagram, então ninguém fica sem acesso.
-  // Depois, um vídeo travado não segura a fila: após PASSO_FILA o próximo começa, e este continua tentando.
+  // Prioriza o primeiro vídeo escolhido e limita o tempo de espera dos seguintes.
   x.passo=setTimeout(function(){liberarVaga(x);},algumPronto?PASSO_FILA:PASSO_PRIMEIRO);
-  var fim=function(ok){concluir(x,ok);};
+  var fim=function(ok){if(x.tentativa===tentativa)concluir(x,ok);};
   if(x.it.tipo==='video')montarVideo(x.s,caixa,capa,x.it,x.n,fim);
   else{montarEmbed(x.s,caixa,capa,x.it,x.n,fim);carregarEmbedJs();}
 }
@@ -384,35 +394,25 @@ function preconectar(){
     var l=document.createElement('link');l.rel='preconnect';l.href=o;document.head.appendChild(l);
   });
 }
-var preparado=false;
-function preparar(){
-  if(preparado)return; preparado=true;
-  if(modo==='economia'){
-    slides.forEach(function(x){
-      if(!x.capa)return;
-      x.capa.setAttribute('aria-label','Carregar aqui o vídeo '+x.n+' da GESCOMP');
-      var tx=x.capa.querySelector('[data-capa-texto]'); if(tx)tx.textContent='Toque para carregar o vídeo · economia de dados';
-      x.capa.addEventListener('click',function(e){if(x.estado!=='espera'||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();preconectar();enfileirar(x,true);});
-    });
-    return;
-  }
-  // A passagem automática espera o primeiro vídeo: a pessoa vê o vídeo chegar, não capas de espera passando.
-  car.travar('primeiro-video',true);
-  setTimeout(function(){car.travar('primeiro-video',false);},PASSO_PRIMEIRO);
-  // Prioridade: o vídeo visível e os vizinhos de cada lado; os demais entram quando o carrossel chega neles.
-  if(!temIO){slides.forEach(function(x){enfileirar(x);});return;}
-  var ioVez=new IntersectionObserver(function(es){for(var k=0;k<es.length;k++)if(es[k].isIntersecting){for(var j=0;j<slides.length;j++)if(slides[j].s===es[k].target){enfileirar(slides[j]);ioVez.unobserve(es[k].target);}}},{root:trilha,rootMargin:'0px 60% 0px 60%',threshold:0});
-  slides.forEach(function(x){ioVez.observe(x.s);});
-}
-var temEmbed=slides.some(function(x){return x.it.tipo==='embed';});
-if(temIO){
-  // Bem antes de a seção aparecer: abre a conexão e baixa o embed.js (sem vídeos ainda, ele não processa nada).
-  var ioPerto=new IntersectionObserver(function(es){for(var k=0;k<es.length;k++)if(es[k].isIntersecting){ioPerto.disconnect();if(modo!=='economia'&&temEmbed){preconectar();carregarEmbedJs();}return;}},{rootMargin:'1500px 0px'});
-  ioPerto.observe(sec);
-  var ioSec=new IntersectionObserver(function(es){for(var k=0;k<es.length;k++)if(es[k].isIntersecting){ioSec.disconnect();preparar();return;}},{rootMargin:'400px 0px'});
-  ioSec.observe(sec);
-}
-else preparar();
+// Carrega somente após a escolha da pessoa, sem conectar ao Instagram antecipadamente.
+slides.forEach(function(x){
+  var botao=document.createElement('button');botao.type='button';botao.className='btn btn-contorno';
+  botao.textContent='Assistir nesta página';botao.style.cssText='width:100%;margin-top:10px;min-height:44px';
+  var status=document.createElement('p');status.setAttribute('role','status');status.style.cssText='margin:8px 0 0;font-size:14px';
+  var link=document.createElement('a');link.href=x.it.url;link.target='_blank';link.rel='noopener';
+  link.textContent=x.it.tipo==='embed'?'Abrir vídeo no Instagram (nova aba)':'Abrir vídeo (nova aba)';
+  link.style.cssText='display:block;margin-top:8px;text-decoration:underline';
+  x.botao=botao;x.status=status;x.s.appendChild(botao);x.s.appendChild(status);x.s.appendChild(link);
+  botao.addEventListener('click',function(){
+    if(x.estado==='carregando'||x.estado==='fila')return;
+    if(x.estado==='falhou'){
+      var antigo=x.s.querySelector('.ig-midia');if(antigo)antigo.remove();
+      x.estado='espera';x.liberou=false;
+    }
+    status.textContent='Carregando vídeo…';botao.disabled=true;
+    if(x.it.tipo==='embed')preconectar();enfileirar(x,true);
+  });
+});
 })();
 
 
