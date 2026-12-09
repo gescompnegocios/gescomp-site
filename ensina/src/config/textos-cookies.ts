@@ -38,7 +38,7 @@ export const COOKIES: DocumentoLegal = {
         '**Essenciais:** mantêm o login do aluno e guardam o rascunho do questionário na sua aba. Não dependem de consentimento.',
         '**Funcionais:** guardam, só na sua aba, de qual link ou campanha você veio (UTM e página de origem). Base: legítimo interesse (LGPD, art. 7º, IX).',
         '**Marketing:** o Meta Pixel mede o resultado dos anúncios. Para esse tipo, pedimos o seu **consentimento antes** (LGPD, arts. 7º, I, e 8º). O Guia de Cookies da ANPD trata o tema [CONFIRMAR: o guia ainda não foi lido pela produtora; advogado(a) valida o texto].',
-        'O site **não** usa Google Analytics nem outra ferramenta de audiência. [CONFIRMAR no código.]',
+        'O aplicativo não integra o Google Analytics.',
       ],
     },
     {
@@ -51,7 +51,7 @@ export const COOKIES: DocumentoLegal = {
             'Sessão do Supabase (armazenamento local do navegador, chave `sb-…-auth-token`)',
             'essencial',
             'manter o aluno conectado',
-            'até sair da conta ou a sessão vencer [CONFIRMAR: duração; o app limita a 12 h e 30 min sem uso no navegador]',
+            'até você sair da conta. O aplicativo também encerra a sessão no navegador após 30 minutos sem uso ou 12 horas desde a entrada, o que ocorrer primeiro.',
             'GESCOMP / Supabase',
           ],
           [
