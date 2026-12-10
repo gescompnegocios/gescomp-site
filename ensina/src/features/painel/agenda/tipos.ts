@@ -80,7 +80,7 @@ export const CONFIGURACOES_PADRAO: Configuracoes = {
   whatsapp_mentorias: null,
   whatsapp_escritorio: '5579988771430',
   zoom_link_padrao: null,
-  empresa_nome: 'GESCOMP Connect Hub',
+  empresa_nome: 'Connect Negócios',
   empresa_razao_social: null,
   empresa_cnpj: null,
   video_apresentacao_url: null,

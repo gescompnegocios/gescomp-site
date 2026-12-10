@@ -23,7 +23,16 @@ export function RodapeDaMentoria({ naVsl = false }: { naVsl?: boolean }) {
           >
             <LogoEnsina sobreEscuro />
           </a>
-          <p>{identidade?.nome ?? 'Connect Negócios'}</p>
+          <img
+            className="marca-connect"
+            src="/img/connect-negocios-transparente.webp"
+            alt="Connect Negócios"
+            width="360"
+            height="184"
+            loading="lazy"
+            decoding="async"
+          />
+          {identidade && <p>{identidade.nome}</p>}
           {identidade && (
             <p>
               {identidade.razaoSocial} · CNPJ {identidade.cnpj}

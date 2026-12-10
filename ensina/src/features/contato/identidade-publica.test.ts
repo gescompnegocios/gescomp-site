@@ -15,11 +15,9 @@ describe('identidade p?blica', () => {
       nome: empresa.nome,
       razaoSocial: empresa.razao_social,
       cnpj: empresa.cnpj,
-      crc: null,
     })
   })
-  it('mant?m a identidade anterior inteira quando faltam dados ou s?o inv?lidos', () => {
-    const anterior = { nome: 'GESCOMP', ...DADOS_DA_EMPRESA }
+  it('oculta a identificação jurídica quando faltam dados ou são inválidos', () => {
     for (const valor of [
       null,
       {},
@@ -29,10 +27,10 @@ describe('identidade p?blica', () => {
       { empresa: { ...empresa, cnpj: 'inv?lido' } },
       { empresa: { ...empresa, cnpj: 123 } },
     ]) {
-      assert.deepEqual(lerIdentidadePublica(valor), anterior)
+      assert.deepEqual(lerIdentidadePublica(valor), null)
     }
   })
-  it('preserva CRC quando raz?o e CNPJ pertencem ? identidade antiga', () => {
+  it('não reaproveita o CNPJ do escritório como identificação da mentoria', () => {
     assert.equal(
       lerIdentidadePublica({
         empresa: {
@@ -41,8 +39,8 @@ describe('identidade p?blica', () => {
           razao_social: DADOS_DA_EMPRESA.razaoSocial,
           cnpj: DADOS_DA_EMPRESA.cnpj,
         },
-      }).crc,
-      DADOS_DA_EMPRESA.crc,
+      }),
+      null,
     )
   })
 })
