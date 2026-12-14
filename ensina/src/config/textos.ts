@@ -1,4 +1,4 @@
-import { METADADOS_PRIVACIDADE, METADADOS_REGRAS } from './metadados-legais.ts'
+import { DADOS_DA_MENTORIA, METADADOS_PRIVACIDADE, METADADOS_REGRAS } from './metadados-legais.ts'
 
 /**
  * Textos das páginas /regras e /privacidade, num só lugar para editar com facilidade.
@@ -51,9 +51,10 @@ export const REGRAS: DocumentoLegal = {
   situacao: 'minuta',
   avisoDeMinuta:
     'Texto provisório (minuta). Os pontos marcados como [A DEFINIR] ainda não têm regra definida e serão preenchidos antes da versão final.',
-  atualizadoEm: '19/11/2026',
+  atualizadoEm: '14/12/2026',
   introducao: [
     'Estas são as regras da mentoria contábil individual da GESCOMP Ensina. Elas valem para quem contrata a mentoria e se cadastra na área do aluno.',
+    `A mentoria é oferecida por ${DADOS_DA_MENTORIA.razaoSocial}, CNPJ ${DADOS_DA_MENTORIA.cnpj}. Endereço cadastral: ${DADOS_DA_MENTORIA.enderecoCadastral}. O atendimento é exclusivamente online, sem atendimento presencial.`,
   ],
   secoes: [
     {
@@ -76,7 +77,7 @@ export const REGRAS: DocumentoLegal = {
       id: 'agendamento',
       titulo: 'Agendamento',
       paragrafos: [
-        'Depois do cadastro, você escolhe um dos horários disponíveis na sua área do aluno. A marcação deve ser feita **em até 7 dias após o cadastro**.',
+        'Depois do cadastro, você escolhe um dos horários disponíveis na sua área do aluno. A marcação deve ser feita **em até 7 dias após o cadastro**. Se não encontrar um horário ou se o prazo já tiver passado, entre em contato com a equipe da mentoria.',
       ],
       aDefinir: 'O que acontece quando o prazo de 7 dias para marcar termina sem agendamento.',
     },
@@ -92,24 +93,33 @@ export const REGRAS: DocumentoLegal = {
       titulo: 'Material',
       paragrafos: [
         'Depois do encontro, a GESCOMP prepara um material com o conteúdo trabalhado com você. Ele é entregue **em até 7 dias após o encontro**, na sua área do aluno, e você recebe um aviso por e-mail.',
-        'O material é seu, para relembrar e consultar sempre que precisar.',
+        'O material é entregue para sua consulta e estudo. Não compartilhe documentos, dados pessoais ou exemplos identificáveis de terceiros.',
       ],
       aDefinir: 'Regras de uso e de compartilhamento do material com outras pessoas.',
     },
     {
       id: 'remarcacao',
       titulo: 'Remarcação',
-      aDefinir: 'Prazo e condições para remarcar um encontro.',
+      paragrafos: [
+        'Se precisar remarcar, avise a equipe da mentoria pelo WhatsApp, de preferência antes do horário marcado. Aguarde a confirmação do novo horário.',
+      ],
+      aDefinir: 'Antecedência mínima e demais condições para remarcar um encontro.',
     },
     {
       id: 'falta',
       titulo: 'Falta sem aviso',
-      aDefinir: 'O que acontece quando o aluno não comparece e não avisa.',
+      paragrafos: [
+        'Se você não conseguiu comparecer, fale com a equipe pelo WhatsApp para que ela veja a situação e indique o próximo passo.',
+      ],
+      aDefinir: 'Critérios para reagendar ou tratar o crédito quando houver falta sem aviso.',
     },
     {
       id: 'cancelamento',
       titulo: 'Cancelamento e reembolso',
-      aDefinir: 'Condições para cancelar a mentoria e para eventual reembolso.',
+      paragrafos: [
+        'Você pode pedir orientação sobre cancelamento e reembolso pelos canais de atendimento da mentoria. Quando o reembolso for confirmado, a conta permanece ativa, e são retirados apenas os créditos ainda não usados da compra reembolsada. Isso não limita os direitos do consumidor.',
+      ],
+      aDefinir: 'Condições operacionais para analisar o pedido e confirmar o reembolso.',
     },
     {
       id: 'dados',
@@ -129,8 +139,8 @@ export const PRIVACIDADE: DocumentoLegal = {
   ...METADADOS_PRIVACIDADE,
   situacao: 'minuta',
   avisoDeMinuta:
-    'A identificação jurídica da operação de mentoria está em confirmação. Enquanto esta minuta está em revisão, Gabriela Vieira recebe os pedidos pelo canal indicado abaixo.',
-  atualizadoEm: '09/12/2026',
+    'Os dados cadastrais da empresa foram conferidos na Receita Federal. Enquanto os demais pontos desta minuta estão em revisão, Gabriela Vieira recebe os pedidos de privacidade pelo canal indicado abaixo.',
+  atualizadoEm: '14/12/2026',
   introducao: [
     'Este aviso acompanha sua jornada na GESCOMP Ensina, da primeira pergunta sobre a mentoria ao acesso à agenda e aos materiais. Você pode consultar a oferta sem criar conta.',
   ],
@@ -139,8 +149,9 @@ export const PRIVACIDADE: DocumentoLegal = {
       id: 'quem-somos',
       titulo: 'Quem atende você',
       paragrafos: [
-        'GESCOMP Ensina é a marca da mentoria contábil individual com Gabriela Vieira. A empresa responsável pela oferta dos cursos usa o nome Connect Negócios. Para assuntos sobre os seus dados na mentoria, escreva para [gescompnegocios@gmail.com](mailto:gescompnegocios@gmail.com). O [aviso do escritório contábil](/privacidade/institucional) descreve o uso do site institucional.',
-        'Identificação do controlador da mentoria (nome ou razão social e CNPJ, quando aplicável): [A DEFINIR]. Papel da Connect Negócios no tratamento dos dados da mentoria: [A DEFINIR].',
+        `A GESCOMP Ensina é a marca da mentoria contábil individual com Gabriela Vieira, oferecida por ${DADOS_DA_MENTORIA.razaoSocial}, CNPJ ${DADOS_DA_MENTORIA.cnpj}. Endereço cadastral: ${DADOS_DA_MENTORIA.enderecoCadastral}. O atendimento é exclusivamente online.`,
+        `Para assuntos sobre seus dados na mentoria, escreva para [${DADOS_DA_MENTORIA.email}](mailto:${DADOS_DA_MENTORIA.email}). O [aviso do escritório contábil](/privacidade/institucional) descreve o uso do site institucional.`,
+        'A identificação de quem decide sobre o uso dos dados da mentoria e a divisão de responsabilidades com os prestadores ainda estão em revisão.',
       ],
     },
     {

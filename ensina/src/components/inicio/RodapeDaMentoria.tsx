@@ -4,13 +4,12 @@ import { ROTAS } from '@/config/rotas'
 import { SITE_PRINCIPAL_URL } from '@/config/ambiente'
 import { LogoEnsina } from '@/components/Marca'
 import { useConfiguracaoPublica } from '@/features/contato/useWhatsAppDasMentorias'
-import { lerIdentidadePublica } from '@/features/contato/identidade-publica'
+import { DADOS_DA_MENTORIA } from '@/config/metadados-legais'
 import { lerWhatsAppPublico, linkDoWhatsAppDasMentorias } from '@/features/contato/whatsapp-publico'
 import './rodape-da-mentoria.css'
 
 export function RodapeDaMentoria({ naVsl = false }: { naVsl?: boolean }) {
   const configuracao = useConfiguracaoPublica().data
-  const identidade = lerIdentidadePublica(configuracao)
   const whatsapp = linkDoWhatsAppDasMentorias(lerWhatsAppPublico(configuracao))
   return (
     <footer className="rodape-da-mentoria" id="rodape-mentoria" aria-label="Rodapé da mentoria">
@@ -32,12 +31,8 @@ export function RodapeDaMentoria({ naVsl = false }: { naVsl?: boolean }) {
             loading="lazy"
             decoding="async"
           />
-          {identidade && <p>{identidade.nome}</p>}
-          {identidade && (
-            <p>
-              {identidade.razaoSocial} · CNPJ {identidade.cnpj}
-            </p>
-          )}
+          <p>{DADOS_DA_MENTORIA.razaoSocial} · CNPJ {DADOS_DA_MENTORIA.cnpj}</p>
+          <p>Atendimento exclusivamente online.</p>
         </div>
         <div>
           {whatsapp && (

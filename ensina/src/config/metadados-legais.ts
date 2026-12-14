@@ -5,6 +5,13 @@ export const DADOS_DA_EMPRESA = {
   email: 'escritoriogescomp@gmail.com',
 } as const
 
+export const DADOS_DA_MENTORIA = {
+  razaoSocial: 'Connect Negócios Ltda.',
+  cnpj: '55.190.867/0001-49',
+  enderecoCadastral: 'Rua 19 de Janeiro, 126, Dezoito do Forte, Aracaju/SE, CEP 49072-160',
+  email: 'gescompnegocios@gmail.com',
+} as const
+
 export const METADADOS_REGRAS = {
   titulo: 'Regras da mentoria',
   descricao:
