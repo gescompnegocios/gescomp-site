@@ -139,7 +139,7 @@ export const PRIVACIDADE: DocumentoLegal = {
       id: 'quem-somos',
       titulo: 'Quem atende você',
       paragrafos: [
-        'A GESCOMP Ensina oferece mentoria contábil individual com Gabriela Vieira. Para assuntos sobre os seus dados na mentoria, escreva para [escritoriogescomp@gmail.com](mailto:escritoriogescomp@gmail.com). O [aviso do escritório contábil](/privacidade/institucional) descreve o uso do site institucional.',
+        'GESCOMP Ensina é a marca da mentoria contábil individual com Gabriela Vieira. A empresa responsável pela oferta dos cursos usa o nome Connect Negócios. Para assuntos sobre os seus dados na mentoria, escreva para [gescompnegocios@gmail.com](mailto:gescompnegocios@gmail.com). O [aviso do escritório contábil](/privacidade/institucional) descreve o uso do site institucional.',
         'Identificação do controlador da mentoria (nome ou razão social e CNPJ, quando aplicável): [A DEFINIR]. Papel da Connect Negócios no tratamento dos dados da mentoria: [A DEFINIR].',
       ],
     },
@@ -203,7 +203,7 @@ export const PRIVACIDADE: DocumentoLegal = {
       id: 'direitos',
       titulo: 'Como exercer seus direitos',
       paragrafos: [
-        'Gabriela Vieira recebe os pedidos de privacidade pelo e-mail [escritoriogescomp@gmail.com](mailto:escritoriogescomp@gmail.com). Informe o serviço que usou e o que deseja consultar ou corrigir. Evite enviar senhas, documentos ou dados de terceiros no primeiro contato.',
+        'Gabriela Vieira recebe os pedidos de privacidade pelo e-mail [gescompnegocios@gmail.com](mailto:gescompnegocios@gmail.com). Informe o serviço que usou e o que deseja consultar ou corrigir. Evite enviar senhas, documentos ou dados de terceiros no primeiro contato.',
         'Você pode saber se tratamos seus dados, acessar uma cópia, corrigir informações e saber com quem as compartilhamos. Pode pedir a portabilidade, conforme a regulamentação, e a anonimização, o bloqueio ou a eliminação de dados excessivos, desnecessários ou tratados em desacordo com a lei. Quando o tratamento depende do seu consentimento, você pode recusá-lo, saber as consequências, revogá-lo e pedir a eliminação dos dados, respeitadas as hipóteses legais de conservação.',
         'O pedido é gratuito. Podemos pedir o mínimo necessário para confirmar sua identidade. Para confirmação ou acesso, a LGPD prevê uma resposta simplificada imediata ou uma declaração completa em até 15 dias a partir do pedido. Se não pudermos atender ao que você pediu, explicaremos o motivo. Se a questão continuar em aberto, você pode [recorrer à ANPD](https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados-1/direito-dos-titulares).',
       ],

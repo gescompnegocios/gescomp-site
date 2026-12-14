@@ -29,16 +29,22 @@ export function DocumentoPublicado({
     },
   })
   if (!supabaseConfigurado) return <PaginaLegal documento={fallback} />
-  if (consulta.isError)
-    return (
-      <div role="alert">
-        <h1 className="text-h2">{fallback.titulo}</h1>
-        <p className="my-4">Não foi possível conferir a versão em vigor.</p>
-        <button className="underline" onClick={() => void consulta.refetch()}>
-          Tentar novamente
-        </button>
-      </div>
-    )
-  if (!consulta.data) return <p role="status">Carregando documento…</p>
-  return <PaginaLegal documento={consulta.data} />
+  return (
+    <>
+      {consulta.isError && (
+        <div role="status" className="mb-6">
+          <p>Não foi possível conferir a versão em vigor. O texto abaixo é a minuta de referência.</p>
+          <button type="button" className="underline" onClick={() => void consulta.refetch()}>
+            Tentar novamente
+          </button>
+        </div>
+      )}
+      {consulta.isPending && (
+        <p role="status" className="mb-6">
+          Conferindo a versão publicada. A minuta de referência aparece abaixo.
+        </p>
+      )}
+      <PaginaLegal documento={consulta.isError ? fallback : (consulta.data ?? fallback)} />
+    </>
+  )
 }
